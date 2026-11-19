@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   FileText,
   ImageIcon,
@@ -21,6 +21,8 @@ import {
   Layers,
   Compass,
   Zap,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { PdfTools } from './components/PdfTools/PdfTools';
@@ -89,6 +91,42 @@ export const App: React.FC = () => {
   const [isLicenseOpen, setIsLicenseOpen] = useState(false);
   const [isArchitectureOpen, setIsArchitectureOpen] = useState(false);
   const [isWindowDragging, setIsWindowDragging] = useState(false);
+
+  // Master navigation scroll state
+  const navRef = useRef<HTMLElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkNavScroll = useCallback(() => {
+    if (navRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = navRef.current;
+      setCanScrollLeft(scrollLeft > 6);
+      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    checkNavScroll();
+    window.addEventListener('resize', checkNavScroll);
+    return () => window.removeEventListener('resize', checkNavScroll);
+  }, [checkNavScroll]);
+
+  const scrollNav = (direction: 'left' | 'right') => {
+    if (navRef.current) {
+      const delta = direction === 'left' ? -220 : 220;
+      navRef.current.scrollBy({ left: delta, behavior: 'smooth' });
+      setTimeout(checkNavScroll, 250);
+    }
+  };
+
+  const handleNavWheel = (e: React.WheelEvent) => {
+    if (navRef.current && navRef.current.scrollWidth > navRef.current.clientWidth) {
+      if (e.deltaY !== 0 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        navRef.current.scrollLeft += e.deltaY;
+        checkNavScroll();
+      }
+    }
+  };
 
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -194,149 +232,178 @@ export const App: React.FC = () => {
 
       {/* Main Container */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-6 sm:py-8 space-y-6 sm:space-y-8">
-        {/* Master Navigation Bar (Single Row, No Clutter) */}
-        <nav
-          aria-label="Master Categories"
-          className="w-full flex items-center justify-between sm:justify-center gap-1.5 sm:gap-2.5 lg:gap-3 p-1.5 sm:p-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 backdrop-blur-sm shadow-lg overflow-x-auto sm:overflow-visible no-scrollbar"
-        >
-          {/* 1. ⚡ Universal Converter (Flagship) */}
-          <button
-            type="button"
-            onClick={() => setActiveCategory('universal')}
-            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[42px] sm:min-h-[38px] flex-1 sm:flex-none ${
-              activeCategory === 'universal'
-                ? 'bg-amber-400 text-zinc-950 shadow-md font-bold'
-                : 'text-zinc-300 hover:text-white hover:bg-zinc-800/40'
-            }`}
+        {/* Master Navigation Bar (Single Row, No Clutter, Fully Responsive) */}
+        <div className="relative w-full group">
+          {/* Left Scroll Indicator Button */}
+          {canScrollLeft && (
+            <button
+              type="button"
+              onClick={() => scrollNav('left')}
+              className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-zinc-900/95 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700/80 shadow-xl flex items-center justify-center cursor-pointer transition-all backdrop-blur-md"
+              aria-label="Scroll left"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          )}
+
+          {/* Right Scroll Indicator Button */}
+          {canScrollRight && (
+            <button
+              type="button"
+              onClick={() => scrollNav('right')}
+              className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-zinc-900/95 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700/80 shadow-xl flex items-center justify-center cursor-pointer transition-all backdrop-blur-md"
+              aria-label="Scroll right"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          )}
+
+          <nav
+            ref={navRef}
+            onScroll={checkNavScroll}
+            onWheel={handleNavWheel}
+            aria-label="Master Categories"
+            className="w-full flex items-center justify-start xl:justify-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 backdrop-blur-sm shadow-lg overflow-x-auto scroll-touch no-scrollbar min-w-0"
           >
-            <Zap className={`w-4 h-4 shrink-0 ${activeCategory === 'universal' ? 'text-zinc-950 fill-zinc-950' : 'text-amber-400 fill-amber-400'}`} />
-            <span className="truncate">⚡ Universal Converter</span>
-            <span
-              className={`hidden md:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+            {/* 1. ⚡ Universal Converter (Flagship) */}
+            <button
+              type="button"
+              onClick={() => setActiveCategory('universal')}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'universal'
-                  ? 'bg-amber-500 text-zinc-950 font-bold'
-                  : 'bg-zinc-800 text-amber-400'
+                  ? 'bg-amber-400 text-zinc-950 shadow-md font-bold'
+                  : 'text-zinc-300 hover:text-white hover:bg-zinc-800/40'
               }`}
             >
-              200+
-            </span>
-          </button>
+              <Zap className={`w-4 h-4 shrink-0 ${activeCategory === 'universal' ? 'text-zinc-950 fill-zinc-950' : 'text-amber-400 fill-amber-400'}`} />
+              <span>Universal Converter</span>
+              <span
+                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                  activeCategory === 'universal'
+                    ? 'bg-amber-500 text-zinc-950 font-bold'
+                    : 'bg-zinc-800 text-amber-400'
+                }`}
+              >
+                200+
+              </span>
+            </button>
 
-          {/* 2. Documents & PDF */}
-          <button
-            type="button"
-            onClick={() => setActiveCategory('documents')}
-            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[42px] sm:min-h-[38px] flex-1 sm:flex-none ${
-              activeCategory === 'documents'
-                ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
-            }`}
-          >
-            <FileText className="w-4 h-4 shrink-0 text-blue-500" />
-            <span className="truncate">Documents & PDF</span>
-            <span
-              className={`hidden md:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+            {/* 2. Documents & PDF */}
+            <button
+              type="button"
+              onClick={() => setActiveCategory('documents')}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'documents'
-                  ? 'bg-zinc-300 text-zinc-950 font-semibold'
-                  : 'bg-zinc-800 text-zinc-400'
+                  ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
               }`}
             >
-              PDF / DOCX
-            </span>
-          </button>
+              <FileText className="w-4 h-4 shrink-0 text-blue-500" />
+              <span>Documents & PDF</span>
+              <span
+                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                  activeCategory === 'documents'
+                    ? 'bg-zinc-300 text-zinc-950 font-semibold'
+                    : 'bg-zinc-800 text-zinc-400'
+                }`}
+              >
+                PDF / DOCX
+              </span>
+            </button>
 
-          {/* 2. Images & Design */}
-          <button
-            type="button"
-            onClick={() => setActiveCategory('images')}
-            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[42px] sm:min-h-[38px] flex-1 sm:flex-none ${
-              activeCategory === 'images'
-                ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
-            }`}
-          >
-            <ImageIcon className="w-4 h-4 shrink-0 text-emerald-500" />
-            <span className="truncate">Images & Design</span>
-            <span
-              className={`hidden md:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+            {/* 3. Images & Design */}
+            <button
+              type="button"
+              onClick={() => setActiveCategory('images')}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'images'
-                  ? 'bg-zinc-300 text-zinc-950 font-semibold'
-                  : 'bg-zinc-800 text-zinc-400'
+                  ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
               }`}
             >
-              IMG / CAD
-            </span>
-          </button>
+              <ImageIcon className="w-4 h-4 shrink-0 text-emerald-500" />
+              <span>Images & Design</span>
+              <span
+                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                  activeCategory === 'images'
+                    ? 'bg-zinc-300 text-zinc-950 font-semibold'
+                    : 'bg-zinc-800 text-zinc-400'
+                }`}
+              >
+                IMG / CAD
+              </span>
+            </button>
 
-          {/* 3. Video & Audio */}
-          <button
-            type="button"
-            onClick={() => setActiveCategory('media')}
-            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[42px] sm:min-h-[38px] flex-1 sm:flex-none ${
-              activeCategory === 'media'
-                ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
-            }`}
-          >
-            <Film className="w-4 h-4 shrink-0 text-purple-500" />
-            <span className="truncate">Video & Audio</span>
-            <span
-              className={`hidden md:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+            {/* 4. Video & Audio */}
+            <button
+              type="button"
+              onClick={() => setActiveCategory('media')}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'media'
-                  ? 'bg-zinc-300 text-zinc-950 font-semibold'
-                  : 'bg-zinc-800 text-zinc-400'
+                  ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
               }`}
             >
-              AV / GIF
-            </span>
-          </button>
+              <Film className="w-4 h-4 shrink-0 text-purple-500" />
+              <span>Video & Audio</span>
+              <span
+                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                  activeCategory === 'media'
+                    ? 'bg-zinc-300 text-zinc-950 font-semibold'
+                    : 'bg-zinc-800 text-zinc-400'
+                }`}
+              >
+                AV / GIF
+              </span>
+            </button>
 
-          {/* 4. Data & Archives */}
-          <button
-            type="button"
-            onClick={() => setActiveCategory('data')}
-            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[42px] sm:min-h-[38px] flex-1 sm:flex-none ${
-              activeCategory === 'data'
-                ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
-            }`}
-          >
-            <Archive className="w-4 h-4 shrink-0 text-amber-500" />
-            <span className="truncate">Data & Archives</span>
-            <span
-              className={`hidden md:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+            {/* 5. Data & Archives */}
+            <button
+              type="button"
+              onClick={() => setActiveCategory('data')}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'data'
-                  ? 'bg-zinc-300 text-zinc-950 font-semibold'
-                  : 'bg-zinc-800 text-zinc-400'
+                  ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
               }`}
             >
-              ZIP / XLS
-            </span>
-          </button>
+              <Archive className="w-4 h-4 shrink-0 text-amber-500" />
+              <span>Data & Archives</span>
+              <span
+                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                  activeCategory === 'data'
+                    ? 'bg-zinc-300 text-zinc-950 font-semibold'
+                    : 'bg-zinc-800 text-zinc-400'
+                }`}
+              >
+                ZIP / XLS
+              </span>
+            </button>
 
-          {/* 5. Privacy & Security */}
-          <button
-            type="button"
-            onClick={() => setActiveCategory('privacy')}
-            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[42px] sm:min-h-[38px] flex-1 sm:flex-none ${
-              activeCategory === 'privacy'
-                ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4 shrink-0 text-teal-400" />
-            <span className="truncate">Privacy & Security</span>
-            <span
-              className={`hidden md:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+            {/* 6. Privacy & Security */}
+            <button
+              type="button"
+              onClick={() => setActiveCategory('privacy')}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'privacy'
-                  ? 'bg-zinc-300 text-zinc-950 font-semibold'
-                  : 'bg-zinc-800 text-zinc-400'
+                  ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
               }`}
             >
-              OCR / AES
-            </span>
-          </button>
-        </nav>
+              <ShieldCheck className="w-4 h-4 shrink-0 text-teal-400" />
+              <span>Privacy & Security</span>
+              <span
+                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                  activeCategory === 'privacy'
+                    ? 'bg-zinc-300 text-zinc-950 font-semibold'
+                    : 'bg-zinc-800 text-zinc-400'
+                }`}
+              >
+                OCR / AES
+              </span>
+            </button>
+          </nav>
+        </div>
 
         {/* Active Workspace View */}
         <div className="rounded-2xl border border-zinc-800/80 bg-zinc-950/40 p-4 sm:p-6 md:p-8 backdrop-blur-sm shadow-xl w-full">
