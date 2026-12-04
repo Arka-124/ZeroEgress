@@ -666,7 +666,7 @@ export class BrowserAdapter implements EngineAdapter {
       timestamp: Date.now(),
       fileName: 'System',
       status: 'detected',
-      details: `Watch pipeline initiated for ${config.name} (${config.inputPath} → ${config.outputPath})`,
+      details: `Browser preview only: ${config.name} (${config.inputPath} → ${config.outputPath}) is not watched on disk. Install the desktop app for real watch folders.`,
     });
 
     const stop = () => {

@@ -8,12 +8,46 @@ pub enum CaptureFormat {
     Pdf,
 }
 
-/// Capture website or local webpage to screenshot PNG or PDF without browser CORS limits
+/// True for targets that stay on this machine: `file://` URLs, existing local paths,
+/// and http(s) URLs whose host is a loopback address. Anything else would send
+/// traffic off the device, which the air-gap guarantee forbids.
+pub fn is_local_capture_target(target_url: &str) -> bool {
+    let t = target_url.trim();
+    let lower = t.to_ascii_lowercase();
+    if lower.starts_with("file://") {
+        return true;
+    }
+    for scheme in ["http://", "https://"] {
+        if let Some(rest) = lower.strip_prefix(scheme) {
+            let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+            if authority.contains('@') {
+                return false; // reject user-info tricks like http://localhost@evil.example
+            }
+            let host = if let Some(v6) = authority.strip_prefix('[') {
+                v6.split(']').next().unwrap_or("")
+            } else {
+                authority.split(':').next().unwrap_or("")
+            };
+            return matches!(host, "localhost" | "127.0.0.1" | "::1")
+                || host.ends_with(".localhost");
+        }
+    }
+    !lower.contains("://") && Path::new(t).exists()
+}
+
+/// Capture a local webpage (file or loopback URL) to a PNG screenshot or PDF.
 pub async fn capture_url_headless(
     target_url: &str,
     output_path: &str,
     format: CaptureFormat,
 ) -> Result<Vec<u8>, String> {
+    if !is_local_capture_target(target_url) {
+        return Err(
+            "Capture is limited to local pages (file paths, file:// or localhost URLs) so no data leaves this device."
+                .to_string(),
+        );
+    }
+
     // Detect installed system browser binary
     let browsers = if cfg!(target_os = "windows") {
         vec![
@@ -60,7 +94,9 @@ pub async fn capture_url_headless(
         let mut cmd = Command::new(bin);
         cmd.arg("--headless=new")
             .arg("--disable-gpu")
-            .arg("--no-sandbox")
+            // Send any remote request a local page makes (images, scripts, fonts) to a
+            // dead proxy. Chrome bypasses the proxy for loopback, so localhost still works.
+            .arg("--proxy-server=http://127.0.0.1:9")
             .arg("--disable-software-rasterizer")
             .arg("--hide-scrollbars")
             .arg("--window-size=1920,1080");
@@ -96,4 +132,22 @@ pub async fn capture_url_headless(
     }
 
     Err("No compatible headless browser (Edge/Chrome/Chromium) found for live URL capture.".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_local_capture_target as local;
+
+    #[test]
+    fn only_local_targets_are_allowed() {
+        assert!(local("file:///C:/pages/report.html"));
+        assert!(local("http://localhost:5173/"));
+        assert!(local("https://127.0.0.1/app"));
+        assert!(local("http://[::1]:8080"));
+        assert!(local("http://dev.localhost"));
+        assert!(!local("https://example.com"));
+        assert!(!local("http://localhost@evil.example/"));
+        assert!(!local("http://localhost.evil.example/"));
+        assert!(!local("ftp://localhost/file"));
+    }
 }

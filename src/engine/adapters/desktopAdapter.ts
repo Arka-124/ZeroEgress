@@ -702,41 +702,15 @@ export class DesktopAdapter implements EngineAdapter {
     }
   }
 
+  /**
+   * OCR always runs through on-device Tesseract (WASM) in the shared browser engine.
+   * The desktop build has no native OCR engine, so there is nothing to delegate to.
+   */
   async ocrPdf(
     task: PdfOcrTask,
     onProgress?: (ratio: number) => void
   ): Promise<TaskResult<Blob>> {
-    if (!isTauriEnvironment()) {
-      return this.fallbackAdapter.ocrPdf(task, onProgress);
-    }
-
-    const startTime = performance.now();
-    try {
-      const { invoke } = await import('@tauri-apps/api/core');
-      const buffer = await task.file.arrayBuffer();
-      const bytes = Array.from(new Uint8Array(buffer));
-
-      const outputBytes = await invoke<number[]>('ocr_pdf_native', {
-        inputBytes: bytes,
-        language: task.options.language || 'eng',
-      });
-
-      const uint8 = new Uint8Array(outputBytes);
-      const blob = new Blob([uint8], { type: 'application/pdf' });
-
-      return {
-        taskId: task.id,
-        success: true,
-        data: blob,
-        outputFileName: `${task.fileName.replace(/\.pdf$/i, '')}_searchable_ocr.pdf`,
-        outputMimeType: 'application/pdf',
-        durationMs: Math.round(performance.now() - startTime),
-        originalSize: task.file.size,
-        resultSize: blob.size,
-      };
-    } catch {
-      return this.fallbackAdapter.ocrPdf(task, onProgress);
-    }
+    return this.fallbackAdapter.ocrPdf(task, onProgress);
   }
 
   async startWatchFolder(
@@ -767,8 +741,16 @@ export class DesktopAdapter implements EngineAdapter {
       };
 
       return { id: watcherId, stop };
-    } catch {
-      return this.fallbackAdapter.startWatchFolder(config, onEvent);
+    } catch (err: unknown) {
+      // Don't fall back to the browser preview here: it watches nothing on disk,
+      // so the user would see a pipeline that never runs.
+      onEvent?.({
+        timestamp: Date.now(),
+        fileName: 'Native Daemon',
+        status: 'error',
+        details: getErrorMessage(err, 'Native watch folder failed to start.'),
+      });
+      return { id: '', stop: () => {} };
     }
   }
 

@@ -65,14 +65,18 @@ jobs:
     needs: build-tauri
     runs-on: ubuntu-latest
     steps:
-      - name: Generate SHA256SUMS.txt for release assets
+      - uses: actions/checkout@v4
+
+      - name: Generate SHA256SUMS.txt for this release's assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG=$(gh release list --limit 1 --json tagName -q '.[0].tagName')
-          if [ -n "$TAG" ]; then
-            mkdir -p release-assets
-            gh release download "$TAG" --dir release-assets
-            (cd release-assets && sha256sum * > SHA256SUMS.txt)
-            gh release upload "$TAG" release-assets/SHA256SUMS.txt --clobber
-          fi
+          set -euo pipefail
+          # tauri-action names the release v<tauri.conf.json version>; hash exactly that
+          # release rather than whichever one happens to be newest.
+          TAG="v$(jq -r .version src-tauri/tauri.conf.json)"
+          mkdir -p release-assets
+          gh release download "$TAG" --dir release-assets --skip-existing
+          rm -f release-assets/SHA256SUMS.txt
+          (cd release-assets && sha256sum -- * > SHA256SUMS.txt)
+          gh release upload "$TAG" release-assets/SHA256SUMS.txt --clobber

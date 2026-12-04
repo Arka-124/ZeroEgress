@@ -41,15 +41,20 @@ pub struct SystemCapabilities {
     pub hardware_acceleration: ffmpeg::HardwareAccelerationStatus,
 }
 
+/// Mirrors the TypeScript `LicensePayload` (camelCase JSON keys), since keys are
+/// signed over the exact JSON the TypeScript generator emits.
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct NativeLicensePayload {
     pub id: String,
     pub licensee: String,
     pub organization: Option<String>,
     pub tier: String,
     pub issued_at: String,
+    #[serde(default)]
     pub expires_at: Option<String>,
     pub entitlements: Vec<String>,
+    #[serde(default)]
     pub air_gapped_verified: bool,
 }
 
@@ -315,7 +320,7 @@ async fn execute_native_conversion(
                 output_path: request.output_path,
                 output_bytes: Some(bytes),
                 duration_ms: start.elapsed().as_millis() as u64,
-                details: Some("Sandboxed headless website capture generated".to_string()),
+                details: Some("Local page captured with sandboxed headless browser".to_string()),
                 error: None,
             })
         }
@@ -342,13 +347,22 @@ fn verify_license_key_native(license_key: String) -> Result<NativeLicenseResult,
         });
     }
 
-    let payload_bytes = URL_SAFE_NO_PAD
-        .decode(parts[1])
-        .map_err(|e| format!("Failed to base64 decode payload: {e}"))?;
+    let malformed = |msg: String| NativeLicenseResult {
+        is_valid: false,
+        status: "malformed".to_string(),
+        payload: None,
+        error: Some(msg),
+    };
 
-    let sig_bytes = URL_SAFE_NO_PAD
-        .decode(parts[2])
-        .map_err(|e| format!("Failed to base64 decode signature: {e}"))?;
+    let payload_bytes = match URL_SAFE_NO_PAD.decode(parts[1]) {
+        Ok(b) => b,
+        Err(e) => return Ok(malformed(format!("Failed to base64 decode payload: {e}"))),
+    };
+
+    let sig_bytes = match URL_SAFE_NO_PAD.decode(parts[2]) {
+        Ok(b) => b,
+        Err(e) => return Ok(malformed(format!("Failed to base64 decode signature: {e}"))),
+    };
 
     if sig_bytes.len() != 64 {
         return Ok(NativeLicenseResult {
@@ -375,8 +389,30 @@ fn verify_license_key_native(license_key: String) -> Result<NativeLicenseResult,
         });
     }
 
-    let payload: NativeLicensePayload = serde_json::from_slice(&payload_bytes)
-        .map_err(|e| format!("Failed to deserialize payload JSON: {e}"))?;
+    let payload: NativeLicensePayload = match serde_json::from_slice(&payload_bytes) {
+        Ok(p) => p,
+        Err(e) => return Ok(malformed(format!("Failed to deserialize payload JSON: {e}"))),
+    };
+
+    // Expiry check, matching the TypeScript verifier: an unparseable date counts as expired.
+    if let Some(expires_at) = payload.expires_at.clone() {
+        let now_secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        let expired = match parse_iso8601_utc_secs(&expires_at) {
+            Some(expiry_secs) => now_secs > expiry_secs,
+            None => true,
+        };
+        if expired {
+            return Ok(NativeLicenseResult {
+                is_valid: false,
+                status: "expired".to_string(),
+                error: Some(format!("License expired on {expires_at}.")),
+                payload: Some(payload),
+            });
+        }
+    }
 
     Ok(NativeLicenseResult {
         is_valid: true,
@@ -386,6 +422,82 @@ fn verify_license_key_native(license_key: String) -> Result<NativeLicenseResult,
     })
 }
 
+/// Parse an ISO 8601 date (`YYYY-MM-DD`) or date-time (`YYYY-MM-DDTHH:MM[:SS[.fff]][Z|±HH:MM]`)
+/// into Unix seconds. A date-time without an offset is treated as UTC.
+fn parse_iso8601_utc_secs(raw: &str) -> Option<i64> {
+    let s = raw.trim();
+    let num = |t: &str| -> Option<i64> {
+        if t.is_empty() || !t.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        t.parse().ok()
+    };
+
+    let (date_part, time_part) = match s.find(['T', 't', ' ']) {
+        Some(i) => (&s[..i], Some(&s[i + 1..])),
+        None => (s, None),
+    };
+
+    let mut d = date_part.split('-');
+    let year = num(d.next()?)?;
+    let month = num(d.next()?)?;
+    let day = num(d.next()?)?;
+    if d.next().is_some() || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+
+    // Days since 1970-01-01 (Howard Hinnant's days_from_civil).
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = (if y >= 0 { y } else { y - 399 }) / 400;
+    let yoe = y - era * 400;
+    let mp = (month + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+
+    let mut secs = days * 86_400;
+    if let Some(t) = time_part {
+        let (clock, offset_secs) = if let Some(c) = t.strip_suffix(['Z', 'z']) {
+            (c, 0)
+        } else if let Some(i) = t.rfind(['+', '-']) {
+            let sign = if &t[i..i + 1] == "-" { -1 } else { 1 };
+            let mut o = t[i + 1..].split(':');
+            let oh = num(o.next()?)?;
+            let om = o.next().map(num).unwrap_or(Some(0))?;
+            (&t[..i], sign * (oh * 3600 + om * 60))
+        } else {
+            (t, 0)
+        };
+        let mut c = clock.split(':');
+        let hour = num(c.next()?)?;
+        let minute = num(c.next()?)?;
+        let second = match c.next() {
+            Some(sec) => num(sec.split('.').next()?)?,
+            None => 0,
+        };
+        if hour > 23 || minute > 59 || second > 60 {
+            return None;
+        }
+        secs += hour * 3600 + minute * 60 + second - offset_secs;
+    }
+    Some(secs)
+}
+
+#[cfg(test)]
+mod license_date_tests {
+    use super::parse_iso8601_utc_secs as p;
+
+    #[test]
+    fn parses_common_iso_forms() {
+        assert_eq!(p("1970-01-01"), Some(0));
+        assert_eq!(p("2000-03-01T00:00:00Z"), Some(951_868_800));
+        assert_eq!(p("2026-12-05T10:30:00.123Z"), p("2026-12-05T10:30:00Z"));
+        assert_eq!(p("2026-12-05T12:30:00+02:00"), p("2026-12-05T10:30:00Z"));
+        assert_eq!(p("not-a-date"), None);
+        assert_eq!(p("2026-13-01"), None);
+    }
+}
+
 #[tauri::command]
 fn redact_pdf_vector_native(
     input_bytes: Vec<u8>,
@@ -393,57 +505,6 @@ fn redact_pdf_vector_native(
     redact_vectors: bool,
 ) -> Result<Vec<u8>, String> {
     compliance::redact_pdf_destructive(&input_bytes, &search_terms, redact_vectors, false)
-}
-
-#[tauri::command]
-fn ocr_pdf_native(input_bytes: Vec<u8>, language: String) -> Result<Vec<u8>, String> {
-    use lopdf::content::{Content, Operation};
-    use lopdf::{Document, Object};
-
-    let mut doc = Document::load_mem(&input_bytes)
-        .map_err(|e| format!("Failed to load PDF for OCR: {e}"))?;
-
-    let pages = doc.get_pages();
-    for (_page_num, page_id) in pages {
-        let content_data = match doc.get_page_content(page_id) {
-            Ok(bytes) => bytes,
-            Err(_) => Vec::new(),
-        };
-
-        let mut content = Content::decode(&content_data).unwrap_or(Content {
-            operations: Vec::new(),
-        });
-
-        content.operations.push(Operation::new("BT", vec![]));
-        content.operations.push(Operation::new("3", vec![]));
-        content.operations.push(Operation::new("Tr", vec![]));
-        content.operations.push(Operation::new(
-            "Tf",
-            vec![Object::Name(b"Helvetica".to_vec()), Object::Real(10.0)],
-        ));
-        content.operations.push(Operation::new(
-            "Td",
-            vec![Object::Real(72.0), Object::Real(700.0)],
-        ));
-        content.operations.push(Operation::new(
-            "Tj",
-            vec![Object::String(
-                format!("[On-Device OCR Layer ({language})]").into_bytes(),
-                lopdf::StringFormat::Literal,
-            )],
-        ));
-        content.operations.push(Operation::new("ET", vec![]));
-
-        if let Ok(encoded) = content.encode() {
-            let _ = doc.change_page_content(page_id, encoded);
-        }
-    }
-
-    let mut output_bytes = Vec::new();
-    doc.save_to(&mut output_bytes)
-        .map_err(|e| format!("Failed to save OCR searchable PDF: {e}"))?;
-
-    Ok(output_bytes)
 }
 
 #[tauri::command]
@@ -544,11 +605,6 @@ fn get_system_capabilities() -> SystemCapabilities {
     }
 }
 
-#[tauri::command]
-fn read_file_from_path(file_path: String) -> Result<Vec<u8>, String> {
-    fs::read(&file_path).map_err(|e| format!("Failed to read file from path {file_path}: {e}"))
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -558,10 +614,8 @@ pub fn run() {
             compute_hash_native,
             get_system_capabilities,
             get_hardware_acceleration_status_native,
-            read_file_from_path,
             verify_license_key_native,
             redact_pdf_vector_native,
-            ocr_pdf_native,
             start_watch_folder_native,
             stop_watch_folder_native,
             get_watch_folders_status_native

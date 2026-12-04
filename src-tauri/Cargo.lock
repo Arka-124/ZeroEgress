@@ -4712,7 +4712,7 @@ dependencies = [
 
 [[package]]
 name = "zeroegress"
-version = "3.4.0"
+version = "3.6.0"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",

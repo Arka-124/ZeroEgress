@@ -58,6 +58,10 @@ export const WatchFolders: React.FC<WatchFoldersProps> = ({ onOpenLicense }) => 
       const handle = await engine.startWatchFolder(config, (event) => {
         setEvents((prev) => [event, ...prev.slice(0, 40)]);
       });
+      if (!handle.id) {
+        // The engine refused this rule or folder and already logged why.
+        return;
+      }
       setWatcherHandle(handle);
     }
 
