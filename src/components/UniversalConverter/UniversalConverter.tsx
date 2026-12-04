@@ -272,7 +272,7 @@ export const UniversalConverter: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-zinc-100 flex items-center gap-2">
             <Zap className="w-5 h-5 text-amber-400 fill-amber-400" />
-            <span>⚡ Universal Converter</span>
+            <span>Universal Converter</span>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/60 border border-amber-800/80 text-amber-300">
               Inter-Type Cross-Converter
             </span>

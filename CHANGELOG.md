@@ -8,6 +8,12 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [3.3] - 2026-12-04 (Minor)
+### Changed
+- Remove duplicate lightning emoji from Universal Converter heading
+
+---
+
 ## [3.2] - 2026-12-04 (Minor)
 ### Changed
 - Shrink-wrapped and centered the master category navigation bar (`w-fit max-w-full mx-auto`) in `src/App.tsx` so the rounded container fits its buttons tightly on wide screens while remaining responsive and horizontally scrollable on smaller screens.
