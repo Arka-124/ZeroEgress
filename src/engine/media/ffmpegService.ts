@@ -50,9 +50,12 @@ class FFmpegService {
 
         onProgress?.(0.25);
 
-        const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
-        const coreURL = await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript');
-        const wasmURL = await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm');
+        const [{ default: coreAssetUrl }, { default: wasmAssetUrl }] = await Promise.all([
+          import('@ffmpeg/core?url'),
+          import('@ffmpeg/core/wasm?url'),
+        ]);
+        const coreURL = await toBlobURL(coreAssetUrl, 'text/javascript');
+        const wasmURL = await toBlobURL(wasmAssetUrl, 'application/wasm');
 
         onProgress?.(0.6);
 

@@ -42,3 +42,10 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 ### Added
 - Added CloudConvert-style browser utilities: Archive tools, PDF Compressor, and Spreadsheet Converter.
 - Unlocked all features by default, widened container to `max-w-[1600px]`, and configured GitHub Pages deployment.
+
+## [3.4] - 2026-12-04 (Minor)
+### Changed
+- Bundle pdf.js, FFmpeg, and Tesseract OCR assets locally and expand networkAuditor across XHR, Worker, WebSocket, and sendBeacon
+
+---
+

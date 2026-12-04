@@ -18,13 +18,20 @@ import { parseEpubFile, convertTextOrMarkdownToPdf } from './ebook/ebookEngine';
 import { traceBitmapToSvg } from './vector/vectorEngine';
 import { normalizeExtension, detectSourceCategory } from './formatRegistry';
 
-// Configure pdfjs-dist worker URL if running in browser
-if (typeof window !== 'undefined' && !pdfjsLib.GlobalWorkerOptions?.workerSrc) {
-  try {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version || '4.0.379'}/build/pdf.worker.min.mjs`;
-  } catch {
-    // Falls back to inline fake worker automatically
+// Configure pdfjs-dist worker URL locally via Vite asset bundling (zero external CDN requests)
+let pdfWorkerInitPromise: Promise<void> | null = null;
+async function ensurePdfWorkerConfigured(): Promise<void> {
+  if (typeof window === 'undefined' || pdfjsLib.GlobalWorkerOptions?.workerSrc) return;
+  if (!pdfWorkerInitPromise) {
+    pdfWorkerInitPromise = import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+      .then((mod) => {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = mod.default;
+      })
+      .catch(() => {
+        // Falls back to inline worker if URL import is unavailable
+      });
   }
+  await pdfWorkerInitPromise;
 }
 
 export interface ConversionOutput {
@@ -112,6 +119,7 @@ async function convertPdfToImages(
   targetFormat: 'png' | 'jpg' | 'webp',
   onProgress?: (ratio: number) => void
 ): Promise<ConversionOutput> {
+  await ensurePdfWorkerConfigured();
   const arrayBuffer = await file.arrayBuffer();
   const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
   const pdfDoc = await loadingTask.promise;
@@ -299,6 +307,7 @@ export async function executeUniversalConversion(
 
   // 4. PDF to Text or HTML extraction
   if (sourceExt === 'pdf' && ['txt', 'md', 'html'].includes(targetExt)) {
+    await ensurePdfWorkerConfigured();
     const arrayBuffer = await file.arrayBuffer();
     const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
     const pdfDoc = await loadingTask.promise;

@@ -57,7 +57,18 @@ export const PdfOcr: React.FC = () => {
     setErrorMessage(null);
 
     try {
+      const [
+        { default: workerPath },
+        { default: corePath },
+      ] = await Promise.all([
+        import('tesseract.js/dist/worker.min.js?url'),
+        import('tesseract.js-core/tesseract-core-lstm.wasm.js?url'),
+      ]);
+
       const worker = await createWorker(selectedLanguage, 1, {
+        workerPath,
+        corePath,
+        langPath: `${window.location.origin}/tessdata`,
         logger: (m) => {
           if (m.status === 'loading tesseract core') {
             setProgressStatus('Loading WebAssembly OCR engine...');

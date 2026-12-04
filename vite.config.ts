@@ -1,13 +1,61 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const TESSDATA_LANGS = ['eng', 'spa', 'fra', 'deu'] as const;
+
+/**
+ * Serves and bundles Tesseract .traineddata.gz language models locally from node_modules
+ * so OCR operates 100% air-gapped with zero external CDN requests.
+ */
+function localTessdataPlugin(): Plugin {
+  const resolveLangFile = (lang: string) =>
+    path.resolve(
+      process.cwd(),
+      'node_modules',
+      '@tesseract.js-data',
+      lang,
+      '4.0.0_best_int',
+      `${lang}.traineddata.gz`
+    );
+
+  return {
+    name: 'zeroegress-local-tessdata',
+    configureServer(server) {
+      server.middlewares.use('/tessdata', (req, res, next) => {
+        const cleanUrl = (req.url || '').split('?')[0].replace(/^\/+/, '');
+        const match = cleanUrl.match(/^([a-z]{3})\.traineddata\.gz$/);
+        if (!match) return next();
+        const filePath = resolveLangFile(match[1]);
+        if (!fs.existsSync(filePath)) return next();
+        res.setHeader('Content-Type', 'application/gzip');
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        fs.createReadStream(filePath).pipe(res);
+      });
+    },
+    writeBundle(outputOptions) {
+      const outDir = outputOptions.dir || path.resolve(process.cwd(), 'dist');
+      const tessDir = path.join(outDir, 'tessdata');
+      fs.mkdirSync(tessDir, { recursive: true });
+      for (const lang of TESSDATA_LANGS) {
+        const srcFile = resolveLangFile(lang);
+        if (fs.existsSync(srcFile)) {
+          fs.copyFileSync(srcFile, path.join(tessDir, `${lang}.traineddata.gz`));
+        }
+      }
+    },
+  };
+}
 
 export default defineConfig({
   base: '/',
   plugins: [
     react(),
     tailwindcss(),
+    localTessdataPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
@@ -32,11 +80,12 @@ export default defineConfig({
         skipWaiting: true,
         runtimeCaching: [
           {
-            // Cache-First strategy for WebAssembly binaries and ffmpeg core assets (including CDN)
-            urlPattern: ({ url }) =>
-              url.pathname.endsWith('.wasm') ||
-              url.pathname.includes('/ffmpeg/') ||
-              url.origin.includes('unpkg.com'),
+            // Cache-First strategy for local WebAssembly binaries, FFmpeg core, and Tessdata models
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin &&
+              (url.pathname.endsWith('.wasm') ||
+                url.pathname.includes('/ffmpeg/') ||
+                url.pathname.includes('/tessdata/')),
             handler: 'CacheFirst',
             options: {
               cacheName: 'zeroegress-wasm-cache',
