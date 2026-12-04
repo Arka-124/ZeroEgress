@@ -12,11 +12,12 @@ import {
   Loader2,
 } from 'lucide-react';
 import { createWorker } from 'tesseract.js';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFImage, StandardFonts, rgb } from 'pdf-lib';
 import { Dropzone } from '../ui/Dropzone';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
+import { getErrorMessage, toBlobUint8Array } from '../../utils/errorUtils';
 
 export const PdfOcr: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -30,7 +31,7 @@ export const PdfOcr: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [confidence, setConfidence] = useState<number | null>(null);
 
-  const activeWorkerRef = useRef<any>(null);
+  const activeWorkerRef = useRef<Awaited<ReturnType<typeof createWorker>> | null>(null);
 
   useEffect(() => {
     return () => {
@@ -126,7 +127,7 @@ export const PdfOcr: React.FC = () => {
           });
         }
         const searchableBytes = await pdfDoc.save();
-        setSearchablePdfBlob(new Blob([searchableBytes as any], { type: 'application/pdf' }));
+        setSearchablePdfBlob(new Blob([toBlobUint8Array(searchableBytes)], { type: 'application/pdf' }));
       } else {
         // Image file (PNG, JPG, WebP)
         setProgressStatus('Analyzing image contrast and pixel binarization...');
@@ -137,7 +138,7 @@ export const PdfOcr: React.FC = () => {
         // Generate a clean searchable PDF document containing the original image and invisible searchable text
         const pdfDoc = await PDFDocument.create();
         const imgBuffer = await selectedFile.arrayBuffer();
-        let embeddedImg: any;
+        let embeddedImg: PDFImage;
         if (selectedFile.type.includes('png')) {
           embeddedImg = await pdfDoc.embedPng(imgBuffer);
         } else {
@@ -164,7 +165,7 @@ export const PdfOcr: React.FC = () => {
         });
 
         const searchableBytes = await pdfDoc.save();
-        setSearchablePdfBlob(new Blob([searchableBytes as any], { type: 'application/pdf' }));
+        setSearchablePdfBlob(new Blob([toBlobUint8Array(searchableBytes)], { type: 'application/pdf' }));
       }
 
       setExtractedText(recognizedText);
@@ -174,8 +175,8 @@ export const PdfOcr: React.FC = () => {
 
       await worker.terminate();
       activeWorkerRef.current = null;
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to complete OCR extraction.');
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, 'Failed to complete OCR extraction.'));
     } finally {
       setIsProcessing(false);
     }
@@ -235,7 +236,7 @@ export const PdfOcr: React.FC = () => {
             <button
               key={lang.code}
               type="button"
-              onClick={() => setSelectedLanguage(lang.code as any)}
+              onClick={() => setSelectedLanguage(lang.code as typeof selectedLanguage)}
               className={`px-3 py-2 text-xs rounded-lg font-medium border text-left transition-all ${
                 selectedLanguage === lang.code
                   ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300 font-semibold shadow-sm'

@@ -6,6 +6,7 @@ import { Badge } from '../ui/Badge';
 import { parseDxf, dxfToSvg, dxfToPdf, extractCameraRawPreview } from '../../engine/cad/cadEngine';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { urlRegistry } from '../../utils/urlRegistry';
+import { getErrorMessage, toBlobUint8Array } from '../../utils/errorUtils';
 import { sanitizeSvg } from '../../utils/sanitize';
 
 type SubMode = 'cad' | 'raw';
@@ -63,15 +64,15 @@ export const CadRawTools: React.FC = () => {
         if (!jpegBytes) {
           throw new Error('No embedded JPEG preview found in this RAW container.');
         }
-        const blob = new Blob([jpegBytes as any], { type: 'image/jpeg' });
+        const blob = new Blob([toBlobUint8Array(jpegBytes)], { type: 'image/jpeg' });
         setRawJpegBlob(blob);
         const url = urlRegistry.create(blob);
         setRawPreviewUrl(url);
       } else {
         throw new Error(`Unsupported format .${ext}. Please drop a .dxf, .cr2, .nef, .arw, or .dng file.`);
       }
-    } catch (err: any) {
-      setError(err?.message || 'Processing failed');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Processing failed'));
     } finally {
       setIsProcessing(false);
     }
@@ -86,7 +87,7 @@ export const CadRawTools: React.FC = () => {
 
   const handleDownloadPdf = () => {
     if (!pdfBytes || !file) return;
-    const blob = new Blob([pdfBytes as any], { type: 'application/pdf' });
+    const blob = new Blob([toBlobUint8Array(pdfBytes)], { type: 'application/pdf' });
     const stem = file.name.replace(/\.[^/.]+$/, '');
     downloadBlob(blob, `${stem}_blueprint.pdf`);
   };

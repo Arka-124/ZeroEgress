@@ -13,6 +13,7 @@ import { PDFDocument } from 'pdf-lib';
 import { Button } from '../ui/Button';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { convertTextOrMarkdownToPdf } from '../../engine/ebook/ebookEngine';
+import { getErrorMessage, toBlobUint8Array } from '../../utils/errorUtils';
 
 export const CaptureTools: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'screen' | 'html'>('screen');
@@ -98,9 +99,10 @@ export const CaptureTools: React.FC = () => {
       setCapturedBlob(blob);
       setCapturedDataUrl(url);
       setCapturedDims({ width: canvas.width, height: canvas.height });
-    } catch (err: any) {
-      if (err.name !== 'NotAllowedError') {
-        setScreenError(err.message || 'Screen capture was cancelled or failed.');
+    } catch (err: unknown) {
+      const errName = err instanceof Error ? err.name : '';
+      if (errName !== 'NotAllowedError') {
+        setScreenError(getErrorMessage(err, 'Screen capture was cancelled or failed.'));
       }
     } finally {
       setIsCapturing(false);
@@ -127,10 +129,10 @@ export const CaptureTools: React.FC = () => {
       });
 
       const pdfBytes = await doc.save();
-      const pdfBlob = new Blob([pdfBytes as any], { type: 'application/pdf' });
+      const pdfBlob = new Blob([toBlobUint8Array(pdfBytes)], { type: 'application/pdf' });
       downloadBlob(pdfBlob, `screenshot_${Date.now()}.pdf`);
-    } catch (err: any) {
-      setScreenError(err.message || 'Failed to export screenshot as PDF.');
+    } catch (err: unknown) {
+      setScreenError(getErrorMessage(err, 'Failed to export screenshot as PDF.'));
     } finally {
       setIsExportingPdf(false);
     }
@@ -159,8 +161,8 @@ export const CaptureTools: React.FC = () => {
         title: htmlDocTitle,
       });
       setHtmlPdfBlob(blob);
-    } catch (err: any) {
-      setHtmlError(err.message || 'Failed to export HTML as PDF document.');
+    } catch (err: unknown) {
+      setHtmlError(getErrorMessage(err, 'Failed to export HTML as PDF document.'));
     } finally {
       setIsGeneratingHtmlPdf(false);
     }

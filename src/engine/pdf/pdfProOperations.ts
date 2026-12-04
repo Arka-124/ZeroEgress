@@ -1,5 +1,6 @@
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import { PDFArray, PDFDocument, PDFRawStream, PDFRef, rgb, StandardFonts } from 'pdf-lib';
 import type { PdfRedactOptions, PdfOcrOptions } from '../types.ts';
+import { toBlobUint8Array } from '../../utils/errorUtils.ts';
 
 /**
  * Standard stream decompressor using Web Streams DecompressionStream or Node fallback
@@ -8,7 +9,7 @@ async function decompressStreamBytes(compressed: Uint8Array): Promise<Uint8Array
   try {
     const ds = new DecompressionStream('deflate');
     const writer = ds.writable.getWriter();
-    writer.write(compressed as any);
+    writer.write(toBlobUint8Array(compressed));
     writer.close();
     const arrayBuffer = await new Response(ds.readable).arrayBuffer();
     return new Uint8Array(arrayBuffer);
@@ -25,7 +26,7 @@ async function compressStreamBytes(raw: Uint8Array): Promise<Uint8Array> {
   try {
     const cs = new CompressionStream('deflate');
     const writer = cs.writable.getWriter();
-    writer.write(raw as any);
+    writer.write(toBlobUint8Array(raw));
     writer.close();
     const arrayBuffer = await new Response(cs.readable).arrayBuffer();
     return new Uint8Array(arrayBuffer);
@@ -74,27 +75,28 @@ export async function redactPdfVector(
 
   if (validTerms.length === 0) {
     const saved = await pdfDoc.save();
-    return new Blob([saved as any], { type: 'application/pdf' });
+    return new Blob([toBlobUint8Array(saved)], { type: 'application/pdf' });
   }
 
   for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
     const page = pages[pageIdx];
-    const contentsObj = page.node.Contents() as any;
+    const contentsObj = page.node.Contents();
 
     if (contentsObj) {
       // In pdf-lib, page.node.Contents() can be a PDFArray or PDFRef or PDFRawStream
-      const streamRefs: any[] = [];
-      if (typeof contentsObj.size === 'function') {
+      const streamRefs: PDFRef[] = [];
+      if (contentsObj instanceof PDFArray) {
         for (let i = 0; i < contentsObj.size(); i++) {
-          streamRefs.push(contentsObj.get(i));
+          const item = contentsObj.get(i);
+          if (item instanceof PDFRef) streamRefs.push(item);
         }
-      } else {
+      } else if (contentsObj instanceof PDFRef) {
         streamRefs.push(contentsObj);
       }
 
       for (const ref of streamRefs) {
-        const stream = pdfDoc.context.lookup(ref) as any;
-        if (stream && stream.contents) {
+        const stream = pdfDoc.context.lookup(ref);
+        if (stream instanceof PDFRawStream) {
           try {
             const rawBytes = await decompressStreamBytes(stream.contents);
             let streamText = new TextDecoder('latin1').decode(rawBytes);
@@ -150,7 +152,7 @@ export async function redactPdfVector(
             if (modified) {
               const updatedRaw = new TextEncoder().encode(streamText);
               const compressed = await compressStreamBytes(updatedRaw);
-              stream.contents = compressed;
+              (stream as unknown as { contents: Uint8Array }).contents = compressed;
             }
           } catch {
             // Fallback for complex filters
@@ -180,7 +182,7 @@ export async function redactPdfVector(
   const sanitizedBytes = await pdfDoc.save();
   onProgress?.(1.0);
 
-  return new Blob([sanitizedBytes as any], { type: 'application/pdf' });
+  return new Blob([toBlobUint8Array(sanitizedBytes)], { type: 'application/pdf' });
 }
 
 /**
@@ -234,7 +236,7 @@ export async function ocrPdf(
   const outputBytes = await pdfDoc.save();
   onProgress?.(1.0);
 
-  return new Blob([outputBytes as any], { type: 'application/pdf' });
+  return new Blob([toBlobUint8Array(outputBytes)], { type: 'application/pdf' });
 }
 
 function escapeRegex(string: string): string {

@@ -58,8 +58,13 @@ export async function parseFileMetadata(
 
   // Aggregate high-level properties from tags
   for (const tag of tags) {
-    if (tag.category === 'gps' && tag.raw?.coords) {
-      gpsCoords = tag.raw.coords;
+    if (
+      tag.category === 'gps' &&
+      tag.raw &&
+      typeof tag.raw === 'object' &&
+      'coords' in tag.raw
+    ) {
+      gpsCoords = (tag.raw as { coords?: GpsCoordinates }).coords;
     }
     if (tag.category === 'camera') {
       if (!cameraInfo) cameraInfo = {};

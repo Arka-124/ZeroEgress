@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { unzipSync } from 'fflate';
 import mammoth from 'mammoth';
+import { toBlobUint8Array } from '../../utils/errorUtils.ts';
 
 export interface EpubChapter {
   id: string;
@@ -308,7 +309,7 @@ export async function convertTextOrMarkdownToPdf(
   });
 
   const pdfBytes = await doc.save();
-  return new Blob([pdfBytes as any], { type: 'application/pdf' });
+  return new Blob([toBlobUint8Array(pdfBytes)], { type: 'application/pdf' });
 }
 
 /**

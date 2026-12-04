@@ -31,7 +31,6 @@ import { DataTools } from './components/DataTools/DataTools';
 import { PrivacyInfo } from './components/PrivacyInfo';
 import { LicenseModal } from './components/License/LicenseModal';
 import { ArchitectureModal } from './components/Architecture/ArchitectureModal';
-import { SHOW_LICENSE_UI } from './engine/license/licenseVerifier';
 
 // Lazy-load heavier utilities to keep initial bundle small & fast
 const UniversalConverter = React.lazy(() => import('./components/UniversalConverter/UniversalConverter'));
@@ -782,21 +781,16 @@ export const App: React.FC = () => {
               <Shield className="w-3 h-3 text-emerald-400" />
               <span>Air-Gap Diagnostics</span>
             </button>
-            {/* Offline Licensing button temporarily hidden for free access */}
-            {SHOW_LICENSE_UI && (
-              <>
-                <span className="text-zinc-700">|</span>
-                <button
-                  type="button"
-                  onClick={() => setIsLicenseOpen(true)}
-                  className="hover:text-amber-300 transition-colors flex items-center gap-1 cursor-pointer"
-                  title="View offline Ed25519 cryptographic licensing & compliance"
-                >
-                  <Key className="w-3 h-3 text-amber-400" />
-                  <span>Offline Licensing</span>
-                </button>
-              </>
-            )}
+            <span className="text-zinc-700">|</span>
+            <button
+              type="button"
+              onClick={() => setIsLicenseOpen(true)}
+              className="hover:text-amber-300 transition-colors flex items-center gap-1 cursor-pointer"
+              title="View offline Ed25519 cryptographic licensing & compliance"
+            >
+              <Key className="w-3 h-3 text-amber-400" />
+              <span>Compliance &amp; Audit</span>
+            </button>
           </div>
         </div>
       </footer>

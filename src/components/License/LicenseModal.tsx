@@ -7,7 +7,6 @@ import {
   Clock,
   Download,
   Trash2,
-  Lock,
   Sparkles,
   X,
   FileCheck2,
@@ -122,10 +121,10 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-bold tracking-tight flex items-center gap-2">
-                Offline Cryptographic Licensing & Compliance
+                Compliance Attestation & Audit Export
               </h2>
               <p className="text-xs text-zinc-400 font-mono">
-                RFC 8032 Ed25519 Asymmetric Verification · Zero Phone-Home
+                All Tools Free Forever (₹0) · Optional Ed25519 Organization Attestation
               </p>
             </div>
           </div>
@@ -175,10 +174,10 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
               </div>
               <p className="text-[11px] text-zinc-400 mt-0.5">
                 {currentLicense?.payload
-                  ? `Licensed to: ${currentLicense.payload.licensee} ${
+                  ? `Attested to: ${currentLicense.payload.licensee} ${
                       currentLicense.payload.organization ? `(${currentLicense.payload.organization})` : ''
                     }`
-                  : 'Operating in client-side evaluation mode. Enter an Ed25519 signed key to unlock Pro capabilities.'}
+                  : 'All 200+ conversions, OCR, redaction, and watch folders are free with zero gating. Paste an Ed25519 key below only for organization audit attribution.'}
               </p>
             </div>
           </div>
@@ -187,27 +186,25 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
               type="button"
               onClick={handleDeactivate}
               className="p-1.5 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-rose-400 hover:border-rose-800 transition-colors text-xs flex items-center gap-1 cursor-pointer"
-              title="Deactivate license"
+              title="Clear attestation key"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        {/* Entitlements Checklist */}
+        {/* Included Capabilities Checklist */}
         <div className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
-            Pro Feature Entitlements (Offline Enforced)
+            Included Capabilities (All Unlocked · Client-Side)
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div className="p-3 rounded-lg border border-zinc-800 bg-zinc-950/40 space-y-1">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-zinc-200">Vector PDF Redaction</span>
-                {entitlements.includes('vector_pdf_redaction') ? (
-                  <span className="text-[10px] font-mono text-emerald-400 font-bold">UNLOCKED</span>
-                ) : (
-                  <Lock className="w-3.5 h-3.5 text-zinc-500" />
-                )}
+                <span className="text-[10px] font-mono text-emerald-400 font-bold">
+                  {entitlements.includes('vector_pdf_redaction') ? 'ATTESTED' : 'INCLUDED'}
+                </span>
               </div>
               <p className="text-[10px] text-zinc-400 leading-relaxed">
                 Purge target strings directly from PDF binary streams.
@@ -217,11 +214,9 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
             <div className="p-3 rounded-lg border border-zinc-800 bg-zinc-950/40 space-y-1">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-zinc-200">On-Device OCR</span>
-                {entitlements.includes('on_device_ocr') ? (
-                  <span className="text-[10px] font-mono text-emerald-400 font-bold">UNLOCKED</span>
-                ) : (
-                  <Lock className="w-3.5 h-3.5 text-zinc-500" />
-                )}
+                <span className="text-[10px] font-mono text-emerald-400 font-bold">
+                  {entitlements.includes('on_device_ocr') ? 'ATTESTED' : 'INCLUDED'}
+                </span>
               </div>
               <p className="text-[10px] text-zinc-400 leading-relaxed">
                 Inject ISO 32000-1 searchable text layers on scanned pages.
@@ -231,11 +226,9 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
             <div className="p-3 rounded-lg border border-zinc-800 bg-zinc-950/40 space-y-1">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-zinc-200">Watch Folders</span>
-                {entitlements.includes('automated_watch_folders') ? (
-                  <span className="text-[10px] font-mono text-emerald-400 font-bold">UNLOCKED</span>
-                ) : (
-                  <Lock className="w-3.5 h-3.5 text-zinc-500" />
-                )}
+                <span className="text-[10px] font-mono text-emerald-400 font-bold">
+                  {entitlements.includes('automated_watch_folders') ? 'ATTESTED' : 'INCLUDED'}
+                </span>
               </div>
               <p className="text-[10px] text-zinc-400 leading-relaxed">
                 Automated background conversions from monitored local folders.

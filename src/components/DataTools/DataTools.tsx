@@ -20,6 +20,7 @@ import { dataWorkerService } from '../../engine/data/dataWorkerService.ts';
 import type { DataFormat } from '../../engine/types.ts';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils.ts';
 import { CodeDisplay } from './syntaxHighlighter.tsx';
+import { getErrorMessage } from '../../utils/errorUtils.ts';
 
 type SubTool = 'converter' | 'hasher';
 type DelimiterType = ',' | ';' | '\t';
@@ -143,10 +144,10 @@ export const DataTools: React.FC = () => {
             setIsConverting(false);
           });
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!isCancelled) {
           startTransition(() => {
-            setConversionError(err?.message || 'Conversion failed. Please verify syntax.');
+            setConversionError(getErrorMessage(err, 'Conversion failed. Please verify syntax.'));
             setConversionDurationMs(null);
             setIsConverting(false);
           });
@@ -177,7 +178,7 @@ export const DataTools: React.FC = () => {
       ]);
 
       setHashes({ sha256, md5, sha512 });
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Hashing error:', err);
     } finally {
       setIsHashing(false);

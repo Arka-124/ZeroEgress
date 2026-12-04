@@ -13,6 +13,7 @@ import { Dropzone } from '../ui/Dropzone';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { formatBytes, downloadBlob, parsePageRange } from '../../utils/fileUtils';
+import { getErrorMessage } from '../../utils/errorUtils';
 import { rotatePdfPages } from '../../engine/pdf/pdfPowerTools';
 
 export const PdfRotate: React.FC = () => {
@@ -66,8 +67,8 @@ export const PdfRotate: React.FC = () => {
       );
 
       setResultBlob(rotatedBlob);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to rotate PDF pages.');
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, 'Failed to rotate PDF pages.'));
     } finally {
       setIsProcessing(false);
     }

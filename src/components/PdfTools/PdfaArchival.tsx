@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { convertToPdfa } from '../../engine/pdf/pdfPowerTools';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
+import { getErrorMessage } from '../../utils/errorUtils';
 
 export const PdfaArchival: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -34,8 +35,8 @@ export const PdfaArchival: React.FC = () => {
       const part = conformance === '2b' ? 2 : 1;
       const blob = await convertToPdfa(buffer, part, (ratio) => setProgress(ratio));
       setResultBlob(blob);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to generate PDF/A compliant document');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to generate PDF/A compliant document'));
     } finally {
       setIsProcessing(false);
     }

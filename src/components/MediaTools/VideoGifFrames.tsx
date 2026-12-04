@@ -16,6 +16,7 @@ import { Button } from '../ui/Button';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { urlRegistry } from '../../utils/urlRegistry';
 import { ffmpegService } from '../../engine/media/ffmpegService';
+import { getErrorMessage } from '../../utils/errorUtils';
 
 interface CapturedFrame {
   id: string;
@@ -263,8 +264,8 @@ export const VideoGifFrames: React.FC = () => {
       } else if (!result.success) {
         setGifError(result.error || 'Failed to render animated GIF.');
       }
-    } catch (err: any) {
-      setGifError(err?.message || 'Error occurred while generating animated GIF.');
+    } catch (err: unknown) {
+      setGifError(getErrorMessage(err, 'Error occurred while generating animated GIF.'));
     } finally {
       setIsGeneratingGif(false);
     }

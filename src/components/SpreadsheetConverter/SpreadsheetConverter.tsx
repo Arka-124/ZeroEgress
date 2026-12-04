@@ -11,6 +11,7 @@ import { Dropzone } from '../ui/Dropzone';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
+import { getErrorMessage } from '../../utils/errorUtils';
 import {
   inspectSpreadsheet,
   convertSpreadsheet,
@@ -62,8 +63,8 @@ export const SpreadsheetConverter: React.FC<SpreadsheetConverterProps> = ({ isVi
 
       const base = selected.name.replace(/\.[^/.]+$/, '');
       setOutputBaseName(base);
-    } catch (err: any) {
-      setErrorAlert(err?.message || 'Failed to inspect spreadsheet file.');
+    } catch (err: unknown) {
+      setErrorAlert(getErrorMessage(err, 'Failed to inspect spreadsheet file.'));
       setFile(null);
     } finally {
       setIsInspecting(false);
@@ -83,8 +84,8 @@ export const SpreadsheetConverter: React.FC<SpreadsheetConverterProps> = ({ isVi
         outputBaseName,
       });
       setResult(res);
-    } catch (err: any) {
-      setErrorAlert(err?.message || 'Spreadsheet conversion failed.');
+    } catch (err: unknown) {
+      setErrorAlert(getErrorMessage(err, 'Spreadsheet conversion failed.'));
     } finally {
       setIsConverting(false);
     }
@@ -303,8 +304,8 @@ export const SpreadsheetConverter: React.FC<SpreadsheetConverterProps> = ({ isVi
                 <label className="text-xs font-medium text-zinc-300 block mb-2">
                   Target Export Format:
                 </label>
-                <div className="flex flex-wrap sm:grid sm:grid-cols-7 gap-1.5 p-1 bg-zinc-950 border border-zinc-800 rounded-lg">
-                  {(['csv', 'xlsx', 'json', 'ods', 'xls', 'tsv', 'html'] as SpreadsheetFormat[]).map(
+                <div className="flex flex-wrap sm:grid sm:grid-cols-6 gap-1.5 p-1 bg-zinc-950 border border-zinc-800 rounded-lg">
+                  {(['csv', 'xlsx', 'json', 'ods', 'tsv', 'html'] as SpreadsheetFormat[]).map(
                     (fmt) => (
                       <button
                         key={fmt}

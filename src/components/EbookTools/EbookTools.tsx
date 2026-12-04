@@ -15,6 +15,7 @@ import { Dropzone } from '../ui/Dropzone';
 import { Button } from '../ui/Button';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
+import { getErrorMessage } from '../../utils/errorUtils';
 import {
   parseEpubFile,
   convertTextOrMarkdownToPdf,
@@ -60,8 +61,8 @@ export const EbookTools: React.FC = () => {
       const buffer = await file.arrayBuffer();
       const parsed = await parseEpubFile(buffer);
       setParsedEpub(parsed);
-    } catch (err: any) {
-      setEpubError(err.message || 'Failed to parse EPUB file. Ensure it is a valid, unencrypted e-book.');
+    } catch (err: unknown) {
+      setEpubError(getErrorMessage(err, 'Failed to parse EPUB file. Ensure it is a valid, unencrypted e-book.'));
     } finally {
       setIsParsingEpub(false);
     }
@@ -80,8 +81,8 @@ export const EbookTools: React.FC = () => {
       });
       const base = epubFile.name.replace(/\.[^/.]+$/, '');
       downloadBlob(pdfBlob, `${base}.pdf`);
-    } catch (err: any) {
-      setEpubError(err.message || 'Failed to convert EPUB to PDF.');
+    } catch (err: unknown) {
+      setEpubError(getErrorMessage(err, 'Failed to convert EPUB to PDF.'));
     } finally {
       setIsExportingPdf(false);
     }
@@ -114,8 +115,8 @@ export const EbookTools: React.FC = () => {
         fontSize: docFontSize,
       });
       setDocPdfBlob(pdfBlob);
-    } catch (err: any) {
-      setDocError(err.message || 'Failed to generate PDF document.');
+    } catch (err: unknown) {
+      setDocError(getErrorMessage(err, 'Failed to generate PDF document.'));
     } finally {
       setIsGeneratingDocPdf(false);
     }
@@ -134,8 +135,8 @@ export const EbookTools: React.FC = () => {
       const res = await convertDocxFile(buffer);
       setDocxHtml(res.html);
       setDocxText(res.text);
-    } catch (err: any) {
-      setDocxError(err.message || 'Failed to read DOCX document.');
+    } catch (err: unknown) {
+      setDocxError(getErrorMessage(err, 'Failed to read DOCX document.'));
     } finally {
       setIsConvertingDocx(false);
     }
@@ -149,8 +150,8 @@ export const EbookTools: React.FC = () => {
         title: base,
       });
       downloadBlob(blob, `${base}.pdf`);
-    } catch (err: any) {
-      setDocxError(err.message || 'Failed to export PDF.');
+    } catch (err: unknown) {
+      setDocxError(getErrorMessage(err, 'Failed to export PDF.'));
     }
   };
 

@@ -120,7 +120,7 @@ export interface MetadataTag {
   key: string;
   label: string;
   value: string;
-  raw?: any;
+  raw?: unknown;
 }
 
 export interface GpsCoordinates {
@@ -215,7 +215,7 @@ export interface TaskResultFailure {
   durationMs: number;
 }
 
-export type TaskResult<T = any> = TaskResultSuccess<T> | TaskResultFailure;
+export type TaskResult<T = unknown> = TaskResultSuccess<T> | TaskResultFailure;
 
 export interface PdfPageInfo {
   pageNumber: number; // 1-indexed

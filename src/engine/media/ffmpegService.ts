@@ -4,6 +4,8 @@ import type {
 } from '../types.ts';
 import { replaceExtension } from '../../utils/fileUtils.ts';
 import { toBlobURL } from '@ffmpeg/util';
+import type { FFmpeg } from '@ffmpeg/ffmpeg';
+import { getErrorMessage } from '../../utils/errorUtils.ts';
 
 const MIME_MAP: Record<string, string> = {
   mp3: 'audio/mpeg',
@@ -18,7 +20,7 @@ const MIME_MAP: Record<string, string> = {
 };
 
 class FFmpegService {
-  private ffmpeg: any = null;
+  private ffmpeg: FFmpeg | null = null;
   private isLoaded = false;
   private isLoading = false;
   private loadPromise: Promise<void> | null = null;
@@ -67,12 +69,12 @@ class FFmpegService {
         this.isLoaded = true;
         this.isLoading = false;
         onProgress?.(1.0);
-      } catch (err: any) {
+      } catch (err: unknown) {
         this.isLoaded = false;
         this.isLoading = false;
         this.ffmpeg = null;
         throw new Error(
-          `Failed to initialize WebAssembly FFmpeg core: ${err?.message || 'SharedArrayBuffer or CORS issue'}`
+          `Failed to initialize WebAssembly FFmpeg core: ${getErrorMessage(err, 'SharedArrayBuffer or CORS issue')}`
         );
       }
     })();
@@ -95,7 +97,7 @@ class FFmpegService {
 
     let inputFsName = '';
     let outputFsName = '';
-    let progressHandler: any = null;
+    let progressHandler: ((event: { progress: number; time: number }) => void) | null = null;
 
     try {
       if (signal?.aborted) {
@@ -109,6 +111,9 @@ class FFmpegService {
 
       const { fetchFile } = await import('@ffmpeg/util');
       const ffmpeg = this.ffmpeg;
+      if (!ffmpeg) {
+        throw new Error('FFmpeg WebAssembly core failed to initialize.');
+      }
 
       // Generate safe unique virtual filesystem names
       const safeBase = `media_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -240,12 +245,12 @@ class FFmpegService {
         originalSize,
         resultSize: outputBlob.size,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       const durationMs = Math.round(performance.now() - startTime);
       return {
         taskId: `media_${Date.now()}`,
         success: false,
-        error: err?.message || 'Media conversion failed.',
+        error: getErrorMessage(err, 'Media conversion failed.'),
         durationMs,
       };
     } finally {

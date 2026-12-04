@@ -21,7 +21,7 @@ describe('Modal Navigation & Trigger Mapping', () => {
     // Check LicenseModal exists and has Ed25519 cryptographic licensing content
     const licPath = new URL('../src/components/License/LicenseModal.tsx', import.meta.url);
     const licContent = await fs.readFile(licPath, 'utf-8');
-    assert.ok(licContent.includes('Offline Cryptographic Licensing & Compliance'));
+    assert.ok(licContent.includes('Compliance Attestation & Audit Export'));
     assert.ok(licContent.includes('Ed25519'));
   });
 

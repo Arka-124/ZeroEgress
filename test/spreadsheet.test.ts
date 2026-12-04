@@ -1,12 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import * as XLSX from 'xlsx';
+import writeXlsxFile from 'write-excel-file/universal';
 import {
   inspectSpreadsheet,
   convertSpreadsheet,
 } from '../src/engine/spreadsheet/spreadsheetService.ts';
 
-describe('Spreadsheet & Table Converter (SheetJS & fflate)', () => {
+describe('Spreadsheet & Table Converter (read/write-excel-file & fflate)', () => {
   it('inspects tabular JSON data and converts to CSV', async () => {
     const rawData = [
       { id: 1, name: 'Product A', price: 29.99, stock: 150 },
@@ -40,14 +40,26 @@ describe('Spreadsheet & Table Converter (SheetJS & fflate)', () => {
   });
 
   it('converts multi-sheet workbook to ZIP containing individual CSVs', async () => {
-    const wb = XLSX.utils.book_new();
-    const ws1 = XLSX.utils.aoa_to_sheet([['Year', 'Revenue'], [2024, 100000], [2025, 150000]]);
-    const ws2 = XLSX.utils.aoa_to_sheet([['Quarter', 'Expenses'], ['Q1', 20000], ['Q2', 25000]]);
-    XLSX.utils.book_append_sheet(wb, ws1, 'Financials');
-    XLSX.utils.book_append_sheet(wb, ws2, 'Expenditures');
+    const blob = await writeXlsxFile([
+      {
+        sheet: 'Financials',
+        data: [
+          [{ type: String, value: 'Year' }, { type: String, value: 'Revenue' }],
+          [{ type: Number, value: 2024 }, { type: Number, value: 100000 }],
+          [{ type: Number, value: 2025 }, { type: Number, value: 150000 }],
+        ],
+      },
+      {
+        sheet: 'Expenditures',
+        data: [
+          [{ type: String, value: 'Quarter' }, { type: String, value: 'Expenses' }],
+          [{ type: String, value: 'Q1' }, { type: Number, value: 20000 }],
+          [{ type: String, value: 'Q2' }, { type: Number, value: 25000 }],
+        ],
+      },
+    ]).toBlob();
 
-    const wbBytes = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
-    const xlsxFile = new File([wbBytes], 'annual_report.xlsx', {
+    const xlsxFile = new File([await blob.arrayBuffer()], 'annual_report.xlsx', {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
 
@@ -66,16 +78,28 @@ describe('Spreadsheet & Table Converter (SheetJS & fflate)', () => {
     assert.ok(zipResult.size > 0);
   });
 
-  it('converts between XLSX, ODS, and JSON without data loss', async () => {
+  it('converts between XLSX, ODS, HTML, and JSON without data loss', async () => {
     const csvContent = 'Country,Population,GDP\nUnited States,331000000,21433225\nGermany,83000000,3845630\n';
     const csvFile = new File([csvContent], 'demographics.csv', { type: 'text/csv' });
 
     const inspection = await inspectSpreadsheet(csvFile);
 
-    // Convert to XLSX
+    // Convert to XLSX and re-inspect
     const xlsxResult = await convertSpreadsheet(inspection, 'xlsx', {});
     assert.strictEqual(xlsxResult.fileName, 'demographics.xlsx');
     assert.ok(xlsxResult.size > 0);
+    const xlsxReinspect = await inspectSpreadsheet(
+      new File([await xlsxResult.blob.arrayBuffer()], 'demographics.xlsx')
+    );
+    assert.strictEqual(xlsxReinspect.sheets.Sheet1.rowCount, 3);
+
+    // Convert to ODS and re-inspect
+    const odsResult = await convertSpreadsheet(inspection, 'ods', {});
+    assert.strictEqual(odsResult.fileName, 'demographics.ods');
+    const odsReinspect = await inspectSpreadsheet(
+      new File([await odsResult.blob.arrayBuffer()], 'demographics.ods')
+    );
+    assert.strictEqual(odsReinspect.sheets.Sheet1.rowCount, 3);
 
     // Convert to JSON
     const jsonResult = await convertSpreadsheet(inspection, 'json', {});

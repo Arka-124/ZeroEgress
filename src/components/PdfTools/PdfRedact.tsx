@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { redactPdfVector } from '../../engine/pdf/pdfProOperations';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
+import { getErrorMessage } from '../../utils/errorUtils';
 
 export const PdfRedact: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -51,8 +52,8 @@ export const PdfRedact: React.FC = () => {
       }, (ratio) => setProgress(ratio));
 
       setResultBlob(blob);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to redact PDF');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to redact PDF'));
     } finally {
       setIsProcessing(false);
     }

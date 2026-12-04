@@ -6,7 +6,6 @@
 
 import { PDFDocument } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
-import * as XLSX from 'xlsx';
 import { zip } from 'fflate';
 import mammoth from 'mammoth';
 
@@ -16,7 +15,13 @@ import { convertFont, type FontTargetFormat } from './font/fontConverter';
 import { parseDxf, dxfToSvg, dxfToPdf } from './cad/cadEngine';
 import { parseEpubFile, convertTextOrMarkdownToPdf } from './ebook/ebookEngine';
 import { traceBitmapToSvg } from './vector/vectorEngine';
+import {
+  parseSpreadsheetToWorkbook,
+  convertSpreadsheet,
+  type SpreadsheetFormat,
+} from './spreadsheet/spreadsheetService';
 import { normalizeExtension, detectSourceCategory } from './formatRegistry';
+import { toBlobUint8Array } from '../utils/errorUtils';
 
 // Configure pdfjs-dist worker URL locally via Vite asset bundling (zero external CDN requests)
 let pdfWorkerInitPromise: Promise<void> | null = null;
@@ -103,7 +108,7 @@ async function convertImageToPdf(file: File | Blob, baseName: string): Promise<C
   });
 
   const pdfBytes = await pdfDoc.save();
-  const blob = new Blob([pdfBytes as any], { type: 'application/pdf' });
+  const blob = new Blob([toBlobUint8Array(pdfBytes)], { type: 'application/pdf' });
   return {
     blob,
     fileName: `${baseName}.pdf`,
@@ -146,7 +151,7 @@ async function convertPdfToImages(
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    await page.render({ canvasContext: ctx, viewport, canvas } as any).promise;
+    await page.render({ canvasContext: ctx, viewport, canvas } as Parameters<typeof page.render>[0]).promise;
 
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob((b) => resolve(b), mime, 0.92)
@@ -188,7 +193,7 @@ async function convertPdfToImages(
     });
   });
 
-  const zipBlob = new Blob([zipBytes as any], { type: 'application/zip' });
+  const zipBlob = new Blob([toBlobUint8Array(zipBytes)], { type: 'application/zip' });
   return {
     blob: zipBlob,
     fileName: `${baseName}_pages_${ext}.zip`,
@@ -315,7 +320,9 @@ export async function executeUniversalConversion(
     for (let i = 1; i <= pdfDoc.numPages; i++) {
       const page = await pdfDoc.getPage(i);
       const textContent = await page.getTextContent();
-      const pageText = textContent.items.map((it: any) => it.str || '').join(' ');
+      const pageText = textContent.items
+        .map((it) => ('str' in it && typeof it.str === 'string' ? it.str : ''))
+        .join(' ');
       fullText += `--- Page ${i} ---\n${pageText}\n\n`;
       onProgress?.(i / pdfDoc.numPages);
     }
@@ -401,53 +408,50 @@ export async function executeUniversalConversion(
     if (targetExt === 'pdf') {
       const pdfBytes = await dxfToPdf(drawing, baseName);
       return {
-        blob: new Blob([pdfBytes as any], { type: 'application/pdf' }),
+        blob: new Blob([toBlobUint8Array(pdfBytes)], { type: 'application/pdf' }),
         fileName: `${baseName}.pdf`,
       };
     }
   }
 
-  // 10. Spreadsheets: XLSX, XLS, CSV, ODS, JSON, TSV
-  const isSpreadsheetTarget = ['xlsx', 'xls', 'csv', 'ods', 'json', 'tsv', 'html'].includes(targetExt);
+  // 10. Spreadsheets: XLSX, CSV, ODS, JSON, TSV, HTML
+  const isSpreadsheetTarget = ['xlsx', 'csv', 'ods', 'json', 'tsv', 'html'].includes(targetExt);
   if (sourceCat === 'Spreadsheet' && isSpreadsheetTarget) {
     onProgress?.(0.3);
-    let workbook: XLSX.WorkBook;
-    if (sourceExt === 'json') {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      workbook = XLSX.utils.book_new();
-      const ws = Array.isArray(parsed) ? XLSX.utils.json_to_sheet(parsed) : XLSX.utils.json_to_sheet([parsed]);
-      XLSX.utils.book_append_sheet(workbook, ws, 'Sheet1');
-    } else {
-      const buffer = await file.arrayBuffer();
-      workbook = XLSX.read(buffer, { type: 'array' });
+    const workbook = await parseSpreadsheetToWorkbook(file, file.name);
+    const firstSheet = workbook.sheetNames[0];
+    if (!firstSheet) {
+      throw new Error('No worksheets found in spreadsheet file.');
     }
 
     onProgress?.(0.6);
-    if (targetExt === 'json') {
-      const firstSheet = workbook.SheetNames[0];
-      const json = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheet]);
-      return {
-        blob: new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' }),
-        fileName: `${baseName}.json`,
+    const sheetInfos: Record<string, { name: string; rowCount: number; colCount: number; previewRows: never[] }> = {};
+    for (const name of workbook.sheetNames) {
+      const rows = workbook.sheets[name] || [];
+      sheetInfos[name] = {
+        name,
+        rowCount: rows.length,
+        colCount: rows[0]?.length || 0,
+        previewRows: [],
       };
     }
 
-    if (targetExt === 'html') {
-      const firstSheet = workbook.SheetNames[0];
-      const html = XLSX.utils.sheet_to_html(workbook.Sheets[firstSheet]);
-      return {
-        blob: new Blob([html], { type: 'text/html' }),
-        fileName: `${baseName}.html`,
-      };
-    }
-
-    const bookType = targetExt === 'tsv' ? 'csv' : (targetExt as any);
-    const outBytes = XLSX.write(workbook, { bookType, type: 'array' });
+    const converted = await convertSpreadsheet(
+      {
+        fileName: file.name,
+        originalSize: file.size,
+        sheetNames: workbook.sheetNames,
+        sheets: sheetInfos,
+        rawWorkbook: workbook,
+      },
+      targetExt as SpreadsheetFormat,
+      { selectedSheet: firstSheet }
+    );
     onProgress?.(1.0);
     return {
-      blob: new Blob([outBytes], { type: 'application/octet-stream' }),
-      fileName: `${baseName}.${targetExt}`,
+      blob: converted.blob,
+      fileName: converted.fileName,
+      isZip: converted.isZip,
     };
   }
 

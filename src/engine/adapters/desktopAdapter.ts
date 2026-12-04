@@ -21,12 +21,36 @@ import type {
   MediaOptions,
 } from '../types.ts';
 import { BrowserAdapter } from './browserAdapter.ts';
+import { getErrorMessage } from '../../utils/errorUtils.ts';
+
+interface TauriWindow extends Window {
+  __TAURI__?: unknown;
+  __TAURI_INTERNALS__?: unknown;
+}
+
+interface NativeFileHandle {
+  path?: string;
+  nativePath?: string;
+}
+
+interface NativeWatchFolderStatus {
+  watcher_id: string;
+  target_format: string;
+  input_dir: string;
+  output_dir: string;
+  is_active: boolean;
+  files_processed: number;
+}
+
+function getNativePath(file: File | Blob): string | undefined {
+  const f = file as File & NativeFileHandle;
+  return f.path || f.nativePath;
+}
 
 export function isTauriEnvironment(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    Boolean((window as any).__TAURI__ || (window as any).__TAURI_INTERNALS__)
-  );
+  if (typeof window === 'undefined') return false;
+  const win = window as TauriWindow;
+  return Boolean(win.__TAURI__ || win.__TAURI_INTERNALS__);
 }
 
 export interface HardwareAccelerationStatus {
@@ -63,7 +87,7 @@ export interface NativeConversionRequest {
   input_bytes?: number[];
   file_name: string;
   target_format: string;
-  options?: Record<string, any>;
+  options?: Record<string, unknown>;
 }
 
 export interface NativeConversionResponse {
@@ -189,11 +213,11 @@ export class DesktopAdapter implements EngineAdapter {
         originalSize: uint8.byteLength,
         resultSize: blob.size,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         taskId: `native_${Date.now()}`,
         success: false,
-        error: err?.message || 'Native desktop execution error',
+        error: getErrorMessage(err, 'Native desktop execution error'),
         durationMs: Math.round(performance.now() - startTime),
       };
     }
@@ -246,7 +270,7 @@ export class DesktopAdapter implements EngineAdapter {
       onProgress?.(0.2);
 
       // Check for native OS path (from native drag-and-drop)
-      const nativePath = (file as any).path || (file as any).nativePath;
+      const nativePath = getNativePath(file);
       const targetExt = options.targetFormat.toLowerCase().replace(/^\./, '');
 
       if (nativePath) {
@@ -289,11 +313,11 @@ export class DesktopAdapter implements EngineAdapter {
         onProgress,
         signal
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         taskId: `native_${Date.now()}`,
         success: false,
-        error: err?.message || 'Native desktop conversion failed.',
+        error: getErrorMessage(err, 'Native desktop conversion failed.'),
         durationMs: Math.round(performance.now() - startTime),
       };
     }
@@ -315,7 +339,7 @@ export class DesktopAdapter implements EngineAdapter {
       };
     }
 
-    const nativePath = (file as any).path || (file as any).nativePath;
+    const nativePath = getNativePath(file);
     const buffer = nativePath ? undefined : await file.arrayBuffer();
     const bytes = buffer ? Array.from(new Uint8Array(buffer)) : undefined;
 
@@ -361,7 +385,7 @@ export class DesktopAdapter implements EngineAdapter {
       };
     }
 
-    const nativePath = (file as any).path || (file as any).nativePath;
+    const nativePath = getNativePath(file);
     const buffer = nativePath ? undefined : await file.arrayBuffer();
     const bytes = buffer ? Array.from(new Uint8Array(buffer)) : undefined;
 
@@ -406,7 +430,7 @@ export class DesktopAdapter implements EngineAdapter {
       };
     }
 
-    const nativePath = (file as any).path || (file as any).nativePath;
+    const nativePath = getNativePath(file);
     const buffer = nativePath ? undefined : await file.arrayBuffer();
     const bytes = buffer ? Array.from(new Uint8Array(buffer)) : undefined;
 
@@ -452,7 +476,7 @@ export class DesktopAdapter implements EngineAdapter {
       };
     }
 
-    const nativePath = (file as any).path || (file as any).nativePath;
+    const nativePath = getNativePath(file);
     const buffer = nativePath ? undefined : await file.arrayBuffer();
     const bytes = buffer ? Array.from(new Uint8Array(buffer)) : undefined;
 
@@ -498,7 +522,7 @@ export class DesktopAdapter implements EngineAdapter {
       };
     }
 
-    const nativePath = (file as any).path || (file as any).nativePath;
+    const nativePath = getNativePath(file);
     const buffer = nativePath ? undefined : await file.arrayBuffer();
     const bytes = buffer ? Array.from(new Uint8Array(buffer)) : undefined;
 
@@ -755,7 +779,7 @@ export class DesktopAdapter implements EngineAdapter {
 
     try {
       const { invoke } = await import('@tauri-apps/api/core');
-      const nativeStatuses = await invoke<any[]>('get_watch_folders_status_native');
+      const nativeStatuses = await invoke<NativeWatchFolderStatus[]>('get_watch_folders_status_native');
       return nativeStatuses.map((s) => ({
         id: s.watcher_id,
         name: `Watch ${s.target_format}`,

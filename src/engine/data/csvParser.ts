@@ -12,7 +12,7 @@ export interface CsvOptions {
 /**
  * Parse CSV text into an array of JavaScript objects or rows
  */
-export function parseCsv(text: string, options: CsvOptions = {}): any[] {
+export function parseCsv(text: string, options: CsvOptions = {}): unknown[] {
   const delimiter = options.delimiter || ',';
   const hasHeader = options.header !== false;
 
@@ -78,7 +78,7 @@ export function parseCsv(text: string, options: CsvOptions = {}): any[] {
   const dataRows = rows.slice(1);
 
   return dataRows.map((row) => {
-    const obj: Record<string, any> = {};
+    const obj: Record<string, unknown> = {};
     headers.forEach((header, index) => {
       const val = index < row.length ? row[index] : '';
       obj[header] = coerceValue(val);
@@ -87,7 +87,7 @@ export function parseCsv(text: string, options: CsvOptions = {}): any[] {
   });
 }
 
-function coerceValue(val: string): any {
+function coerceValue(val: string): string | number | boolean | null {
   const trimmed = val.trim();
   if (trimmed === '') return '';
   if (trimmed === 'null') return null;
@@ -103,12 +103,12 @@ function coerceValue(val: string): any {
 /**
  * Serialize an array of objects or arbitrary JSON data into a CSV string
  */
-export function serializeToCsv(data: any, options: CsvOptions = {}): string {
+export function serializeToCsv(data: unknown, options: CsvOptions = {}): string {
   const delimiter = options.delimiter || ',';
 
   if (!data) return '';
 
-  let arrayData: any[] = [];
+  let arrayData: unknown[] = [];
   if (Array.isArray(data)) {
     arrayData = data;
   } else if (typeof data === 'object') {
@@ -140,8 +140,9 @@ export function serializeToCsv(data: any, options: CsvOptions = {}): string {
 
   // Data rows
   arrayData.forEach((item) => {
+    const record = typeof item === 'object' && item !== null ? (item as Record<string, unknown>) : null;
     const rowValues = headers.map((header) => {
-      const val = item ? item[header] : '';
+      const val = record ? record[header] : '';
       if (val === undefined || val === null) return '';
       if (typeof val === 'object') {
         return escapeCsvField(JSON.stringify(val), delimiter);

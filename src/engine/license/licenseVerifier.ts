@@ -4,6 +4,7 @@ import type {
   LicenseEntitlement,
 } from './types.ts';
 import rootPublicKeyConfig from './rootPublicKey.json' with { type: 'json' };
+import { getErrorMessage } from '../../utils/errorUtils.ts';
 
 /**
  * Embedded ZeroEgress Root Public Key for offline asymmetric verification (Ed25519)
@@ -119,11 +120,11 @@ export async function verifyLicenseKey(
     signatureBytes = base64UrlDecode(signaturePart);
     const jsonStr = new TextDecoder().decode(payloadBytes);
     payload = JSON.parse(jsonStr) as LicensePayload;
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       isValid: false,
       status: 'malformed',
-      error: `Malformed license payload or signature: ${err?.message || 'Parse error'}`,
+      error: `Malformed license payload or signature: ${getErrorMessage(err, 'Parse error')}`,
       verifiedAt,
       algorithm,
       issuer,
@@ -176,12 +177,12 @@ export async function verifyLicenseKey(
         issuer,
       };
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       isValid: false,
       status: 'invalid_signature',
       payload,
-      error: `Cryptographic verification failed: ${err?.message || 'Signature check error'}`,
+      error: `Cryptographic verification failed: ${getErrorMessage(err, 'Signature check error')}`,
       verifiedAt,
       algorithm,
       issuer,
@@ -266,23 +267,11 @@ export function clearStoredLicense(): void {
 }
 
 /**
- * Global feature flags for free tier bypass and UI display.
- * Toggle these to re-enable Pro gating and restore the license UI.
- */
-export const BYPASS_PRO_RESTRICTIONS = true;
-export const SHOW_PRO_BADGES = Boolean(false) as boolean;
-export const SHOW_LICENSE_UI = Boolean(false) as boolean;
-
-/**
- * Check if a specific entitlement is active on the current license.
- * Temporarily bypassed: unlocks all features for free by default without requiring an entered key.
+ * Check if a verified offline compliance license grants a specific entitlement.
+ * Note: All core file utilities are free and unlocked for everyone;
+ * licenses are used for Enterprise Compliance Attestation & Audit Certificates.
  */
 export async function hasEntitlement(entitlement: LicenseEntitlement): Promise<boolean> {
-  // Temporary bypass: all Pro features unlocked for free by default
-  if (BYPASS_PRO_RESTRICTIONS) {
-    return true;
-  }
-
   const lic = await getStoredLicense();
   if (!lic.isValid || !lic.payload) return false;
   return lic.payload.entitlements.includes(entitlement);

@@ -28,6 +28,7 @@ import { convertData as engineConvertData } from '../data/dataConverter.ts';
 import { md5 } from '../crypto/md5.ts';
 import { ffmpegService } from '../media/ffmpegService.ts';
 import { redactPdfVector as runRedactPdfVector, ocrPdf as runOcrPdf } from '../pdf/pdfProOperations.ts';
+import { getErrorMessage } from '../../utils/errorUtils.ts';
 
 export class BrowserAdapter implements EngineAdapter {
   readonly name = 'Browser WebAssembly & Canvas Engine';
@@ -214,26 +215,27 @@ export class BrowserAdapter implements EngineAdapter {
         originalSize,
         resultSize: blob.size,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       const durationMs = Math.round(performance.now() - startTime);
       return {
         taskId: task.id,
         success: false,
-        error: err?.message || 'Image conversion failed',
+        error: getErrorMessage(err, 'Image conversion failed'),
         durationMs,
       };
     }
   }
 
-  private formatPdfError(err: any): string {
-    const msg = err?.message?.toLowerCase() || '';
+  private formatPdfError(err: unknown): string {
+    const rawMsg = getErrorMessage(err, 'PDF operation failed');
+    const msg = rawMsg.toLowerCase();
     if (msg.includes('encrypted') || msg.includes('password') || msg.includes('decrypt')) {
       return 'Encrypted / Password-Protected PDF: File is encrypted and requires a password to open.';
     }
     if (msg.includes('header') || msg.includes('corrupted') || msg.includes('malformed') || msg.includes('trailer') || msg.includes('xref')) {
       return 'Malformed or Corrupted PDF: File header/structure is damaged and cannot be parsed.';
     }
-    return err?.message || 'PDF operation failed';
+    return rawMsg;
   }
 
   /**
@@ -270,7 +272,7 @@ export class BrowserAdapter implements EngineAdapter {
         originalSize: task.file.size,
         resultSize: task.file.size,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         taskId: task.id,
         success: false,
@@ -326,7 +328,7 @@ export class BrowserAdapter implements EngineAdapter {
         originalSize,
         resultSize: blob.size,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         taskId: task.id,
         success: false,
@@ -418,7 +420,7 @@ export class BrowserAdapter implements EngineAdapter {
           resultSize: totalResultSize,
         };
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         taskId: task.id,
         success: false,
@@ -452,7 +454,7 @@ export class BrowserAdapter implements EngineAdapter {
         originalSize: task.file.size,
         resultSize: blob.size,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         taskId: task.id,
         success: false,
@@ -486,7 +488,7 @@ export class BrowserAdapter implements EngineAdapter {
         originalSize: task.file.size,
         resultSize: blob.size,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         taskId: task.id,
         success: false,
@@ -515,11 +517,11 @@ export class BrowserAdapter implements EngineAdapter {
         originalSize: task.file.size,
         resultSize: task.file.size,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         taskId: task.id,
         success: false,
-        error: err?.message || 'Metadata inspection failed',
+        error: getErrorMessage(err, 'Metadata inspection failed'),
         durationMs: Math.round(performance.now() - startTime),
       };
     }
@@ -560,11 +562,11 @@ export class BrowserAdapter implements EngineAdapter {
         originalSize,
         resultSize: blob.size,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         taskId: task.id,
         success: false,
-        error: err?.message || 'Metadata stripping failed',
+        error: getErrorMessage(err, 'Metadata stripping failed'),
         durationMs: Math.round(performance.now() - startTime),
       };
     }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   FileText,
   Files,
@@ -15,7 +15,6 @@ import {
   Lock,
   Eraser,
   ScanText,
-  Sparkles,
   Minimize2,
   RotateCw,
   ShieldCheck,
@@ -33,7 +32,7 @@ import { PdfaArchival } from './PdfaArchival';
 import { engine } from '../../engine';
 import type { PdfMergeItem, TaskResultSuccess, PdfMetadata } from '../../engine/types';
 import { formatBytes, downloadBlob, downloadZip, parsePageRange } from '../../utils/fileUtils';
-import { hasEntitlement, SHOW_PRO_BADGES } from '../../engine/license/licenseVerifier.ts';
+import { getErrorMessage } from '../../utils/errorUtils';
 
 type PdfToolMode = 'merge' | 'split' | 'compress' | 'rotate' | 'security' | 'watermark' | 'redact' | 'ocr' | 'pdfa';
 
@@ -43,16 +42,12 @@ export interface PdfToolsProps {
   filterModes?: PdfToolMode[];
 }
 
-export const PdfTools: React.FC<PdfToolsProps> = ({ onOpenLicense, initialTab, filterModes }) => {
+export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) => {
   const [selectedTab, setSelectedTab] = useState<PdfToolMode | null>(null);
   const activeTab = selectedTab || initialTab || (filterModes && filterModes[0]) || 'merge';
   const setActiveTab = (tab: PdfToolMode) => setSelectedTab(tab);
 
   const [errorAlert, setErrorAlert] = useState<string | null>(null);
-  const [hasVectorLic, setHasVectorLic] = useState(true);
-  useEffect(() => {
-    hasEntitlement('vector_pdf_redaction').then(setHasVectorLic).catch(() => {});
-  }, []);
 
   // --- MERGE STATE ---
   const [mergeItems, setMergeItems] = useState<PdfMergeItem[]>([]);
@@ -145,8 +140,8 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ onOpenLicense, initialTab, f
       } else {
         setErrorAlert(res.error);
       }
-    } catch (err: any) {
-      setErrorAlert(err?.message || 'Vector redaction failed.');
+    } catch (err: unknown) {
+      setErrorAlert(getErrorMessage(err, 'Vector redaction failed.'));
     } finally {
       setIsRedacting(false);
     }
@@ -180,8 +175,8 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ onOpenLicense, initialTab, f
           setErrorAlert(`Unable to load "${file.name}": ${inspection.error}`);
           continue;
         }
-      } catch (err: any) {
-        setErrorAlert(`Unable to load "${file.name}": ${err?.message || 'Unsupported PDF file'}`);
+      } catch (err: unknown) {
+        setErrorAlert(`Unable to load "${file.name}": ${getErrorMessage(err, 'Unsupported PDF file')}`);
         continue;
       }
 
@@ -278,8 +273,8 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ onOpenLicense, initialTab, f
         setErrorAlert(`Unable to open "${pdfFile.name}": ${inspection.error}`);
         setSplitFile(null);
       }
-    } catch (err: any) {
-      setErrorAlert(`Unable to open "${pdfFile.name}": ${err?.message || 'Unsupported PDF file'}`);
+    } catch (err: unknown) {
+      setErrorAlert(`Unable to open "${pdfFile.name}": ${getErrorMessage(err, 'Unsupported PDF file')}`);
       setSplitFile(null);
     } finally {
       setIsInspecting(false);
@@ -541,11 +536,6 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ onOpenLicense, initialTab, f
               >
                 <Eraser className="w-3.5 h-3.5 text-rose-400" />
                 <span>Vector Redact</span>
-                {SHOW_PRO_BADGES && (
-                  <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-zinc-800 text-zinc-300 font-bold">
-                    PRO
-                  </span>
-                )}
               </button>
             )}
 
@@ -561,11 +551,6 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ onOpenLicense, initialTab, f
               >
                 <ScanText className="w-3.5 h-3.5 text-amber-400" />
                 <span>On-Device OCR</span>
-                {SHOW_PRO_BADGES && (
-                  <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-zinc-800 text-zinc-300 font-bold">
-                    PRO
-                  </span>
-                )}
               </button>
             )}
 
@@ -1034,27 +1019,9 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ onOpenLicense, initialTab, f
       {/* ======================= COMPRESS VIEW ======================= */}
       {activeTab === 'compress' && <PdfCompressor />}
 
-      {/* ======================= VECTOR REDACT VIEW (PRO) ======================= */}
+      {/* ======================= VECTOR REDACT VIEW ======================= */}
       {activeTab === 'redact' && (
         <div className="space-y-5">
-          {!hasVectorLic && (
-            <div className="p-3.5 rounded-xl border border-rose-950/70 bg-rose-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2.5 text-rose-300">
-                <Sparkles className="w-4 h-4 text-rose-400 shrink-0" />
-                <span>
-                  <strong>True Vector Stream Redaction</strong> permanently purges text and operator streams. Requires an offline license key or evaluation key.
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={onOpenLicense}
-                className="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-zinc-950 font-semibold text-xs transition-colors shrink-0 cursor-pointer"
-              >
-                Unlock Pro Features
-              </button>
-            </div>
-          )}
-
           {!redactFile ? (
             <Dropzone
               onFilesSelected={handleRedactFileAdded}

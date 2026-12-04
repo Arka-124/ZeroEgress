@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   FolderSync,
   Play,
@@ -6,14 +6,11 @@ import {
   FolderOpen,
   ShieldCheck,
   CheckCircle2,
-  Lock,
-  Sparkles,
   RefreshCw,
   HardDrive,
   Clock,
 } from 'lucide-react';
 import { engine } from '../../engine';
-import { hasEntitlement, SHOW_LICENSE_UI } from '../../engine/license/licenseVerifier.ts';
 import type { WatchFolderConfig, WatchFolderEvent } from '../../engine/types.ts';
 import { formatBytes } from '../../utils/fileUtils.ts';
 
@@ -22,8 +19,6 @@ export interface WatchFoldersProps {
 }
 
 export const WatchFolders: React.FC<WatchFoldersProps> = ({ onOpenLicense }) => {
-  const [hasLicense, setHasLicense] = useState(true);
-  const [isCheckingLicense, setIsCheckingLicense] = useState(false);
 
   // Configuration state
   const [inputDir, setInputDir] = useState('C:\\ZeroEgress\\Incoming');
@@ -47,23 +42,7 @@ export const WatchFolders: React.FC<WatchFoldersProps> = ({ onOpenLicense }) => 
     lastActive: Date.now(),
   }));
 
-  useEffect(() => {
-    hasEntitlement('automated_watch_folders')
-      .then((allowed) => {
-        setHasLicense(allowed);
-        setIsCheckingLicense(false);
-      })
-      .catch(() => {
-        setHasLicense(false);
-        setIsCheckingLicense(false);
-      });
-  }, []);
-
   const handleStartWatching = async () => {
-    if (!hasLicense) {
-      onOpenLicense?.();
-      return;
-    }
 
     const config: WatchFolderConfig = {
       id: `watch_${Date.now()}`,
@@ -163,59 +142,19 @@ export const WatchFolders: React.FC<WatchFoldersProps> = ({ onOpenLicense }) => 
           </p>
         </div>
 
-        {/* License Pill (temporarily hidden) */}
         <div className="flex items-center gap-2">
-          {SHOW_LICENSE_UI && !isCheckingLicense && (
+          {onOpenLicense && (
             <button
               type="button"
               onClick={onOpenLicense}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-mono transition-colors cursor-pointer ${
-                hasLicense
-                  ? 'border-emerald-800 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/40'
-                  : 'border-amber-800 bg-amber-950/40 text-amber-300 hover:bg-amber-900/40'
-              }`}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-mono transition-colors cursor-pointer border-emerald-800 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/40"
             >
-              {hasLicense ? (
-                <>
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Licensed (Offline Active)</span>
-                </>
-              ) : (
-                <>
-                  <Lock className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Pro License Required</span>
-                </>
-              )}
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Compliance Audit</span>
             </button>
           )}
         </div>
       </div>
-
-      {/* Pro Locked Callout Banner (if unlicensed) */}
-      {!hasLicense && !isCheckingLicense && (
-        <div className="p-4 rounded-xl border border-amber-900/70 bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-amber-900/40 border border-amber-800/80 flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5 text-amber-400" />
-            </div>
-            <div>
-              <h3 className="text-xs font-semibold text-amber-200">
-                Automated Background Watchers is a ZeroEgress Pro Feature
-              </h3>
-              <p className="text-[11px] text-amber-400/80">
-                Enter an Ed25519 offline license key or load the evaluation key to run local watch folder background workers.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenLicense}
-            className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs transition-colors shrink-0 cursor-pointer shadow-sm"
-          >
-            Unlock / Load Evaluation Key
-          </button>
-        </div>
-      )}
 
       {/* Pipeline Configuration Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

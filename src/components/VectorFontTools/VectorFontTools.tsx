@@ -15,6 +15,7 @@ import { Dropzone } from '../ui/Dropzone';
 import { Button } from '../ui/Button';
 import { sanitizeSvg } from '../../utils/sanitize';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
+import { getErrorMessage } from '../../utils/errorUtils';
 import {
   inspectFont,
   convertFont,
@@ -108,8 +109,8 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
         fontStyleRef.current.parentNode.removeChild(fontStyleRef.current);
       }
       fontStyleRef.current = styleEl;
-    } catch (err: any) {
-      setFontError(err.message || 'Failed to parse font file. Ensure it is a valid TTF, OTF, WOFF, or WOFF2.');
+    } catch (err: unknown) {
+      setFontError(getErrorMessage(err, 'Failed to parse font file. Ensure it is a valid TTF, OTF, WOFF, or WOFF2.'));
     }
   };
 
@@ -122,8 +123,8 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
       const buffer = await fontFile.arrayBuffer();
       const result = await convertFont(buffer, fontFile.name, targetFontFormat);
       setConvertedFont(result);
-    } catch (err: any) {
-      setFontError(err.message || 'Font conversion failed.');
+    } catch (err: unknown) {
+      setFontError(getErrorMessage(err, 'Font conversion failed.'));
     } finally {
       setIsConvertingFont(false);
     }
@@ -150,8 +151,8 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
         optCurve: traceOptCurve,
       });
       setTraceResult(res);
-    } catch (err: any) {
-      setTraceError(err.message || 'Vector tracing failed.');
+    } catch (err: unknown) {
+      setTraceError(getErrorMessage(err, 'Vector tracing failed.'));
     } finally {
       setIsTracing(false);
     }
@@ -164,8 +165,8 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
     try {
       const res = optimizeSvgString(svgInputCode);
       setSvgoResult(res);
-    } catch (err: any) {
-      setSvgoError(err.message || 'Failed to optimize SVG code.');
+    } catch (err: unknown) {
+      setSvgoError(getErrorMessage(err, 'Failed to optimize SVG code.'));
     }
   };
 

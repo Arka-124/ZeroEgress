@@ -21,6 +21,13 @@ import { engine } from '../engine';
 import { networkAuditor, type NetworkAuditReport } from '../utils/networkAuditor';
 import { formatBytes } from '../utils/fileUtils';
 
+interface PerformanceWithMemory extends Performance {
+  memory?: {
+    usedJSHeapSize: number;
+    totalJSHeapSize: number;
+  };
+}
+
 export interface PrivacyInfoProps {
   isOpen: boolean;
   onClose: () => void;
@@ -48,7 +55,7 @@ export const PrivacyInfo: React.FC<PrivacyInfoProps> = ({ isOpen, onClose }) => 
     used: number;
     total: number;
   } | null>(() => {
-    const perfMem = (performance as any)?.memory;
+    const perfMem = (performance as PerformanceWithMemory)?.memory;
     if (perfMem) {
       return {
         used: perfMem.usedJSHeapSize,
@@ -96,7 +103,7 @@ export const PrivacyInfo: React.FC<PrivacyInfoProps> = ({ isOpen, onClose }) => 
       }).catch(() => {});
     }
 
-    const perfMem = (performance as any)?.memory;
+    const perfMem = (performance as PerformanceWithMemory)?.memory;
     if (perfMem) {
       const timer = setTimeout(() => {
         setHeapMemory({

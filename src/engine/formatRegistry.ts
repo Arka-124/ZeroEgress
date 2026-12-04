@@ -32,7 +32,7 @@ export const FORMAT_CATALOG: Record<FormatCategory, string[]> = {
   Video: ['MP4', 'WEBM', 'MKV', 'AVI', 'MOV', 'FLV', 'WMV', '3GP', '3G2', 'M4V', 'MPEG', 'MPG', 'MTS', 'OGV', 'TS'],
   Document: ['PDF', 'DOCX', 'DOC', 'HTML', 'MD', 'TXT', 'RTF', 'ODT', 'TEX'],
   Image: ['PNG', 'JPG', 'JPEG', 'WEBP', 'AVIF', 'GIF', 'BMP', 'ICO', 'TIFF', 'HEIC'],
-  Spreadsheet: ['XLSX', 'XLS', 'CSV', 'ODS', 'JSON', 'TSV'],
+  Spreadsheet: ['XLSX', 'CSV', 'ODS', 'JSON', 'TSV', 'HTML'],
   Vector: ['SVG', 'DXF', 'PDF', 'EPS'],
   Font: ['TTF', 'OTF', 'WOFF', 'WOFF2', 'EOT'],
   Ebook: ['EPUB', 'MOBI', 'AZW3', 'CBZ', 'PDF', 'TXT'],

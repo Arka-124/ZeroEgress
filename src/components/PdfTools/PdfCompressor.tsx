@@ -15,6 +15,7 @@ import { Dropzone } from '../ui/Dropzone';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
+import { getErrorMessage } from '../../utils/errorUtils';
 import {
   compressPdf,
   estimateCompressedSize,
@@ -59,8 +60,8 @@ export const PdfCompressor: React.FC = () => {
         (ratio) => setProgress(Math.round(ratio * 100))
       );
       setResult(res);
-    } catch (err: any) {
-      setErrorAlert(err?.message || 'Failed to compress PDF document.');
+    } catch (err: unknown) {
+      setErrorAlert(getErrorMessage(err, 'Failed to compress PDF document.'));
     } finally {
       setIsCompressing(false);
     }

@@ -8,17 +8,38 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [3.6] - 2026-12-04 (Minor)
+### Changed
+- Replace xlsx with read/write-excel-file (0 prod audit vulns), tighten CSP, eliminate all explicit any types, self-host Portal fonts, remove stale CLI/APK/pricing mismatches, add Portal tests & Tauri release workflow
+
+---
+
+## [3.5] - 2026-12-04 (Minor)
+### Changed
+- Rotated Ed25519 keypair into shared `src/engine/license/rootPublicKey.json` (single source of truth for TypeScript, Rust `build.rs`, and Portal), and removed committed private/sample keys.
+- Sanitized all 5 `dangerouslySetInnerHTML` sinks with `DOMPurify` (`src/utils/sanitize.ts`).
+- Tightened Tauri CSP (`script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'`) and moved preloader CSS/JS out of inline HTML tags.
+- Measured live `networkAuditor` metrics in `complianceReport.ts`, aligned domain references to `zeroegress.is-a.dev`, updated READMEs, and added CI workflows.
+
+---
+
+## [3.4] - 2026-12-04 (Minor)
+### Changed
+- Bundled `pdf.js` worker, `@ffmpeg/core` JS/WASM, and `tesseract.js` worker/core/`.traineddata.gz` assets locally with zero external CDN requests.
+- Expanded `networkAuditor` across `fetch`, `XMLHttpRequest`, `Worker`/`SharedWorker`, `WebSocket`, and `navigator.sendBeacon`.
+
+---
+
 ## [3.3] - 2026-12-04 (Minor)
 ### Changed
-- Remove duplicate lightning emoji from Universal Converter heading
+- Removed duplicate lightning emoji from the Universal Converter heading.
 
 ---
 
 ## [3.2] - 2026-12-04 (Minor)
 ### Changed
-- Shrink-wrapped and centered the master category navigation bar (`w-fit max-w-full mx-auto`) in `src/App.tsx` so the rounded container fits its buttons tightly on wide screens while remaining responsive and horizontally scrollable on smaller screens.
-- Standardized project versioning to two-part `MAJOR.MINOR` format (`3.2`) across `package.json`, `package-lock.json`, and `src/components/Header.tsx`.
-- Added `CHANGELOG.md` to track changes per version and `scripts/bump-version.mjs` for automated `major` / `minor` version bumping.
+- Shrink-wrapped and centered the master category navigation bar (`w-fit max-w-full mx-auto`) in `src/App.tsx` while keeping mobile horizontal scrolling.
+- Standardized project versioning to two-part `MAJOR.MINOR` format (`3.2`) and added `CHANGELOG.md` + `scripts/bump-version.mjs`.
 
 ---
 
@@ -42,16 +63,3 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 ### Added
 - Added CloudConvert-style browser utilities: Archive tools, PDF Compressor, and Spreadsheet Converter.
 - Unlocked all features by default, widened container to `max-w-[1600px]`, and configured GitHub Pages deployment.
-
-## [3.4] - 2026-12-04 (Minor)
-### Changed
-- Bundle pdf.js, FFmpeg, and Tesseract OCR assets locally and expand networkAuditor across XHR, Worker, WebSocket, and sendBeacon
-
----
-
-## [3.5] - 2026-12-04 (Minor)
-### Changed
-- Rotate Ed25519 keypair into shared rootPublicKey.json, sanitize all HTML/SVG sinks with DOMPurify, tighten Tauri CSP, measure live networkAuditor metrics in compliance reports, align domain & READMEs, and add CI workflows
-
----
-

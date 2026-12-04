@@ -21,6 +21,7 @@ import {
 import { Button } from '../ui/Button';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { urlRegistry } from '../../utils/urlRegistry';
+import { getErrorMessage, toBlobUint8Array } from '../../utils/errorUtils';
 import { zip } from 'fflate';
 import {
   getDefaultTargetFormat,
@@ -171,7 +172,7 @@ export const UniversalConverter: React.FC = () => {
             : i
         )
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Conversion failed for item:', id, err);
       setQueue((prev) =>
         prev.map((i) =>
@@ -179,7 +180,7 @@ export const UniversalConverter: React.FC = () => {
             ? {
                 ...i,
                 status: 'error',
-                errorMessage: err?.message || 'Conversion failed',
+                errorMessage: getErrorMessage(err, 'Conversion failed'),
               }
             : i
         )
@@ -233,7 +234,7 @@ export const UniversalConverter: React.FC = () => {
         });
       });
 
-      const zipBlob = new Blob([zipBytes as any], { type: 'application/zip' });
+      const zipBlob = new Blob([toBlobUint8Array(zipBytes)], { type: 'application/zip' });
       downloadBlob(zipBlob, `zeroegress_converted_batch_${Date.now()}.zip`);
     } catch (err) {
       console.error('Failed to create batch zip:', err);

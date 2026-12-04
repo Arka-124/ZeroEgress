@@ -1,6 +1,7 @@
 import opentype from 'opentype.js';
 import * as wawoff2 from 'wawoff2';
 import { deflateSync } from 'fflate';
+import { toBlobUint8Array } from '../../utils/errorUtils.ts';
 
 export type FontTargetFormat = 'ttf' | 'otf' | 'woff' | 'woff2';
 
@@ -58,7 +59,8 @@ export async function normalizeToSfntBuffer(buffer: ArrayBuffer): Promise<{
   }
 
   // Parse font
-  const parseFn = (opentype as any).default?.parse || opentype.parse;
+  const opentypeModule = opentype as typeof opentype & { default?: { parse?: typeof opentype.parse } };
+  const parseFn = opentypeModule.default?.parse || opentype.parse;
   const font = parseFn(sfntBuffer);
 
   return { sfntBuffer, font };
@@ -219,7 +221,7 @@ export async function convertFont(
     outputBytes = new Uint8Array(font.toArrayBuffer());
   }
 
-  const blob = new Blob([outputBytes as any], { type: mimeType });
+  const blob = new Blob([toBlobUint8Array(outputBytes)], { type: mimeType });
   return {
     blob,
     format: targetFormat,

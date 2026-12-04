@@ -1,6 +1,7 @@
 import * as pdfLib from 'pdf-lib';
-import { PDFDocument, degrees, rgb, StandardFonts } from 'pdf-lib';
+import { PDFDocument, PDFImage, degrees, rgb, StandardFonts } from 'pdf-lib';
 import { configure, lock, unlockInPlace } from 'pdf-lib-encrypt';
+import { toBlobUint8Array } from '../../utils/errorUtils.ts';
 
 // Configure pdf-lib-encrypt with the active pdf-lib instance
 configure(pdfLib);
@@ -93,7 +94,7 @@ export async function rotatePdfPages(
 
   const saved = await pdfDoc.save();
   onProgress?.(1.0);
-  return new Blob([saved as any], { type: 'application/pdf' });
+  return new Blob([toBlobUint8Array(saved)], { type: 'application/pdf' });
 }
 
 /**
@@ -152,7 +153,7 @@ export async function watermarkPdf(
       onProgress?.(0.1 + ((i + 1) / total) * 0.8);
     }
   } else if (options.type === 'image' && options.imageBytes) {
-    let embeddedImage: any;
+    let embeddedImage: PDFImage;
     if (options.imageMimeType === 'image/jpeg') {
       embeddedImage = await pdfDoc.embedJpg(options.imageBytes);
     } else {
@@ -190,7 +191,7 @@ export async function watermarkPdf(
 
   const saved = await pdfDoc.save();
   onProgress?.(1.0);
-  return new Blob([saved as any], { type: 'application/pdf' });
+  return new Blob([toBlobUint8Array(saved)], { type: 'application/pdf' });
 }
 
 /**
@@ -241,7 +242,7 @@ export async function encryptPdf(
   });
 
   onProgress?.(1.0);
-  return new Blob([lockedBytes as any], { type: 'application/pdf' });
+  return new Blob([toBlobUint8Array(lockedBytes)], { type: 'application/pdf' });
 }
 
 /**
@@ -261,12 +262,12 @@ export async function decryptPdf(
     // Document wasn't encrypted or was already decrypted
     const saved = await pdfDoc.save();
     onProgress?.(1.0);
-    return new Blob([saved as any], { type: 'application/pdf' });
+    return new Blob([toBlobUint8Array(saved)], { type: 'application/pdf' });
   }
 
   const decryptedBytes = await pdfDoc.save();
   onProgress?.(1.0);
-  return new Blob([decryptedBytes as any], { type: 'application/pdf' });
+  return new Blob([toBlobUint8Array(decryptedBytes)], { type: 'application/pdf' });
 }
 
 /**
@@ -306,6 +307,6 @@ export async function convertToPdfa(
   onProgress?.(0.8);
   const pdfBytes = await pdfDoc.save();
   onProgress?.(1.0);
-  return new Blob([pdfBytes as any], { type: 'application/pdf' });
+  return new Blob([toBlobUint8Array(pdfBytes)], { type: 'application/pdf' });
 }
 

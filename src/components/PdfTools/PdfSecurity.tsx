@@ -15,6 +15,7 @@ import {
 import { Dropzone } from '../ui/Dropzone';
 import { Button } from '../ui/Button';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
+import { getErrorMessage } from '../../utils/errorUtils';
 import { encryptPdf, decryptPdf } from '../../engine/pdf/pdfPowerTools';
 
 export const PdfSecurity: React.FC = () => {
@@ -82,8 +83,8 @@ export const PdfSecurity: React.FC = () => {
         const unlockedBlob = await decryptPdf(buffer, password, (p) => setProgress(p));
         setResultBlob(unlockedBlob);
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Operation failed. Please verify password.');
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, 'Operation failed. Please verify password.'));
     } finally {
       setIsProcessing(false);
     }
@@ -219,7 +220,7 @@ export const PdfSecurity: React.FC = () => {
                     </span>
                     <select
                       value={allowPrinting}
-                      onChange={(e) => setAllowPrinting(e.target.value as any)}
+                      onChange={(e) => setAllowPrinting(e.target.value as typeof allowPrinting)}
                       className="bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-xs text-zinc-200 focus:outline-none"
                     >
                       <option value="highResolution">High Quality</option>

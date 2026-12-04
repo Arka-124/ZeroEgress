@@ -1,5 +1,6 @@
 import { convertData } from '../engine/data/dataConverter.ts';
 import { md5 } from '../engine/crypto/md5.ts';
+import { getErrorMessage } from '../utils/errorUtils.ts';
 import type { DataFormat, DataOptions, HashAlgorithm } from '../engine/types.ts';
 
 export interface WorkerConvertRequest {
@@ -61,11 +62,11 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       };
       self.postMessage(response);
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     const response: WorkerResponse = {
       id: req.id,
       success: false,
-      error: err?.message || 'Worker processing failed',
+      error: getErrorMessage(err, 'Worker processing failed'),
     };
     self.postMessage(response);
   }

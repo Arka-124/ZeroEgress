@@ -64,13 +64,17 @@ export async function traceBitmapToSvg(
   options: VectorTraceOptions = {}
 ): Promise<VectorTraceResult> {
   let canvas: HTMLCanvasElement;
-  if (typeof (canvasOrFile as any).getContext === 'function') {
-    canvas = canvasOrFile as HTMLCanvasElement;
+  if ('getContext' in canvasOrFile && typeof canvasOrFile.getContext === 'function') {
+    canvas = canvasOrFile;
   } else {
-    canvas = await fileToCanvas(canvasOrFile as File);
+    canvas = await fileToCanvas(canvasOrFile as File | Blob);
   }
 
-  const loadFn = (potrace as any).loadFromCanvas || (potrace as any).default?.loadFromCanvas;
+  const potraceModule = potrace as {
+    loadFromCanvas?: typeof potrace.loadFromCanvas;
+    default?: { loadFromCanvas?: typeof potrace.loadFromCanvas };
+  };
+  const loadFn = potraceModule.loadFromCanvas || potraceModule.default?.loadFromCanvas;
   if (typeof loadFn !== 'function') {
     throw new Error('Potrace WebAssembly loader is not available.');
   }

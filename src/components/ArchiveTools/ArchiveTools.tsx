@@ -19,6 +19,7 @@ import { Dropzone } from '../ui/Dropzone';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
+import { getErrorMessage } from '../../utils/errorUtils';
 import {
   createArchive,
   inspectArchive,
@@ -115,8 +116,8 @@ export const ArchiveTools: React.FC = () => {
         originalSize: totalOriginalSize,
         durationMs: res.durationMs,
       });
-    } catch (err: any) {
-      setErrorAlert(err?.message || 'Failed to generate archive.');
+    } catch (err: unknown) {
+      setErrorAlert(getErrorMessage(err, 'Failed to generate archive.'));
     } finally {
       setIsArchiving(false);
     }
@@ -135,8 +136,8 @@ export const ArchiveTools: React.FC = () => {
     try {
       const result = await inspectArchive(file, (p) => setExtractProgress(p));
       setInspectionResult(result);
-    } catch (err: any) {
-      setErrorAlert(err?.message || 'Failed to inspect or unpack archive.');
+    } catch (err: unknown) {
+      setErrorAlert(getErrorMessage(err, 'Failed to inspect or unpack archive.'));
       setExtractFile(null);
     } finally {
       setIsExtracting(false);
@@ -148,8 +149,8 @@ export const ArchiveTools: React.FC = () => {
     try {
       const zipName = inspectionResult.fileName.replace(/(\.zip|\.tar\.gz|\.tar|\.tgz|\.gz)$/i, '') + '_unpacked.zip';
       await downloadAllEntriesAsZip(inspectionResult.entries, zipName);
-    } catch (err: any) {
-      setErrorAlert(err?.message || 'Failed to bundle extracted files.');
+    } catch (err: unknown) {
+      setErrorAlert(getErrorMessage(err, 'Failed to bundle extracted files.'));
     }
   };
 

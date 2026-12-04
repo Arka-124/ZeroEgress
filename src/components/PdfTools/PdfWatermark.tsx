@@ -11,6 +11,7 @@ import {
 import { Dropzone } from '../ui/Dropzone';
 import { Button } from '../ui/Button';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
+import { getErrorMessage } from '../../utils/errorUtils';
 import { watermarkPdf } from '../../engine/pdf/pdfPowerTools';
 
 export const PdfWatermark: React.FC = () => {
@@ -90,8 +91,8 @@ export const PdfWatermark: React.FC = () => {
       }
 
       setResultBlob(watermarkedBlob);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to apply watermark.');
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, 'Failed to apply watermark.'));
     } finally {
       setIsProcessing(false);
     }
@@ -239,7 +240,7 @@ export const PdfWatermark: React.FC = () => {
                   <label className="text-xs font-medium text-zinc-300">Position</label>
                   <select
                     value={position}
-                    onChange={(e) => setPosition(e.target.value as any)}
+                    onChange={(e) => setPosition(e.target.value as typeof position)}
                     className="w-full px-2.5 py-1.5 text-xs bg-zinc-900 border border-zinc-700 rounded-lg text-zinc-200 focus:outline-none"
                   >
                     <option value="diagonal">Diagonal Center (45°)</option>

@@ -18,6 +18,7 @@ import { engine } from '../../engine';
 import type { AudioBitratePreset, MediaOptions, TaskResult } from '../../engine/types';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { urlRegistry } from '../../utils/urlRegistry';
+import { getErrorMessage } from '../../utils/errorUtils';
 
 type MediaCategory = 'audio' | 'video';
 
@@ -215,11 +216,13 @@ export const MediaTools: React.FC<MediaToolsProps> = ({ isTrimmerMode = false })
       } else {
         setErrorMessage(conversionResult.error);
       }
-    } catch (err: any) {
-      if (err?.name === 'AbortError' || err?.message?.includes('cancelled')) {
+    } catch (err: unknown) {
+      const errName = err instanceof Error ? err.name : '';
+      const errMsg = getErrorMessage(err, 'Media transcoding failed.');
+      if (errName === 'AbortError' || errMsg.includes('cancelled')) {
         setErrorMessage('Transcoding cancelled by user.');
       } else {
-        setErrorMessage(err?.message || 'Media transcoding failed.');
+        setErrorMessage(errMsg);
       }
     } finally {
       setIsConverting(false);
@@ -271,7 +274,7 @@ export const MediaTools: React.FC<MediaToolsProps> = ({ isTrimmerMode = false })
     }
   };
 
-  const isTargetAudioOnly = AUDIO_FORMATS.includes(targetFormat as any);
+  const isTargetAudioOnly = (AUDIO_FORMATS as readonly string[]).includes(targetFormat);
   const inputExt = (selectedFile?.name.split('.').pop() || '').toLowerCase();
   const canLossless = isTrimEnabled && inputExt === targetFormat;
 

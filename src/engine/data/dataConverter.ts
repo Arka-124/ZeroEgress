@@ -66,7 +66,7 @@ export function detectFormat(content: string): DataFormat {
 /**
  * Parse input string into a JavaScript data structure based on source format
  */
-export function parseInput(content: string, format: DataFormat, options: DataOptions = {}): any {
+export function parseInput(content: string, format: DataFormat, options: DataOptions = {}): unknown {
   const trimmed = content.trim();
   if (!trimmed) return null;
 
@@ -88,7 +88,7 @@ export function parseInput(content: string, format: DataFormat, options: DataOpt
 /**
  * Serialize a JavaScript data structure into target format string
  */
-export function formatOutput(data: any, format: DataFormat, options: DataOptions = {}): string {
+export function formatOutput(data: unknown, format: DataFormat, options: DataOptions = {}): string {
   if (data === null || data === undefined) return '';
 
   const indent = options.indent ?? 2;

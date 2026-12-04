@@ -1,11 +1,12 @@
 declare module 'pdf-lib-encrypt' {
-  export function configure(pdfLib: any): void;
+  import type * as pdfLib from 'pdf-lib';
+  export function configure(lib: typeof pdfLib): void;
   export function lock(
     plainBytes: Uint8Array | ArrayBuffer,
     password?: string,
     opts?: { permissions?: number; algo?: 'aes256' | 'rc4' }
   ): Promise<Uint8Array>;
-  export function unlockInPlace(doc: any, password?: string): Promise<boolean>;
+  export function unlockInPlace(doc: pdfLib.PDFDocument, password?: string): Promise<boolean>;
 }
 
 declare module 'wawoff2' {
@@ -40,38 +41,4 @@ declare module 'mammoth' {
   export function convertToHtml(input: { arrayBuffer: ArrayBuffer } | { buffer: Buffer }): Promise<MammothResult>;
   export function extractRawText(input: { arrayBuffer: ArrayBuffer } | { buffer: Buffer }): Promise<MammothResult>;
   export function convertToMarkdown(input: { arrayBuffer: ArrayBuffer } | { buffer: Buffer }): Promise<MammothResult>;
-}
-
-declare module 'epubjs' {
-  export interface EpubMetadata {
-    title?: string;
-    creator?: string;
-    description?: string;
-    pubdate?: string;
-    publisher?: string;
-    language?: string;
-  }
-  export interface EpubChapter {
-    id: string;
-    href: string;
-    label?: string;
-    subitems?: EpubChapter[];
-  }
-  export interface EpubSpineItem {
-    idref: string;
-    href: string;
-    load: (book: any) => Promise<Document>;
-  }
-  export class Book {
-    constructor(urlOrBuffer: string | ArrayBuffer, options?: any);
-    ready: Promise<void>;
-    loaded: {
-      metadata: Promise<EpubMetadata>;
-      navigation: Promise<{ toc: EpubChapter[] }>;
-      spine: Promise<{ spineItems: EpubSpineItem[] }>;
-    };
-    archive: any;
-    destroy(): void;
-  }
-  export default function ePub(urlOrBuffer: string | ArrayBuffer, options?: any): Book;
 }
