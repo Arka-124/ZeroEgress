@@ -6,6 +6,7 @@ import { Badge } from '../ui/Badge';
 import { parseDxf, dxfToSvg, dxfToPdf, extractCameraRawPreview } from '../../engine/cad/cadEngine';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { urlRegistry } from '../../utils/urlRegistry';
+import { sanitizeSvg } from '../../utils/sanitize';
 
 type SubMode = 'cad' | 'raw';
 
@@ -175,7 +176,7 @@ export const CadRawTools: React.FC = () => {
 
                 <div
                   className="w-full h-[400px] rounded-xl border border-zinc-800 overflow-hidden bg-zinc-950 p-2 flex items-center justify-center"
-                  dangerouslySetInnerHTML={{ __html: svgPreview }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeSvg(svgPreview) }}
                 />
               </div>
             )}

@@ -3,13 +3,13 @@ import type {
   LicensePayload,
   LicenseEntitlement,
 } from './types.ts';
+import rootPublicKeyConfig from './rootPublicKey.json' with { type: 'json' };
 
 /**
  * Embedded ZeroEgress Root Public Key for offline asymmetric verification (Ed25519)
- * 32-byte RFC 8032 public key. No external network lookup is ever performed.
+ * Loaded from shared rootPublicKey.json (single source of truth for TS & Rust).
  */
-export const ROOT_PUBLIC_KEY_HEX =
-  '077aa4b7fc3a0e4eee848f5a74f885545ab50b96fe8c97bf8f92a90edcdac624';
+export const ROOT_PUBLIC_KEY_HEX: string = rootPublicKeyConfig.publicKeyHex;
 
 const STORAGE_KEY = 'zeroegress_license_key';
 

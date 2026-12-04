@@ -1,4 +1,5 @@
 import React from 'react';
+import { sanitizeHtml } from '../../utils/sanitize';
 
 function escapeHtml(str: string): string {
   return str
@@ -96,7 +97,7 @@ export const CodeDisplay: React.FC<CodeDisplayProps> = ({ code, format }) => {
   return (
     <div
       className="font-mono text-xs leading-5 whitespace-pre selection:bg-zinc-800"
-      dangerouslySetInnerHTML={{ __html: highlighted }}
+      dangerouslySetInnerHTML={{ __html: sanitizeHtml(highlighted) }}
     />
   );
 };

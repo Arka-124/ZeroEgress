@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Dropzone } from '../ui/Dropzone';
 import { Button } from '../ui/Button';
+import { sanitizeSvg } from '../../utils/sanitize';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import {
   inspectFont,
@@ -556,7 +557,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
                     {traceResult ? (
                       <div
                         className="max-h-full max-w-full [&>svg]:max-h-60 [&>svg]:w-auto"
-                        dangerouslySetInnerHTML={{ __html: traceResult.svg }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeSvg(traceResult.svg) }}
                       />
                     ) : (
                       <span className="text-xs text-zinc-600 font-mono">Trace output will appear here</span>
@@ -676,7 +677,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
                 <div className="space-y-1.5">
                   <span className="text-xs font-medium text-zinc-400">Render Preview</span>
                   <div className="h-36 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center p-3 overflow-hidden [&>svg]:max-h-28 [&>svg]:w-auto">
-                    <div dangerouslySetInnerHTML={{ __html: svgoResult.optimizedSvg }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizeSvg(svgoResult.optimizedSvg) }} />
                   </div>
                 </div>
               </div>

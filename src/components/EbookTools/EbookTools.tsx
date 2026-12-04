@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Dropzone } from '../ui/Dropzone';
 import { Button } from '../ui/Button';
+import { sanitizeHtml } from '../../utils/sanitize';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import {
   parseEpubFile,
@@ -543,7 +544,7 @@ export const EbookTools: React.FC = () => {
                 <div className="p-4 rounded-lg bg-zinc-950 border border-zinc-800 max-h-96 overflow-y-auto text-zinc-300 text-xs leading-relaxed space-y-2">
                   <div
                     className="prose prose-invert max-w-none [&_h1]:text-base [&_h1]:font-bold [&_h2]:text-sm [&_h2]:font-semibold [&_p]:my-1.5"
-                    dangerouslySetInnerHTML={{ __html: docxHtml }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(docxHtml) }}
                   />
                 </div>
               )}

@@ -1,7 +1,7 @@
 {
   "name": "zeroegress",
   "private": true,
-  "version": "3.4",
+  "version": "3.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -20,6 +20,7 @@
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/fra": "^1.0.0",
     "@tesseract.js-data/spa": "^1.0.0",
+    "dompurify": "^3.5.1",
     "epubjs": "^0.3.93",
     "fflate": "^0.8.3",
     "js-yaml": "^5.4.3",

@@ -62,10 +62,10 @@ export interface ComplianceAuditReport {
     zeroNetworkEgressVerified: boolean;
   };
   securityAudit: {
-    telemetryActive: false;
-    externalHttpConnections: 0;
-    localSandboxEnforced: true;
-    allProcessingOnDevice: true;
+    telemetryActive: boolean;
+    externalHttpConnections: number;
+    localSandboxEnforced: boolean;
+    allProcessingOnDevice: boolean;
   };
   unlockedFeatures: {
     vectorPdfRedaction: boolean;

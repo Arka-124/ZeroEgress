@@ -1,41 +1,17 @@
 import type { LicensePayload } from './types.ts';
 import { hexToBytes, base64UrlEncode } from './licenseVerifier.ts';
 
-export const ROOT_PRIVATE_KEY_PKCS8_HEX =
-  'REDACTED_OLD_ROTATED_PRIVATE_KEY';
-
 /**
- * Pre-signed valid Enterprise Perpetual license key
- * Grants all pro features offline forever.
- */
-export const SAMPLE_ENTERPRISE_KEY =
-  'ZE-PRO.REDACTED.SAMPLE_KEY_SIGNED_BY_ROTATED_ROOT';
-
-/**
- * Pre-signed valid Pro Developer perpetual license key
- */
-export const SAMPLE_PRO_KEY =
-  'ZE-PRO.REDACTED.SAMPLE_KEY_SIGNED_BY_ROTATED_ROOT';
-
-/**
- * Pre-signed expired license key (expired in 2024) for compliance testing
- */
-export const SAMPLE_EXPIRED_KEY =
-  'ZE-PRO.REDACTED.SAMPLE_KEY_SIGNED_BY_ROTATED_ROOT';
-
-/**
- * Pre-signed tampered license key (signature does not match modified payload)
- */
-export const SAMPLE_TAMPERED_KEY =
-  'ZE-PRO.REDACTED.SAMPLE_KEY_SIGNED_BY_ROTATED_ROOT';
-
-/**
- * Generate and cryptographically sign a custom license key with the Ed25519 root private key
+ * Generate and cryptographically sign a license key with an Ed25519 PKCS#8 private key.
+ * No private keys or pre-signed perpetual keys are stored in this repository.
  */
 export async function signLicensePayload(
   payload: LicensePayload,
-  privateKeyPkcs8Hex = ROOT_PRIVATE_KEY_PKCS8_HEX
+  privateKeyPkcs8Hex: string
 ): Promise<string> {
+  if (!privateKeyPkcs8Hex) {
+    throw new Error('An Ed25519 PKCS#8 private key is required to sign a license payload.');
+  }
   const privKeyBytes = hexToBytes(privateKeyPkcs8Hex);
   const cryptoSubtle = typeof crypto !== 'undefined' ? crypto.subtle : null;
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
-    <link rel="canonical" href="https://zeroegress.app/" />
+    <link rel="canonical" href="https://zeroegress.is-a.dev/" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ZeroEgress — Air-Gapped 100% Client-Side File Utility Suite</title>
     <meta
@@ -23,42 +23,28 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="ZeroEgress" />
 
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('zeroegress-theme');
-          var isDark = saved ? saved === 'dark' : true;
-          if (!isDark) {
-            document.documentElement.classList.remove('dark');
-            var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', '#f8fafc');
-          } else {
-            document.documentElement.classList.add('dark');
-          }
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
 
     <!-- OpenGraph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://zeroegress.app/" />
+    <meta property="og:url" content="https://zeroegress.is-a.dev/" />
     <meta property="og:title" content="ZeroEgress — Air-Gapped 100% Client-Side File Utilities" />
     <meta
       property="og:description"
       content="Private, air-gapped web utility suite. Zero server uploads, zero telemetry, instant image conversions, PDF manipulation, EXIF stripping, and WebAssembly media transcoding."
     />
-    <meta property="og:image" content="https://zeroegress.app/favicon.svg" />
+    <meta property="og:image" content="https://zeroegress.is-a.dev/favicon.svg" />
     <meta property="og:site_name" content="ZeroEgress" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://zeroegress.app/" />
+    <meta name="twitter:url" content="https://zeroegress.is-a.dev/" />
     <meta name="twitter:title" content="ZeroEgress — Air-Gapped Client-Side File Utilities" />
     <meta
       name="twitter:description"
       content="100% Client-Side Web Utilities with Zero Server Uploads. Image converter, PDF tools, EXIF stripper, JSON/CSV/YAML formatter, and FFmpeg media transcoder."
     />
-    <meta name="twitter:image" content="https://zeroegress.app/favicon.svg" />
+    <meta name="twitter:image" content="https://zeroegress.is-a.dev/favicon.svg" />
 
     <!-- Structured Data (JSON-LD) for Search Engines -->
     <script type="application/ld+json">
@@ -66,7 +52,7 @@
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "ZeroEgress",
-        "url": "https://zeroegress.app/",
+        "url": "https://zeroegress.is-a.dev/",
         "description": "Air-Gapped: 100% Client-Side Private Web Utility Suite. Zero server uploads.",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "All",

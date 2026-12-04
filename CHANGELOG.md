@@ -49,3 +49,9 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [3.5] - 2026-12-04 (Minor)
+### Changed
+- Rotate Ed25519 keypair into shared rootPublicKey.json, sanitize all HTML/SVG sinks with DOMPurify, tighten Tauri CSP, measure live networkAuditor metrics in compliance reports, align domain & READMEs, and add CI workflows
+
+---
+

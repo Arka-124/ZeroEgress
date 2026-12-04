@@ -1,6 +1,8 @@
 import type { ComplianceAuditReport, LicenseVerificationResult } from './types.ts';
 import { isTauriEnvironment } from '../adapters/desktopAdapter.ts';
 import { downloadBlob } from '../../utils/fileUtils.ts';
+import { networkAuditor } from '../../utils/networkAuditor.ts';
+import { ROOT_PUBLIC_KEY_HEX } from './licenseVerifier.ts';
 
 /**
  * Generate a cryptographically structured Corporate Compliance Audit Report
@@ -13,6 +15,8 @@ export function generateComplianceReport(
 
   const isTauri = isTauriEnvironment();
   const entitlements = licenseResult.payload?.entitlements || [];
+  const netReport = networkAuditor.getReport();
+  const keyPreview = `${ROOT_PUBLIC_KEY_HEX.slice(0, 8)}...${ROOT_PUBLIC_KEY_HEX.slice(-4)}`;
 
   return {
     reportId,
@@ -22,13 +26,13 @@ export function generateComplianceReport(
     licenseDetails: licenseResult.payload,
     cryptography: {
       algorithm: 'Ed25519 (RFC 8032)',
-      rootAuthority: 'ZeroEgress Offline Root CA (077aa4b7...c624)',
+      rootAuthority: `ZeroEgress Offline Root CA (${keyPreview})`,
       signatureVerifiedOffline: licenseResult.isValid,
-      zeroNetworkEgressVerified: true,
+      zeroNetworkEgressVerified: netReport.isAirGapped,
     },
     securityAudit: {
-      telemetryActive: false,
-      externalHttpConnections: 0,
+      telemetryActive: !netReport.isAirGapped,
+      externalHttpConnections: netReport.externalEgressCount,
       localSandboxEnforced: true,
       allProcessingOnDevice: true,
     },

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://zeroegress.app/sitemap.xml
+Sitemap: https://zeroegress.is-a.dev/sitemap.xml
