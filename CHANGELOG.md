@@ -8,6 +8,23 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [3.7] - 2026-12-05 (Minor)
+### Added
+- Watch Folders now run natively in the desktop app: PNG/JPEG/WebP to lossless WebP, metadata stripping, and audio extraction to MP3 through the system FFmpeg. Files are converted once they finish copying, and the screen shows live counts and an activity log.
+- The desktop app detects a missing FFmpeg or headless Chromium/Edge, explains how to install it, and lists both under Architecture → "Native tools on this computer".
+- Word/Markdown/eBook, CAD & Camera RAW, Screen & Page Capture, and Watch Folders studios are now reachable from the workspace tabs.
+- `cargo test` runs in CI.
+
+### Changed
+- The web build ships an enforced Content-Security-Policy (`default-src 'self'`): the browser itself refuses requests to any other origin. The desktop CSP matches it.
+- Font previews load through the FontFace API instead of an injected `<style>` tag.
+
+### Fixed
+- WOFF2 conversion never finished in the browser: wawoff2's Emscripten glue exported its module only under Node. Its runtime code generation (`new Function`) is also patched out so it runs under a no-`unsafe-eval` CSP, which had blanked the font screens in the desktop app since 3.5.
+- Native FFmpeg and browser calls no longer flash a console window on Windows.
+
+---
+
 ## [3.6] - 2026-12-04 (Minor)
 ### Changed
 - Replace xlsx with read/write-excel-file (0 prod audit vulns), tighten CSP, eliminate all explicit any types, self-host Portal fonts, remove stale CLI/APK/pricing mismatches, add Portal tests & Tauri release workflow

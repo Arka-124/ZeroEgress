@@ -35,9 +35,54 @@ pub struct GpuTranscodeResult {
     pub error: Option<String>,
 }
 
+/// Shown when a feature needs FFmpeg and none is installed.
+pub const FFMPEG_MISSING_HINT: &str = "FFmpeg was not found. Install it and make sure `ffmpeg` is on your PATH (Windows: `winget install Gyan.FFmpeg`, macOS: `brew install ffmpeg`, Linux: your package manager), then restart ZeroEgress. In-app media tools still work through the built-in WebAssembly engine.";
+
+/// A command for a console tool that never opens a console window (the desktop app is a
+/// GUI process on Windows, so spawning a console program would otherwise flash a window).
+pub fn background_command(program: &str) -> Command {
+    #[allow(unused_mut)]
+    let mut cmd = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+
+/// True if a working `ffmpeg` is on the PATH.
+pub fn ffmpeg_available() -> bool {
+    background_command("ffmpeg")
+        .arg("-version")
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+/// Extract the audio track of `input` to a 192 kbps MP3 at `output` with the system FFmpeg.
+pub fn extract_mp3(input: &Path, output: &Path) -> Result<(), String> {
+    let result = background_command("ffmpeg")
+        .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i"])
+        .arg(input)
+        .args(["-vn", "-c:a", "libmp3lame", "-b:a", "192k"])
+        .arg(output)
+        .output()
+        .map_err(|e| format!("Could not run FFmpeg: {e}. {FFMPEG_MISSING_HINT}"))?;
+
+    if result.status.success() && output.exists() {
+        return Ok(());
+    }
+    let _ = fs::remove_file(output);
+    let stderr = String::from_utf8_lossy(&result.stderr);
+    let reason = stderr.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("unknown error");
+    Err(format!("FFmpeg could not extract audio: {reason}"))
+}
+
 /// Detects available GPU hardware video encoders on the system
 pub fn detect_hardware_encoders() -> HardwareAccelerationStatus {
-    let output = Command::new("ffmpeg")
+    let output = background_command("ffmpeg")
         .arg("-encoders")
         .output();
 
@@ -77,7 +122,7 @@ pub async fn transcode_media(
     let start = std::time::Instant::now();
     let hw = detect_hardware_encoders();
 
-    let mut cmd = Command::new("ffmpeg");
+    let mut cmd = background_command("ffmpeg");
     cmd.arg("-y"); // overwrite output
 
     // Stream trimming

@@ -33,6 +33,13 @@ interface NativeFileHandle {
   nativePath?: string;
 }
 
+interface NativeWatchFolderLogEntry {
+  timestamp_ms: number;
+  file_name: string;
+  status: string;
+  details: string;
+}
+
 interface NativeWatchFolderStatus {
   watcher_id: string;
   target_format: string;
@@ -40,6 +47,17 @@ interface NativeWatchFolderStatus {
   output_dir: string;
   is_active: boolean;
   files_processed: number;
+  bytes_processed?: number;
+  recent_events?: NativeWatchFolderLogEntry[];
+}
+
+const WATCH_EVENT_STATUSES = new Set<WatchFolderEvent['status']>(['processed', 'error', 'detected', 'skipped']);
+
+function toWatchFolderEvent(entry: NativeWatchFolderLogEntry): WatchFolderEvent {
+  const status = WATCH_EVENT_STATUSES.has(entry.status as WatchFolderEvent['status'])
+    ? (entry.status as WatchFolderEvent['status'])
+    : 'detected';
+  return { timestamp: entry.timestamp_ms, fileName: entry.file_name, status, details: entry.details };
 }
 
 function getNativePath(file: File | Blob): string | undefined {
@@ -66,6 +84,8 @@ export interface NativeSystemCapabilities {
   is_air_gapped: boolean;
   engine_type: string;
   ffmpeg_cli_available: boolean;
+  headless_browser_available?: boolean;
+  headless_browser_path?: string | null;
   hardware_acceleration?: HardwareAccelerationStatus;
 }
 
@@ -729,13 +749,6 @@ export class DesktopAdapter implements EngineAdapter {
         targetFormat: config.targetFormat,
       });
 
-      onEvent?.({
-        timestamp: Date.now(),
-        fileName: 'Native Daemon',
-        status: 'detected',
-        details: `Native watcher daemon started with ID: ${watcherId}`,
-      });
-
       const stop = () => {
         invoke('stop_watch_folder_native', { watcherId }).catch(() => {});
       };
@@ -770,6 +783,8 @@ export class DesktopAdapter implements EngineAdapter {
         targetFormat: s.target_format,
         isActive: s.is_active,
         filesProcessed: s.files_processed,
+        bytesProcessed: s.bytes_processed ?? 0,
+        recentEvents: (s.recent_events ?? []).map(toWatchFolderEvent),
       }));
     } catch {
       return this.fallbackAdapter.getWatchFolderStatuses();

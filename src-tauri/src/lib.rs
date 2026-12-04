@@ -37,6 +37,8 @@ pub struct SystemCapabilities {
     pub is_air_gapped: bool,
     pub engine_type: String,
     pub ffmpeg_cli_available: bool,
+    pub headless_browser_available: bool,
+    pub headless_browser_path: Option<String>,
     pub pro_entitlements_supported: bool,
     pub hardware_acceleration: ffmpeg::HardwareAccelerationStatus,
 }
@@ -588,11 +590,8 @@ fn get_hardware_acceleration_status_native() -> ffmpeg::HardwareAccelerationStat
 #[tauri::command]
 fn get_system_capabilities() -> SystemCapabilities {
     let hw = ffmpeg::detect_hardware_encoders();
-    let ffmpeg_exists = std::process::Command::new("ffmpeg")
-        .arg("-version")
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false);
+    let ffmpeg_exists = ffmpeg::ffmpeg_available();
+    let browser = capture::find_headless_browser();
 
     SystemCapabilities {
         os: std::env::consts::OS.to_string(),
@@ -600,6 +599,8 @@ fn get_system_capabilities() -> SystemCapabilities {
         is_air_gapped: true,
         engine_type: "Tauri Rust Native Architecture".to_string(),
         ffmpeg_cli_available: ffmpeg_exists,
+        headless_browser_available: browser.is_some(),
+        headless_browser_path: browser.map(str::to_string),
         pro_entitlements_supported: true,
         hardware_acceleration: hw,
     }

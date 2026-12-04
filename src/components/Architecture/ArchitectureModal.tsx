@@ -20,6 +20,7 @@ import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { engine } from '../../engine';
 import { isTauriEnvironment } from '../../engine/adapters/desktopAdapter';
+import { NativeToolsPanel } from '../NativeToolsStatus';
 
 export interface ArchitectureModalProps {
   isOpen: boolean;
@@ -161,6 +162,8 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
                   Polymorphic interface decoupling the UI from execution runtime. Automatically swaps between in-browser Wasm and native Tauri Rust FFI without UI re-renders.
                 </p>
               </div>
+
+              <NativeToolsPanel />
 
               {/* Layer 3: Execution Runtime Subsystems */}
               <div className="p-3.5 rounded-xl border border-zinc-800 bg-zinc-900/40 space-y-2">

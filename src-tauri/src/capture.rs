@@ -35,6 +35,49 @@ pub fn is_local_capture_target(target_url: &str) -> bool {
     !lower.contains("://") && Path::new(t).exists()
 }
 
+/// Locate an installed Chromium-family browser that can run headless.
+/// Absolute install paths are checked on every OS. Bare names are only probed with
+/// `--version` off Windows, because on Windows that flag opens a browser window.
+pub fn find_headless_browser() -> Option<&'static str> {
+    let candidates: &[&'static str] = if cfg!(target_os = "windows") {
+        &[
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        ]
+    } else if cfg!(target_os = "macos") {
+        &[
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+            "google-chrome",
+            "chromium",
+        ]
+    } else {
+        &[
+            "google-chrome",
+            "google-chrome-stable",
+            "chromium-browser",
+            "chromium",
+            "brave-browser",
+        ]
+    };
+
+    candidates.iter().copied().find(|bin| {
+        if bin.contains('/') || bin.contains('\\') {
+            Path::new(bin).exists()
+        } else {
+            !cfg!(target_os = "windows")
+                && Command::new(bin)
+                    .arg("--version")
+                    .output()
+                    .map(|o| o.status.success())
+                    .unwrap_or(false)
+        }
+    })
+}
+
 /// Capture a local webpage (file or loopback URL) to a PNG screenshot or PDF.
 pub async fn capture_url_headless(
     target_url: &str,
@@ -48,50 +91,10 @@ pub async fn capture_url_headless(
         );
     }
 
-    // Detect installed system browser binary
-    let browsers = if cfg!(target_os = "windows") {
-        vec![
-            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-            "msedge",
-            "chrome",
-        ]
-    } else if cfg!(target_os = "macos") {
-        vec![
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-            "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
-            "google-chrome",
-            "chromium",
-        ]
-    } else {
-        vec![
-            "google-chrome",
-            "google-chrome-stable",
-            "chromium-browser",
-            "chromium",
-            "brave-browser",
-        ]
-    };
-
-    let mut browser_bin: Option<&str> = None;
-    for b in &browsers {
-        if Path::new(b).exists() {
-            browser_bin = Some(b);
-            break;
-        }
-        if let Ok(out) = Command::new(b).arg("--version").output() {
-            if out.status.success() {
-                browser_bin = Some(b);
-                break;
-            }
-        }
-    }
+    let browser_bin = find_headless_browser();
 
     if let Some(bin) = browser_bin {
-        let mut cmd = Command::new(bin);
+        let mut cmd = crate::ffmpeg::background_command(bin);
         cmd.arg("--headless=new")
             .arg("--disable-gpu")
             // Send any remote request a local page makes (images, scripts, fonts) to a

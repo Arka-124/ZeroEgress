@@ -4,8 +4,51 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import fs from 'node:fs'
 import path from 'node:path'
+import { noEvalWawoff2Plugin } from './vite-plugins/wawoff2NoEval.ts'
 
 const TESSDATA_LANGS = ['eng', 'spa', 'fra', 'deu'] as const;
+
+/**
+ * Content-Security-Policy for the production web build. It turns "zero egress" from
+ * audited into enforced: the browser refuses every request to another origin.
+ * Keep in step with app.security.csp in src-tauri/tauri.conf.json.
+ * `blob:` scripts are needed because ffmpeg.wasm loads its core from a blob URL.
+ */
+const WEB_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval' blob:",
+  "worker-src 'self' blob:",
+  "connect-src 'self' blob: data:",
+  "img-src 'self' data: blob:",
+  "media-src 'self' data: blob:",
+  "font-src 'self' data:",
+  // Inline CSS is allowed (user HTML previews and React style props need it). It cannot
+  // send data out: remote stylesheets, images and fonts are still blocked below/above.
+  "style-src 'self' 'unsafe-inline'",
+  "frame-src 'self' blob: data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+  "manifest-src 'self'",
+].join('; ');
+
+/**
+ * Adds the CSP meta tag at build time only: Vite's dev server injects inline scripts
+ * and styles for hot reload, which this policy would block.
+ */
+function webCspPlugin(): Plugin {
+  return {
+    name: 'zeroegress-web-csp',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace(
+        '<head>',
+        `<head>
+    <meta http-equiv="Content-Security-Policy" content="${WEB_CSP}" />`
+      );
+    },
+  };
+}
 
 /**
  * Serves and bundles Tesseract .traineddata.gz language models locally from node_modules
@@ -56,6 +99,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     localTessdataPlugin(),
+    webCspPlugin(),
+    noEvalWawoff2Plugin(),
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {

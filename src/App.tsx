@@ -23,6 +23,10 @@ import {
   Zap,
   ChevronLeft,
   ChevronRight,
+  BookOpen,
+  DraftingCompass,
+  MonitorUp,
+  FolderSync,
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { PdfTools } from './components/PdfTools/PdfTools';
@@ -31,6 +35,7 @@ import { DataTools } from './components/DataTools/DataTools';
 import { PrivacyInfo } from './components/PrivacyInfo';
 import { LicenseModal } from './components/License/LicenseModal';
 import { ArchitectureModal } from './components/Architecture/ArchitectureModal';
+import { NativeToolsBanner } from './components/NativeToolsStatus';
 
 // Lazy-load heavier utilities to keep initial bundle small & fast
 const UniversalConverter = React.lazy(() => import('./components/UniversalConverter/UniversalConverter'));
@@ -47,15 +52,19 @@ const PdfOcr = React.lazy(() =>
   import('./components/PdfTools/PdfOcr').then((m) => ({ default: m.PdfOcr }))
 );
 const HashAuditTool = React.lazy(() => import('./components/Privacy/HashAuditTool'));
+const EbookTools = React.lazy(() => import('./components/EbookTools/EbookTools'));
+const CadRawTools = React.lazy(() => import('./components/CadRawTools/CadRawTools'));
+const CaptureTools = React.lazy(() => import('./components/CaptureTools/CaptureTools'));
+const WatchFolders = React.lazy(() => import('./components/WatchFolders/WatchFolders'));
 
 // Master Categories
 export type MasterCategory = 'universal' | 'documents' | 'images' | 'media' | 'data' | 'privacy';
 
 // Sub-tools for each category
-export type DocumentsSubTool = 'split_merge' | 'compress_rotate' | 'security_watermark' | 'ocr';
-export type ImagesSubTool = 'watermark' | 'vector_svgo' | 'font';
-export type MediaSubTool = 'gif_frames' | 'trimmer';
-export type DataSubTool = 'archives' | 'table_viewer' | 'structured';
+export type DocumentsSubTool = 'split_merge' | 'compress_rotate' | 'security_watermark' | 'ocr' | 'ebooks';
+export type ImagesSubTool = 'watermark' | 'vector_svgo' | 'font' | 'cad_raw';
+export type MediaSubTool = 'gif_frames' | 'trimmer' | 'capture';
+export type DataSubTool = 'archives' | 'table_viewer' | 'structured' | 'watch_folders';
 export type PrivacySubTool = 'metadata' | 'redact' | 'hash_audit';
 
 const categoryTitles: Record<MasterCategory, string> = {
@@ -404,6 +413,8 @@ export const App: React.FC = () => {
           </nav>
         </div>
 
+        <NativeToolsBanner />
+
         {/* Active Workspace View */}
         <div className="rounded-2xl border border-zinc-800/80 bg-zinc-950/40 p-4 sm:p-6 md:p-8 backdrop-blur-sm shadow-xl w-full">
           {/* ======================================================== */}
@@ -477,6 +488,19 @@ export const App: React.FC = () => {
                   <span>OCR Studio</span>
                   <span className="text-[10px] font-mono opacity-70">Tesseract On-Device</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setDocSubTool('ebooks')}
+                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                    docSubTool === 'ebooks'
+                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-orange-400" />
+                  <span>Word, Markdown & eBooks</span>
+                  <span className="text-[10px] font-mono opacity-70">DOCX / MD / EPUB → PDF</span>
+                </button>
               </div>
 
               {/* Sub-tool Views */}
@@ -492,6 +516,11 @@ export const App: React.FC = () => {
               {docSubTool === 'ocr' && (
                 <React.Suspense fallback={<LoadingSpinner label="Loading On-Device OCR Studio..." />}>
                   <PdfOcr />
+                </React.Suspense>
+              )}
+              {docSubTool === 'ebooks' && (
+                <React.Suspense fallback={<LoadingSpinner label="Loading Word & eBook Studio..." />}>
+                  <EbookTools />
                 </React.Suspense>
               )}
             </div>
@@ -545,6 +574,19 @@ export const App: React.FC = () => {
                   <span>Font Converter</span>
                   <span className="text-[10px] font-mono opacity-70">WOFF2 / TTF / OTF</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setImgSubTool('cad_raw')}
+                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                    imgSubTool === 'cad_raw'
+                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <DraftingCompass className="w-3.5 h-3.5 text-amber-400" />
+                  <span>CAD & Camera RAW</span>
+                  <span className="text-[10px] font-mono opacity-70">DXF / CR2 / NEF / ARW</span>
+                </button>
               </div>
 
               {/* Sub-tool Views */}
@@ -561,6 +603,11 @@ export const App: React.FC = () => {
               {imgSubTool === 'font' && (
                 <React.Suspense fallback={<LoadingSpinner label="Loading Font Converter..." />}>
                   <VectorFontTools initialTab="font" filterTabs={['font']} />
+                </React.Suspense>
+              )}
+              {imgSubTool === 'cad_raw' && (
+                <React.Suspense fallback={<LoadingSpinner label="Loading CAD & Camera RAW Studio..." />}>
+                  <CadRawTools />
                 </React.Suspense>
               )}
             </div>
@@ -600,6 +647,19 @@ export const App: React.FC = () => {
                   <span>Stream Trimmer</span>
                   <span className="text-[10px] font-mono opacity-70">Lossless Cutter</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setMediaSubTool('capture')}
+                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                    mediaSubTool === 'capture'
+                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <MonitorUp className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Screen & Page Capture</span>
+                  <span className="text-[10px] font-mono opacity-70">Screenshot / HTML → PDF</span>
+                </button>
               </div>
 
               {/* Sub-tool Views */}
@@ -611,6 +671,11 @@ export const App: React.FC = () => {
               {mediaSubTool === 'trimmer' && (
                 <React.Suspense fallback={<LoadingSpinner label="Lazy-loading Stream Trimmer Engine..." />}>
                   <MediaTools isTrimmerMode={true} />
+                </React.Suspense>
+              )}
+              {mediaSubTool === 'capture' && (
+                <React.Suspense fallback={<LoadingSpinner label="Loading Screen & Page Capture..." />}>
+                  <CaptureTools />
                 </React.Suspense>
               )}
             </div>
@@ -664,6 +729,19 @@ export const App: React.FC = () => {
                   <span>Data Transcoder</span>
                   <span className="text-[10px] font-mono opacity-70">JSON ↔ CSV ↔ YAML</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setDataSubTool('watch_folders')}
+                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                    dataSubTool === 'watch_folders'
+                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <FolderSync className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Watch Folders</span>
+                  <span className="text-[10px] font-mono opacity-70">Desktop automation</span>
+                </button>
               </div>
 
               {/* Sub-tool Views */}
@@ -678,6 +756,11 @@ export const App: React.FC = () => {
                 </React.Suspense>
               )}
               {dataSubTool === 'structured' && <DataTools />}
+              {dataSubTool === 'watch_folders' && (
+                <React.Suspense fallback={<LoadingSpinner label="Loading Watch Folders..." />}>
+                  <WatchFolders onOpenLicense={() => setIsLicenseOpen(true)} />
+                </React.Suspense>
+              )}
             </div>
           )}
 

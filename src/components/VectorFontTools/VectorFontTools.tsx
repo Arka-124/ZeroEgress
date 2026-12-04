@@ -50,7 +50,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
   const [isConvertingFont, setIsConvertingFont] = useState(false);
   const [convertedFont, setConvertedFont] = useState<ConvertedFontResult | null>(null);
   const [fontError, setFontError] = useState<string | null>(null);
-  const fontStyleRef = useRef<HTMLStyleElement | null>(null);
+  const fontFaceRef = useRef<FontFace | null>(null);
 
   // ===================== VECTOR TRACER STATE =====================
   const [bitmapFile, setBitmapFile] = useState<File | null>(null);
@@ -71,8 +71,8 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
   // Cleanup font face and object URLs
   useEffect(() => {
     return () => {
-      if (fontStyleRef.current && fontStyleRef.current.parentNode) {
-        fontStyleRef.current.parentNode.removeChild(fontStyleRef.current);
+      if (fontFaceRef.current) {
+        document.fonts.delete(fontFaceRef.current);
       }
       if (bitmapPreviewUrl) {
         URL.revokeObjectURL(bitmapPreviewUrl);
@@ -92,23 +92,17 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
       const meta = await inspectFont(buffer);
       setFontMeta(meta);
 
-      // Register dynamic @font-face for specimen preview
+      // Register the font for the specimen preview with the FontFace API. Unlike an
+      // injected <style>@font-face</style>, this works under a CSP without inline styles.
       const familyId = `CustomFont_${Date.now()}`;
-      setFontFamilyName(familyId);
-
-      const fontBlobUrl = URL.createObjectURL(file);
-      const styleEl = document.createElement('style');
-      styleEl.textContent = `
-        @font-face {
-          font-family: '${familyId}';
-          src: url('${fontBlobUrl}');
-        }
-      `;
-      document.head.appendChild(styleEl);
-      if (fontStyleRef.current && fontStyleRef.current.parentNode) {
-        fontStyleRef.current.parentNode.removeChild(fontStyleRef.current);
+      const face = new FontFace(familyId, buffer.slice(0));
+      await face.load();
+      document.fonts.add(face);
+      if (fontFaceRef.current) {
+        document.fonts.delete(fontFaceRef.current);
       }
-      fontStyleRef.current = styleEl;
+      fontFaceRef.current = face;
+      setFontFamilyName(familyId);
     } catch (err: unknown) {
       setFontError(getErrorMessage(err, 'Failed to parse font file. Ensure it is a valid TTF, OTF, WOFF, or WOFF2.'));
     }

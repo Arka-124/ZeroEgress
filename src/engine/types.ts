@@ -103,13 +103,16 @@ export interface WatchFolderConfig {
   targetFormat: string; // e.g. 'webp', 'mp3', 'strip-metadata', 'redact-pdf'
   isActive: boolean;
   filesProcessed: number;
+  bytesProcessed?: number;
   lastProcessedAt?: number;
+  /** Newest first. Filled in by the native desktop watcher. */
+  recentEvents?: WatchFolderEvent[];
 }
 
 export interface WatchFolderEvent {
   timestamp: number;
   fileName: string;
-  status: 'processed' | 'error' | 'detected';
+  status: 'processed' | 'error' | 'detected' | 'skipped';
   details: string;
 }
 
