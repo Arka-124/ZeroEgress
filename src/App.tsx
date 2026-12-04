@@ -233,7 +233,7 @@ export const App: React.FC = () => {
       {/* Main Container */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-6 sm:py-8 space-y-6 sm:space-y-8">
         {/* Master Navigation Bar (Single Row, No Clutter, Fully Responsive) */}
-        <div className="relative w-full group">
+        <div className="relative w-fit max-w-full mx-auto group">
           {/* Left Scroll Indicator Button */}
           {canScrollLeft && (
             <button
@@ -263,7 +263,7 @@ export const App: React.FC = () => {
             onScroll={checkNavScroll}
             onWheel={handleNavWheel}
             aria-label="Master Categories"
-            className="w-full flex items-center justify-start xl:justify-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 backdrop-blur-sm shadow-lg overflow-x-auto scroll-touch no-scrollbar min-w-0"
+            className="w-full flex items-center justify-start gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 backdrop-blur-sm shadow-lg overflow-x-auto scroll-touch no-scrollbar min-w-0"
           >
             {/* 1. ⚡ Universal Converter (Flagship) */}
             <button
