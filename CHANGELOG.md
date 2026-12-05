@@ -8,6 +8,15 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [4.1] - 2026-12-06 (Minor)
+### Fixed
+- **The desktop app now shows the version you installed.** Since 3.8 the web app's offline service worker also registered inside the Windows desktop app and kept serving the files it cached first, so an updated install still showed the old version (and, from 3.8 or 3.9, the old version without the updater). The desktop app no longer registers a service worker, removes any it finds, and on Windows clears the leftover one before the window opens. If you installed 3.8 or 3.9, install 4.1 once by hand; from 3.10 on it arrives as a normal update.
+
+### Changed
+- The desktop window title is simply "ZeroEgress".
+
+---
+
 ## [4.0] - 2026-12-05 (Major)
 **A redesign.** ZeroEgress now has a liquid-glass look, is quicker to drive from the keyboard, shows its privacy claims as they happen, and has workflows that are easier to build. Every file still stays on your device.
 

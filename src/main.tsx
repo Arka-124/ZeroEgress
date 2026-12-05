@@ -6,13 +6,26 @@ import App from './App.tsx';
 import { installGlassEnvironment } from './components/ui/glass/glassEnvironment.ts';
 import { applyProMode } from './navigation/prefs.ts';
 import { installWebIntakeGuard, webLimitsApply } from './engine/webLimits.ts';
+import { isTauriEnvironment } from './engine/platform.ts';
 
 // Decide how much of the glass material this device runs (lens warp, lite mode).
 installGlassEnvironment();
 applyProMode();
 
-// Register offline Service Worker caching
-registerSW({ immediate: true });
+// Offline caching is for the web app only. The desktop app ships its files inside the
+// installer; a service worker there would keep serving the old version after an update.
+if (isTauriEnvironment()) void removeDesktopServiceWorkers();
+else registerSW({ immediate: true });
+
+async function removeDesktopServiceWorkers() {
+  if (!('serviceWorker' in navigator)) return;
+  const registrations = await navigator.serviceWorker.getRegistrations();
+  if (registrations.length === 0) return;
+  await Promise.all(registrations.map((r) => r.unregister()));
+  if ('caches' in window) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+  // The page was served by the old worker, so load it again from the app itself.
+  if (navigator.serviceWorker.controller) window.location.reload();
+}
 
 // The browser build takes files within its limits only (size, count); the desktop app has none.
 if (webLimitsApply()) installWebIntakeGuard();

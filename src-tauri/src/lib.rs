@@ -9,6 +9,7 @@ pub mod watch_folders;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
+use tauri::Manager;
 
 include!(concat!(env!("OUT_DIR"), "/root_pubkey.rs"));
 
@@ -530,6 +531,22 @@ fn system_capabilities() -> SystemCapabilities {
     }
 }
 
+/// Removes service workers a web build left in the Windows WebView2 profile. Releases up to
+/// 4.0 registered the web app's offline worker inside the desktop app too; it kept serving
+/// the files it cached first, so an updated install still showed the old version. This
+/// runs before the window (and so WebView2) starts; the app never registers a worker now.
+fn remove_stale_service_workers(app: &tauri::App) {
+    #[cfg(windows)]
+    if let Ok(dir) = app.path().app_local_data_dir() {
+        let workers = dir.join("EBWebView").join("Default").join("Service Worker");
+        if workers.exists() {
+            let _ = std::fs::remove_dir_all(&workers);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = app;
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -538,6 +555,14 @@ pub fn run() {
         // public key in tauri.conf.json. The frontend decides when to check (and can be told not to).
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .setup(|app| {
+            remove_stale_service_workers(app);
+            // The window is declared with "create": false so it opens only after the clean-up.
+            if let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main") {
+                tauri::WebviewWindowBuilder::from_config(app.handle(), config)?.build()?;
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             execute_native_conversion,
             compute_hash_native,
