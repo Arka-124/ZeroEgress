@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { listenForFiles } from '../../navigation/intake.ts';
 import {
   Film,
   Music,
@@ -144,10 +145,7 @@ export const MediaTools: React.FC<MediaToolsProps> = ({ isTrimmerMode = false })
       }
     };
 
-    window.addEventListener('zeroegress:files-dropped', handleGlobalDrop as EventListener);
-    return () => {
-      window.removeEventListener('zeroegress:files-dropped', handleGlobalDrop as EventListener);
-    };
+    return listenForFiles(handleGlobalDrop as (e: CustomEvent<File[]>) => void);
   }, [loadMediaFile]);
 
   // Timer for elapsed seconds during transcoding

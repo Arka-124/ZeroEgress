@@ -2,7 +2,7 @@
  * Shared UI building blocks for the PDF Studio tools, in the app's zinc style.
  * Non-visual helpers (job runner, receipts, file helpers) live in jobKit.ts.
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Download, FileText, Lock, Package, ReceiptText, ShieldCheck, X } from 'lucide-react';
 import { DESKTOP_APP_URL, DESKTOP_ONLY_TOOLS, desktopOnly } from '../../engine/webLimits';
 import { Button } from '../ui/Button';
@@ -11,6 +11,9 @@ import { downloadBlob, downloadZip, formatBytes } from '../../utils/fileUtils';
 import { PDF_ACCEPT, downloadReceipt, type Job } from './jobKit';
 import { SizeDelta } from '../ui/motion/SizeDelta';
 import { celebrate } from '../ui/motion/feedback';
+import { quickLookRef } from '../../navigation/quickLook';
+import { TillSlip } from '../ui/motion/TillSlip';
+import { SelfDestructTimer } from '../Privacy/SelfDestruct';
 
 /* ------------------------------------------------------------------ layout */
 
@@ -106,7 +109,7 @@ export const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void
 );
 
 export const FileChip: React.FC<{ file: File; detail?: string; onRemove?: () => void }> = ({ file, detail, onRemove }) => (
-  <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-zinc-800 bg-zinc-900/60">
+  <div ref={quickLookRef(file)} className="flex items-center justify-between gap-3 p-3 rounded-lg border border-zinc-800 bg-zinc-900/60">
     <div className="flex items-center gap-3 min-w-0">
       <div className="w-9 h-9 shrink-0 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center text-zinc-400">
         <FileText className="w-4 h-4" />
@@ -175,6 +178,8 @@ const celebratedRuns = new WeakSet<object>();
 /** Progress while running, the error if it failed, and downloads plus the receipt when done. */
 export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.ReactNode }> = ({ job, zipName = 'zeroegress-output.zip', children }) => {
   const cardRef = useRef<HTMLDivElement>(null);
+  const [slipFor, setSlipFor] = useState<object | null>(null);
+  const showSlip = !!job.receipt && slipFor === job.receipt;
   const outputBytes = job.outputs.reduce((sum, o) => sum + o.blob.size, 0);
 
   // One celebration per finished run, even if this card unmounts and comes back
@@ -202,6 +207,7 @@ export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.
               {job.outputs.length === 1 ? 'Your file is ready' : `${job.outputs.length} files are ready`}
             </p>
             {job.inputBytes > 0 && <SizeDelta before={job.inputBytes} after={outputBytes} />}
+            <SelfDestructTimer run={job.outputs} onExpire={job.reset} />
             {job.receipt && (
               <span
                 className={`flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded border ${
@@ -221,7 +227,7 @@ export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.
           {children}
           <ul className="space-y-1.5">
             {job.outputs.map((o, i) => (
-              <li key={o.name} style={{ animationDelay: `${120 + Math.min(i, 6) * 45}ms` }} className="animate-queue-in flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80">
+              <li key={o.name} ref={quickLookRef(o.blob, o.name)} style={{ animationDelay: `${120 + Math.min(i, 6) * 45}ms` }} className="animate-queue-in flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80">
                 <span className="text-xs text-zinc-200 truncate">{o.name}</span>
                 <span className="flex items-center gap-2 shrink-0">
                   <span className="text-[11px] font-mono text-zinc-500">{formatBytes(o.blob.size)}</span>
@@ -238,6 +244,18 @@ export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.
               <Button size="sm" variant="outline" onClick={() => void downloadZip(job.outputs, zipName)}>
                 <Package className="w-3.5 h-3.5" />
                 Download all (ZIP)
+              </Button>
+            )}
+            {job.receipt && (
+              <Button
+                size="sm"
+                variant="outline"
+                aria-expanded={showSlip}
+                onClick={() => setSlipFor(showSlip ? null : job.receipt)}
+                title="See what happened in this run: files in and out, their fingerprints, and the network check"
+              >
+                <ReceiptText className="w-3.5 h-3.5" />
+                {showSlip ? 'Hide receipt' : 'View receipt'}
               </Button>
             )}
             {job.receipt && desktopOnly('receipts') && (
@@ -259,11 +277,12 @@ export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.
                 onClick={() => downloadReceipt(job.receipt!)}
                 title="A JSON record with the SHA-256 of every input and output, the settings used and the network audit. Check it later under Workflows → Verify a receipt."
               >
-                <ReceiptText className="w-3.5 h-3.5" />
-                Processing receipt
+                <Download className="w-3.5 h-3.5" />
+                Save receipt (JSON)
               </Button>
             )}
           </div>
+          {showSlip && job.receipt && <TillSlip receipt={job.receipt} />}
         </div>
       )}
     </>

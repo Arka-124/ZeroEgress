@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Moon, Sun, Wifi, WifiOff, FileCode2, Layers, Key, MonitorDown, Volume2, VolumeX } from 'lucide-react';
+import { Moon, Sun, Wifi, WifiOff, FileCode2, Layers, Key, MonitorDown, Volume2, VolumeX, Search, Gauge } from 'lucide-react';
 import { DESKTOP_APP_URL, webLimitsApply } from '../engine/webLimits.ts';
 import { getStoredLicense } from '../engine/license/licenseVerifier.ts';
 import type { LicenseVerificationResult } from '../engine/license/types.ts';
 import { APP_VERSION } from '../version.ts';
 import { GlassPanel } from './ui/glass/GlassPanel.tsx';
 import { isSoundEnabled, setSoundEnabled } from './ui/motion/feedback.ts';
+import { PREFS_EVENT } from '../navigation/prefs.ts';
+import { EgressTripwire } from './Privacy/EgressTripwire.tsx';
 
 export interface HeaderProps {
   onOpenPrivacyInfo?: () => void;
@@ -14,7 +16,12 @@ export interface HeaderProps {
   isDark: boolean;
   /** Gets the click point so the new theme can grow out of the button. */
   onToggleTheme: (origin?: { x: number; y: number }) => void;
+  onOpenPalette?: () => void;
+  proMode?: boolean;
+  onTogglePro?: () => void;
 }
+
+const MOD_KEY = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenPrivacyInfo,
@@ -22,6 +29,9 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenArchitecture,
   isDark,
   onToggleTheme,
+  onOpenPalette,
+  proMode = false,
+  onTogglePro,
 }) => {
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -42,11 +52,15 @@ export const Header: React.FC<HeaderProps> = ({
     refreshLic();
 
     window.addEventListener('zeroegress:license-updated', refreshLic);
+    // The command palette can change the sound setting too.
+    const refreshSound = () => setSoundOn(isSoundEnabled());
+    window.addEventListener(PREFS_EVENT, refreshSound);
 
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('zeroegress:license-updated', refreshLic);
+      window.removeEventListener(PREFS_EVENT, refreshSound);
     };
   }, []);
 
@@ -69,33 +83,49 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="font-display text-sm font-semibold tracking-tight text-zinc-100">
               ZeroEgress
             </span>
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
+            <span className="pro-only text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
               v-{APP_VERSION}
             </span>
           </div>
         </div>
 
-        {/* Center: Privacy Indicator Badge */}
+        {/* Center: live egress badge + tripwire log */}
         <div className="hidden sm:flex items-center">
-          <button
-            type="button"
-            onClick={onOpenPrivacyInfo}
-            className="group flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-800 bg-zinc-900/60 hover:bg-zinc-900 hover:border-zinc-700 transition-all cursor-pointer"
-            title="How ZeroEgress keeps your files on your device"
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            <span className="whitespace-nowrap text-[11px] font-mono text-zinc-300 group-hover:text-zinc-100 tracking-tight">
-              <span className="hidden xl:inline">100% on your device · </span>Files never uploaded
-            </span>
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 group-hover:text-emerald-300 transition-colors" />
-          </button>
+          <EgressTripwire onOpenAudit={onOpenPrivacyInfo} />
         </div>
 
         {/* Right: Actions, License & Theme Toggle */}
         <div className="flex items-center gap-2">
+          {/* Search every tool (Ctrl/⌘+K) */}
+          <button
+            type="button"
+            onClick={onOpenPalette}
+            data-tour="search"
+            className="glass glass-subtle flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-lg text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer active:scale-95"
+            aria-label="Search tools and actions"
+            title={`Search tools and actions (${MOD_KEY}+K)`}
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline whitespace-nowrap text-[11px]">Search tools</span>
+            <kbd className="hidden sm:inline whitespace-nowrap text-[10px] font-mono px-1.5 py-px rounded border border-zinc-700/80 text-zinc-400">{MOD_KEY} K</kbd>
+          </button>
+
+          {/* Pro mode: shows technical details and shortcut hints */}
+          <button
+            type="button"
+            onClick={onTogglePro}
+            aria-pressed={proMode}
+            className={`hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-md border text-[11px] font-mono transition-colors cursor-pointer active:scale-95 ${
+              proMode
+                ? 'border-accent/50 bg-accent-soft text-accent'
+                : 'border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+            }`}
+            title={proMode ? 'Pro mode on: technical details and shortcut hints are shown' : 'Pro mode off: turn on to show technical details and shortcut hints'}
+          >
+            <Gauge className="w-3.5 h-3.5" />
+            Pro
+          </button>
+
           {/* Offline / Online Network Indicator */}
           <div
             className="flex items-center gap-1.5 px-2 py-1 rounded border border-zinc-800/80 bg-zinc-900/40 text-[11px] font-mono text-zinc-400"
@@ -108,7 +138,7 @@ export const Header: React.FC<HeaderProps> = ({
             {isOnline ? (
               <>
                 <Wifi className="w-3 h-3 text-zinc-400" />
-                <span className="hidden md:inline text-zinc-400">PWA Ready</span>
+                <span className="hidden xl:inline whitespace-nowrap text-zinc-400">PWA Ready</span>
               </>
             ) : (
               <>
@@ -152,7 +182,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenArchitecture}
-            className="hidden lg:flex items-center gap-1.5 px-2 py-1 text-xs text-zinc-400 hover:text-zinc-200 transition-colors rounded hover:bg-zinc-900 cursor-pointer"
+            className="pro-only hidden lg:flex items-center gap-1.5 px-2 py-1 text-xs text-zinc-400 hover:text-zinc-200 transition-colors rounded hover:bg-zinc-900 cursor-pointer"
             title="View system architecture and technical blueprint"
           >
             <FileCode2 className="w-3.5 h-3.5 text-sky-400" />

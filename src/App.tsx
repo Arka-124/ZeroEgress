@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Shield,
   ShieldAlert,
+  ScanSearch,
   UploadCloud,
   Code2,
   Key,
@@ -32,6 +33,18 @@ import {
 import { AmbientBackdrop, GlassFilters, GlassPanel } from './components/ui/glass/index.ts';
 import { switchTheme, getBytesSaved, SAVINGS_EVENT } from './components/ui/motion/index.ts';
 import { formatBytes } from './utils/fileUtils';
+import { CommandPalette, type PaletteCommand } from './components/Navigator/CommandPalette.tsx';
+import { SmartDrop, type SmartDropRequest } from './components/Navigator/SmartDrop.tsx';
+import { QuickLook } from './components/Navigator/QuickLook.tsx';
+import { ShortcutSheet } from './components/Navigator/ShortcutSheet.tsx';
+import { FirstRunTour } from './components/Navigator/FirstRunTour.tsx';
+import { OPEN_TOOL_EVENT, type OpenToolDetail } from './navigation/toolRegistry.ts';
+import { isProMode, isTourDone, PREFS_EVENT, setProMode, setTourDone, getSelfDestructMinutes, nextSelfDestruct, setSelfDestructMinutes } from './navigation/prefs.ts';
+import { clearPending } from './navigation/intake.ts';
+import { urlRegistry } from './utils/urlRegistry';
+import { Toaster } from './components/ui/toast/Toaster';
+import { toast } from './components/ui/toast/toast';
+import { isSoundEnabled, setSoundEnabled } from './components/ui/motion/feedback.ts';
 import { Header } from './components/Header';
 import { MetadataScrubber } from './components/MetadataScrubber/MetadataScrubber';
 import { DataTools } from './components/DataTools/DataTools';
@@ -50,6 +63,7 @@ const VideoGifFrames = React.lazy(() => import('./components/MediaTools/VideoGif
 const ArchiveTools = React.lazy(() => import('./components/ArchiveTools/ArchiveTools'));
 const SpreadsheetConverter = React.lazy(() => import('./components/SpreadsheetConverter/SpreadsheetConverter'));
 const VectorFontTools = React.lazy(() => import('./components/VectorFontTools/VectorFontTools'));
+const FileXray = React.lazy(() => import('./components/Privacy/FileXray.tsx'));
 const ImageWatermark = React.lazy(() => import('./components/ImageConverter/ImageWatermark'));
 const PdfRedact = React.lazy(() =>
   import('./components/PdfTools/PdfRedact').then((m) => ({ default: m.PdfRedact }))
@@ -72,7 +86,7 @@ export type WorkflowsSubTool = 'builder' | 'verify';
 export type ImagesSubTool = 'watermark' | 'vector_svgo' | 'font' | 'cad_raw';
 export type MediaSubTool = 'gif_frames' | 'trimmer' | 'capture';
 export type DataSubTool = 'archives' | 'table_viewer' | 'structured' | 'watch_folders';
-export type PrivacySubTool = 'metadata' | 'redact' | 'hash_audit';
+export type PrivacySubTool = 'xray' | 'metadata' | 'redact' | 'hash_audit';
 
 /** Faint glow at the top of the workspace, one colour per category (matches the tab icons). */
 const CATEGORY_TINTS: Record<MasterCategory, string> = {
@@ -112,13 +126,33 @@ export const App: React.FC = () => {
   const [imgSubTool, setImgSubTool] = useState<ImagesSubTool>('watermark');
   const [mediaSubTool, setMediaSubTool] = useState<MediaSubTool>('gif_frames');
   const [dataSubTool, setDataSubTool] = useState<DataSubTool>('archives');
-  const [privacySubTool, setPrivacySubTool] = useState<PrivacySubTool>('metadata');
+  const [privacySubTool, setPrivacySubTool] = useState<PrivacySubTool>('xray');
 
   // Modals & UI State
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   const [isLicenseOpen, setIsLicenseOpen] = useState(false);
   const [isArchitectureOpen, setIsArchitectureOpen] = useState(false);
   const [isWindowDragging, setIsWindowDragging] = useState(false);
+
+  // Bundle 2: palette, smart drop, shortcuts, tour, Pro mode
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteFiles, setPaletteFiles] = useState<File[] | null>(null);
+  const [smartDrop, setSmartDrop] = useState<SmartDropRequest | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [proMode, setProModeState] = useState(() => isProMode());
+
+  const openPalette = useCallback((files?: File[]) => {
+    setPaletteFiles(files ?? null);
+    setPaletteOpen(true);
+  }, []);
+  const togglePro = useCallback(() => setProMode(!isProMode()), []);
+
+  useEffect(() => {
+    const sync = () => setProModeState(isProMode());
+    window.addEventListener(PREFS_EVENT, sync);
+    return () => window.removeEventListener(PREFS_EVENT, sync);
+  }, []);
 
   // Master navigation scroll state
   const navRef = useRef<HTMLElement>(null);
@@ -249,14 +283,38 @@ export const App: React.FC = () => {
 
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
         const files = limitIntake(Array.from(e.dataTransfer.files));
-        if (files.length > 0) window.dispatchEvent(new CustomEvent('zeroegress:files-dropped', { detail: files }));
+        // Dropped outside a drop zone: suggest what to do with these files.
+        if (files.length > 0) setSmartDrop({ files, point: { x: e.clientX, y: e.clientY }, source: 'drop' });
       }
+    };
+
+    // A drop zone took the files itself, so the window never saw the drop.
+    const handleDragEnded = () => {
+      dragCounter = 0;
+      setIsWindowDragging(false);
+    };
+
+    // Paste a file with no drop zone on screen: same suggestions as a drop.
+    const handlePaste = (e: ClipboardEvent) => {
+      const pasted = e.clipboardData?.files;
+      if (!pasted || pasted.length === 0) return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      const list = Array.from(pasted);
+      // Let a drop zone on screen handle it first (it marks the event as handled).
+      window.setTimeout(() => {
+        if (e.defaultPrevented) return;
+        const files = limitIntake(list);
+        if (files.length > 0) setSmartDrop({ files, source: 'paste' });
+      }, 0);
     };
 
     window.addEventListener('dragenter', handleDragEnter);
     window.addEventListener('dragleave', handleDragLeave);
     window.addEventListener('dragover', handleDragOver);
     window.addEventListener('drop', handleDrop);
+    window.addEventListener('zeroegress:drag-ended', handleDragEnded);
+    window.addEventListener('paste', handlePaste);
 
     // Signal cinematic preloader that App component has hydrated
     window.dispatchEvent(new Event('zeroegress:app-ready'));
@@ -266,6 +324,8 @@ export const App: React.FC = () => {
       window.removeEventListener('dragleave', handleDragLeave);
       window.removeEventListener('dragover', handleDragOver);
       window.removeEventListener('drop', handleDrop);
+      window.removeEventListener('zeroegress:drag-ended', handleDragEnded);
+      window.removeEventListener('paste', handlePaste);
     };
   }, []);
 
@@ -277,23 +337,151 @@ export const App: React.FC = () => {
     }, origin);
   };
 
+  // Palette and smart drop navigate here: category, then the sub-tool inside it.
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const { category, sub } = (e as CustomEvent<OpenToolDetail>).detail;
+      setActiveCategory(category);
+      if (!sub) return;
+      if (category === 'documents') setDocSubTool(sub as DocumentsSubTool);
+      else if (category === 'images') setImgSubTool(sub as ImagesSubTool);
+      else if (category === 'media') setMediaSubTool(sub as MediaSubTool);
+      else if (category === 'data') setDataSubTool(sub as DataSubTool);
+      else if (category === 'privacy') setPrivacySubTool(sub as PrivacySubTool);
+      else if (category === 'workflows') setWorkflowSubTool(sub as WorkflowsSubTool);
+    };
+    window.addEventListener(OPEN_TOOL_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_TOOL_EVENT, onOpen);
+  }, []);
+
+  // Global keys: Ctrl/⌘+K or / for search, Alt+1–7 for categories.
+  useEffect(() => {
+    const order: MasterCategory[] = ['universal', 'documents', 'images', 'media', 'data', 'privacy', 'workflows'];
+    const onKey = (e: KeyboardEvent) => {
+      const el = document.activeElement as HTMLElement | null;
+      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((open) => {
+          if (!open) setPaletteFiles(null);
+          return !open;
+        });
+        return;
+      }
+      if (typing) return;
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        openPalette();
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-7]$/.test(e.code)) {
+        e.preventDefault();
+        setActiveCategory(order[Number(e.code.slice(5)) - 1]);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [openPalette]);
+
+  // Panic wipe: Esc twice quickly (with no panel open) forgets every file on the page.
+  const [workspaceKey, setWorkspaceKey] = useState(0);
+  const [sweepId, setSweepId] = useState(0);
+  const panicWipe = useCallback(() => {
+    urlRegistry.revokeAll();
+    clearPending();
+    setPaletteOpen(false);
+    setPaletteFiles(null);
+    setSmartDrop(null);
+    setShortcutsOpen(false);
+    setTourOpen(false);
+    setIsPrivacyOpen(false);
+    setIsArchitectureOpen(false);
+    setIsLicenseOpen(false);
+    setWorkspaceKey((k) => k + 1); // remounting every tool drops its files, previews and results
+    setSweepId(Date.now());
+    toast('Wiped. Every file, preview and result on this page is gone.', 'ok');
+  }, []);
+  useEffect(() => {
+    let last = 0;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.repeat) return;
+      // Esc that closes a panel never counts towards a wipe.
+      if (document.querySelector('[aria-modal="true"], [role="dialog"]')) {
+        last = 0;
+        return;
+      }
+      const now = performance.now();
+      if (now - last < 400) {
+        last = 0;
+        panicWipe();
+      } else last = now;
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [panicWipe]);
+
+  // First visit: a three-step tour once the app has loaded.
+  useEffect(() => {
+    if (isTourDone()) return;
+    const t = window.setTimeout(() => setTourOpen(true), 1400);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const paletteCommands: PaletteCommand[] = [
+    { id: 'theme', title: isDark ? 'Switch to light mode' : 'Switch to dark mode', keywords: 'theme dark light appearance', run: () => toggleTheme() },
+    { id: 'pro', title: proMode ? 'Turn off Pro mode' : 'Turn on Pro mode', keywords: 'pro power advanced details', run: togglePro },
+    {
+      id: 'sound',
+      title: isSoundEnabled() ? 'Turn off completion sound' : 'Turn on completion sound',
+      keywords: 'sound chime audio mute',
+      run: () => {
+        setSoundEnabled(!isSoundEnabled());
+        window.dispatchEvent(new Event(PREFS_EVENT));
+      },
+    },
+    {
+      id: 'self-destruct',
+      title: (() => {
+        const label = (m: number) => (m ? `${m} min` : 'off');
+        return `Self-destructing results: ${label(getSelfDestructMinutes())} → ${label(nextSelfDestruct())}`;
+      })(),
+      keywords: 'self destruct timer expire auto delete wipe privacy',
+      run: () => {
+        const n = nextSelfDestruct();
+        setSelfDestructMinutes(n);
+        toast(n ? `Results now wipe themselves ${n} min after they are made` : 'Self-destruct is off. Results stay until you leave', 'info');
+      },
+    },
+    { id: 'panic', title: 'Wipe every file from this page now', hint: 'Esc Esc', keywords: 'panic clear wipe forget erase destroy reset', run: panicWipe },
+    { id: 'shortcuts', title: 'Keyboard shortcuts', hint: '?', keywords: 'keys help hotkeys', run: () => setShortcutsOpen(true) },
+    { id: 'audit', title: 'Open the network audit', keywords: 'privacy egress requests proof', run: () => setIsPrivacyOpen(true) },
+    { id: 'architecture', title: 'How ZeroEgress works', keywords: 'architecture blueprint engine', run: () => setIsArchitectureOpen(true) },
+    {
+      id: 'tour',
+      title: 'Replay the welcome tour',
+      keywords: 'tour help intro onboarding',
+      run: () => {
+        setTourDone(false);
+        setTourOpen(true);
+      },
+    },
+  ];
+
   return (
     <div className="min-h-screen w-full text-zinc-100 flex flex-col font-sans transition-colors relative">
       <AmbientBackdrop />
       <GlassFilters />
-      {/* Global Drag Overlay */}
+      {/* Global drag hint: a light pill, so drop zones (and their ripples) stay visible */}
       {isWindowDragging && (
-        <div className="fixed inset-0 z-50 pointer-events-none bg-zinc-950/40 flex items-center justify-center p-6 animate-in fade-in duration-100">
-          <GlassPanel liquid variant="strong" className="w-full max-w-md rounded-3xl border-2 !border-dashed !border-accent/60 px-8 py-10 flex flex-col items-center justify-center text-center">
-          <div className="w-16 h-16 rounded-2xl bg-accent-soft border border-accent/40 flex items-center justify-center mb-4 shadow-2xl">
-            <UploadCloud className="w-8 h-8 text-accent animate-pulse" />
-          </div>
-          <p className="font-display text-lg font-bold tracking-tight text-zinc-100">
-            Drop files to open in {categoryTitles[activeCategory]}
-          </p>
-          <p className="text-xs text-zinc-400 mt-1 font-mono">
-            100% Client-Side Processing · Zero Network Egress
-          </p>
+        <div className="fixed inset-x-0 bottom-6 z-50 pointer-events-none flex justify-center px-4">
+          <GlassPanel liquid variant="strong" className="animate-pop-in flex items-center gap-3 rounded-full pl-2 pr-5 py-2 !border-accent/40">
+            <span className="w-9 h-9 rounded-full bg-accent-soft border border-accent/40 grid place-items-center">
+              <UploadCloud className="w-4.5 h-4.5 text-accent animate-pulse" />
+            </span>
+            <span className="text-sm">
+              <span className="font-semibold text-zinc-100">Drop anywhere</span>
+              <span className="text-zinc-400"> to choose an action, or on a dashed box to add straight to it</span>
+            </span>
           </GlassPanel>
         </div>
       )}
@@ -305,7 +493,35 @@ export const App: React.FC = () => {
         onOpenPrivacyInfo={() => setIsPrivacyOpen(true)}
         onOpenLicense={() => setIsLicenseOpen(true)}
         onOpenArchitecture={() => setIsArchitectureOpen(true)}
+        onOpenPalette={() => openPalette()}
+        proMode={proMode}
+        onTogglePro={togglePro}
       />
+
+      {paletteOpen && (
+        <CommandPalette
+          onClose={() => {
+            setPaletteOpen(false);
+            setPaletteFiles(null);
+          }}
+          commands={paletteCommands}
+          carryFiles={paletteFiles}
+        />
+      )}
+      {smartDrop && (
+        <SmartDrop
+          key={smartDrop.files.map((f) => f.name).join('|') + (smartDrop.point?.x ?? '')}
+          request={smartDrop}
+          currentLabel={categoryTitles[activeCategory]}
+          onClose={() => setSmartDrop(null)}
+          onSearchAll={(files) => openPalette(files)}
+        />
+      )}
+      <QuickLook />
+      <ShortcutSheet open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      <Toaster />
+      {sweepId > 0 && <div key={sweepId} className="panic-sweep" aria-hidden="true" onAnimationEnd={() => setSweepId(0)} />}
+      {tourOpen && <FirstRunTour onClose={() => setTourOpen(false)} />}
 
       {/* Main Container */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-6 sm:py-8 space-y-6 sm:space-y-8">
@@ -363,7 +579,7 @@ export const App: React.FC = () => {
               <Zap className={`w-4 h-4 shrink-0 ${activeCategory === 'universal' ? 'text-zinc-950 fill-zinc-950' : 'text-amber-400 fill-amber-400'}`} />
               <span>Universal Converter</span>
               <span
-                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
                   activeCategory === 'universal'
                     ? 'bg-amber-500 text-zinc-950 font-bold'
                     : 'bg-zinc-800 text-amber-400'
@@ -387,7 +603,7 @@ export const App: React.FC = () => {
               <FileText className="w-4 h-4 shrink-0 text-blue-500" />
               <span>Documents & PDF</span>
               <span
-                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
                   activeCategory === 'documents'
                     ? 'bg-zinc-300 text-zinc-950 font-semibold'
                     : 'bg-zinc-800 text-zinc-400'
@@ -411,7 +627,7 @@ export const App: React.FC = () => {
               <ImageIcon className="w-4 h-4 shrink-0 text-emerald-500" />
               <span>Images & Design</span>
               <span
-                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
                   activeCategory === 'images'
                     ? 'bg-zinc-300 text-zinc-950 font-semibold'
                     : 'bg-zinc-800 text-zinc-400'
@@ -435,7 +651,7 @@ export const App: React.FC = () => {
               <Film className="w-4 h-4 shrink-0 text-purple-500" />
               <span>Video & Audio</span>
               <span
-                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
                   activeCategory === 'media'
                     ? 'bg-zinc-300 text-zinc-950 font-semibold'
                     : 'bg-zinc-800 text-zinc-400'
@@ -459,7 +675,7 @@ export const App: React.FC = () => {
               <Archive className="w-4 h-4 shrink-0 text-amber-500" />
               <span>Data & Archives</span>
               <span
-                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
                   activeCategory === 'data'
                     ? 'bg-zinc-300 text-zinc-950 font-semibold'
                     : 'bg-zinc-800 text-zinc-400'
@@ -483,7 +699,7 @@ export const App: React.FC = () => {
               <ShieldCheck className="w-4 h-4 shrink-0 text-teal-400" />
               <span>Privacy & Security</span>
               <span
-                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
                   activeCategory === 'privacy'
                     ? 'bg-zinc-300 text-zinc-950 font-semibold'
                     : 'bg-zinc-800 text-zinc-400'
@@ -508,7 +724,7 @@ export const App: React.FC = () => {
               <span>Workflows</span>
               <DesktopOnlyBadge tool="workflows" />
               <span
-                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
                   activeCategory === 'workflows'
                     ? 'bg-zinc-300 text-zinc-950 font-semibold'
                     : 'bg-zinc-800 text-zinc-400'
@@ -524,6 +740,8 @@ export const App: React.FC = () => {
 
         {/* Active Workspace View */}
         <div
+          key={workspaceKey}
+          data-tour="workspace"
           className="cat-tint rounded-2xl border border-zinc-800/80 bg-zinc-950/40 p-4 sm:p-6 md:p-8 backdrop-blur-sm shadow-xl w-full"
           style={{ ['--cat-tint' as string]: CATEGORY_TINTS[activeCategory] }}
         >
@@ -837,6 +1055,20 @@ export const App: React.FC = () => {
               <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800/80 w-full sm:w-auto">
                 <button
                   type="button"
+                  onClick={() => setPrivacySubTool('xray')}
+                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                    privacySubTool === 'xray'
+                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <ScanSearch className="w-3.5 h-3.5 text-teal-400" />
+                  <span>File X-Ray</span>
+                  <span className="text-[10px] font-mono opacity-70">Leak score</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setPrivacySubTool('metadata')}
                   className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
                     privacySubTool === 'metadata'
@@ -881,6 +1113,11 @@ export const App: React.FC = () => {
               </div>
 
               {/* Sub-tool Views */}
+              {privacySubTool === 'xray' && (
+                <React.Suspense fallback={<LoadingSpinner label="Loading File X-Ray..." />}>
+                  <FileXray />
+                </React.Suspense>
+              )}
               {privacySubTool === 'metadata' && <MetadataScrubber />}
               {privacySubTool === 'redact' && (
                 <React.Suspense fallback={<LoadingSpinner label="Loading Verified Redaction..." />}>

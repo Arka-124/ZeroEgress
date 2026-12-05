@@ -34,8 +34,8 @@ describe('Modal Navigation & Trigger Mapping', () => {
     assert.ok(headerContent.includes('onOpenArchitecture?: () => void;'));
     assert.ok(headerContent.includes('onClick={onOpenArchitecture}'));
     
-    // Verify Air-Gap badge still maps to onOpenPrivacyInfo
-    assert.ok(headerContent.includes('onClick={onOpenPrivacyInfo}'));
+    // Verify the network tripwire badge opens the privacy audit
+    assert.ok(headerContent.includes('<EgressTripwire onOpenAudit={onOpenPrivacyInfo} />'));
     // Verify License button maps to onOpenLicense
     assert.ok(headerContent.includes('onClick={onOpenLicense}'));
   });

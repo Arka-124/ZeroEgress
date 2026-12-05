@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { listenForFiles } from '../../navigation/intake.ts';
 import {
   FileText,
   Files,
@@ -294,8 +295,7 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
         }
       }
     };
-    window.addEventListener('zeroegress:files-dropped', handleGlobalDrop);
-    return () => window.removeEventListener('zeroegress:files-dropped', handleGlobalDrop);
+    return listenForFiles(handleGlobalDrop as (e: CustomEvent<File[]>) => void);
   }, [activeTab]);
 
   const handleRangeInputChange = (input: string) => {

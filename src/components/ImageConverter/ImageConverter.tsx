@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { listenForFiles } from '../../navigation/intake.ts';
 import {
   Download,
   Trash2,
@@ -109,8 +110,7 @@ export const ImageConverter: React.FC = () => {
         handleFilesSelected(files);
       }
     };
-    window.addEventListener('zeroegress:files-dropped', handleGlobalDrop);
-    return () => window.removeEventListener('zeroegress:files-dropped', handleGlobalDrop);
+    return listenForFiles(handleGlobalDrop as (e: CustomEvent<File[]>) => void);
   }, []);
 
   // Convert a single image

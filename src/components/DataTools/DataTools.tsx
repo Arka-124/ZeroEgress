@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useTransition } from 'react';
+import { listenForFiles } from '../../navigation/intake.ts';
 import {
   Hash,
   Copy,
@@ -211,10 +212,7 @@ export const DataTools: React.FC = () => {
       }
     };
 
-    window.addEventListener('zeroegress:files-dropped', handleGlobalDrop as EventListener);
-    return () => {
-      window.removeEventListener('zeroegress:files-dropped', handleGlobalDrop as EventListener);
-    };
+    return listenForFiles(handleGlobalDrop as (e: CustomEvent<File[]>) => void);
   }, [activeSubTool]);
 
   // Handle local file uploads

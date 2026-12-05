@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { listenForFiles } from '../../navigation/intake.ts';
 import {
   ShieldCheck,
   MapPin,
@@ -116,8 +117,7 @@ export const MetadataScrubber: React.FC = () => {
         handleFilesAdded(files);
       }
     };
-    window.addEventListener('zeroegress:files-dropped', handleGlobalDrop);
-    return () => window.removeEventListener('zeroegress:files-dropped', handleGlobalDrop);
+    return listenForFiles(handleGlobalDrop as (e: CustomEvent<File[]>) => void);
   }, [handleFilesAdded]);
 
 

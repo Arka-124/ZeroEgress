@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { listenForFiles } from '../../navigation/intake.ts';
 import {
   ShieldCheck,
   Hash,
@@ -84,10 +85,7 @@ export const HashAuditTool: React.FC = () => {
       if (!files || files.length === 0) return;
       computeHashes(files[0]);
     };
-    window.addEventListener('zeroegress:files-dropped', handleGlobalDrop as EventListener);
-    return () => {
-      window.removeEventListener('zeroegress:files-dropped', handleGlobalDrop as EventListener);
-    };
+    return listenForFiles(handleGlobalDrop as (e: CustomEvent<File[]>) => void);
   }, []);
 
   const handleCopy = async (key: string, val: string) => {

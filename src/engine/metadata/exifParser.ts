@@ -454,7 +454,7 @@ function parseWebpMetadata(bytes: Uint8Array, view: DataView, tags: MetadataTag[
 async function parsePdfMetadataQuick(buffer: ArrayBuffer, tags: MetadataTag[]): Promise<void> {
   const { PDFDocument } = await import('pdf-lib');
   try {
-    const pdf = await PDFDocument.load(buffer, { ignoreEncryption: true });
+    const pdf = await PDFDocument.load(buffer, { ignoreEncryption: true, updateMetadata: false });
     const title = pdf.getTitle();
     const author = pdf.getAuthor();
     const subject = pdf.getSubject();

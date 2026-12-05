@@ -4,10 +4,12 @@ import { registerSW } from 'virtual:pwa-register';
 import './index.css';
 import App from './App.tsx';
 import { installGlassEnvironment } from './components/ui/glass/glassEnvironment.ts';
+import { applyProMode } from './navigation/prefs.ts';
 import { installWebIntakeGuard, webLimitsApply } from './engine/webLimits.ts';
 
 // Decide how much of the glass material this device runs (lens warp, lite mode).
 installGlassEnvironment();
+applyProMode();
 
 // Register offline Service Worker caching
 registerSW({ immediate: true });

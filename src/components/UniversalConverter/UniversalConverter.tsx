@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { listenForFiles } from '../../navigation/intake.ts';
+import { quickLookRef } from '../../navigation/quickLook.ts';
 import {
   UploadCloud,
   Download,
@@ -35,6 +37,7 @@ import { executeUniversalConversion } from '../../engine/converterRouter';
 import { FormatPicker } from './FormatPicker';
 import { limitIntake, WEB_LIMITS } from '../../engine/webLimits';
 import { WebLimitsHint } from '../WebLimits';
+import { SelfDestructTimer } from '../Privacy/SelfDestruct';
 
 interface QueueItem {
   id: string;
@@ -124,10 +127,7 @@ export const UniversalConverter: React.FC = () => {
         handleAddFiles(files);
       }
     };
-    window.addEventListener('zeroegress:files-dropped', handleGlobalDrop as EventListener);
-    return () => {
-      window.removeEventListener('zeroegress:files-dropped', handleGlobalDrop as EventListener);
-    };
+    return listenForFiles(handleGlobalDrop as (e: CustomEvent<File[]>) => void);
   }, [handleAddFiles]);
 
   // Update target format for a specific queue item
@@ -294,7 +294,7 @@ export const UniversalConverter: React.FC = () => {
           <h2 className="text-xl font-bold text-zinc-100 flex items-center gap-2">
             <Zap className="w-5 h-5 text-amber-400 fill-amber-400" />
             <span>Universal Converter</span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/60 border border-amber-800/80 text-amber-300">
+            <span className="pro-only text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/60 border border-amber-800/80 text-amber-300">
               Inter-Type Cross-Converter
             </span>
           </h2>
@@ -328,6 +328,15 @@ export const UniversalConverter: React.FC = () => {
       {/* Universal Dropzone */}
       <div
         onClick={() => fileInputRef.current?.click()}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          // Dropped right on the converter: add straight to the queue, skip the action picker.
+          e.preventDefault();
+          e.stopPropagation();
+          window.dispatchEvent(new Event('zeroegress:drag-ended'));
+          const files = Array.from(e.dataTransfer.files ?? []);
+          if (files.length > 0) handleAddFiles(files); // handleAddFiles applies the web limits
+        }}
         className={`group relative overflow-hidden rounded-2xl border-2 border-dashed border-zinc-800 hover:border-accent/50 bg-zinc-900/30 hover:bg-zinc-900/50 transition-all duration-200 flex flex-col items-center justify-center text-center cursor-pointer ${
           queue.length === 0 ? 'p-14 min-h-[340px]' : 'p-6 min-h-[140px]'
         }`}
@@ -427,6 +436,7 @@ export const UniversalConverter: React.FC = () => {
               <div
                 key={item.id}
                 data-queue-id={item.id}
+                ref={quickLookRef(item.resultBlob ?? item.file, item.resultBlob ? item.resultFileName : item.file.name)}
                 style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
                 className="animate-queue-in p-3.5 sm:p-4 rounded-xl border border-zinc-800/90 bg-zinc-950/70 hover:border-zinc-700/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-md"
               >
@@ -453,7 +463,7 @@ export const UniversalConverter: React.FC = () => {
                         <span>{formatBytes(item.file.size)}</span>
                       )}
                       {item.durationMs && (
-                        <span className="text-emerald-400">({item.durationMs}ms)</span>
+                        <span className="pro-only text-emerald-400">({item.durationMs}ms)</span>
                       )}
                     </div>
                   </div>
@@ -502,6 +512,7 @@ export const UniversalConverter: React.FC = () => {
                       >
                         {item.isZip ? 'Download ZIP' : 'Download'}
                       </Button>
+                      <SelfDestructTimer run={item.resultBlob} what="This result" onExpire={() => setQueue((q) => q.filter((i) => i.id !== item.id))} />
                     </div>
                   )}
 

@@ -1,9 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { UploadCloud, FolderUp } from 'lucide-react';
 import { limitIntake } from '../../engine/webLimits.ts';
 import { WebLimitsHint } from '../WebLimits.tsx';
 import { DotField } from './motion/DotField.tsx';
 import { VaultEmblem } from './motion/VaultEmblem.tsx';
+import { registerReceiver } from '../../navigation/intake.ts';
 
 export interface DropzoneProps {
   onFilesSelected: (files: File[]) => void;
@@ -45,6 +46,8 @@ export const Dropzone: React.FC<DropzoneProps> = ({
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
+    // The window never sees this drop, so tell the app-wide overlay the drag is over.
+    window.dispatchEvent(new Event('zeroegress:drag-ended'));
 
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const filesArray = limitIntake(Array.from(e.dataTransfer.files));
@@ -61,10 +64,26 @@ export const Dropzone: React.FC<DropzoneProps> = ({
     }
   };
 
+  // Files sent from the command palette or smart drop land here when this is the open tool.
+  const onFilesRef = useRef(onFilesSelected);
+  useLayoutEffect(() => {
+    onFilesRef.current = onFilesSelected;
+  });
+  useEffect(
+    () =>
+      registerReceiver((files) => {
+        const accepted = limitIntake(multiple ? files : files.slice(0, 1));
+        if (accepted.length > 0) onFilesRef.current(accepted);
+      }),
+    [multiple]
+  );
+
   // Support clipboard paste (e.g. pasting a copied screenshot or file)
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length > 0) {
+        e.preventDefault(); // handled here: the app-wide paste handler leaves it alone
         const filesArray = limitIntake(Array.from(e.clipboardData.files));
         if (filesArray.length > 0) onFilesSelected(filesArray);
       }

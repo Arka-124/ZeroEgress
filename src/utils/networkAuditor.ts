@@ -16,6 +16,34 @@ export interface NetworkAuditReport {
 
 type AuditListener = (report: NetworkAuditReport) => void;
 
+export type AuditEventKind = 'fetch' | 'xhr' | 'worker' | 'websocket' | 'beacon' | 'blocked';
+
+/** One request the page made (or tried to make), for the live tripwire log. */
+export interface AuditEvent {
+  id: number;
+  at: number;
+  kind: AuditEventKind;
+  /** Where it went, without query string (blob/data URLs are shortened). */
+  target: string;
+  external: boolean;
+  bytes: number;
+}
+
+const LOG_LIMIT = 40;
+
+function describeTarget(rawUrl: string): string {
+  if (!rawUrl) return '(none)';
+  if (rawUrl.startsWith('blob:')) return 'blob: (in-memory file)';
+  if (rawUrl.startsWith('data:')) return 'data: (inline)';
+  try {
+    const u = new URL(rawUrl, typeof window !== 'undefined' ? window.location.href : 'http://localhost');
+    const sameOrigin = typeof window !== 'undefined' && u.origin === window.location.origin;
+    return sameOrigin ? u.pathname : `${u.origin}${u.pathname}`;
+  } catch {
+    return rawUrl.slice(0, 120);
+  }
+}
+
 function estimatePayloadSize(body: unknown): number {
   if (!body) return 0;
   if (typeof body === 'string') {
@@ -63,6 +91,14 @@ class NetworkAuditor {
   private localFetchCount = 0;
   private listeners = new Set<AuditListener>();
   private isInitialized = false;
+  private events: AuditEvent[] = [];
+  private nextEventId = 1;
+  private blockedCount = 0;
+
+  private log(kind: AuditEventKind, url: string, external: boolean, bytes: number): void {
+    this.events.push({ id: this.nextEventId++, at: Date.now(), kind, target: describeTarget(url), external, bytes });
+    if (this.events.length > LOG_LIMIT) this.events.splice(0, this.events.length - LOG_LIMIT);
+  }
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -70,14 +106,16 @@ class NetworkAuditor {
     }
   }
 
-  private recordRequest(url: string, body?: unknown): boolean {
+  private recordRequest(url: string, body?: unknown, kind: AuditEventKind = 'fetch'): boolean {
     const local = isLocalUrl(url);
+    const bytes = local ? 0 : estimatePayloadSize(body);
     if (local) {
       this.localFetchCount++;
     } else {
       this.externalEgressCount++;
-      this.externalBytesSent += estimatePayloadSize(body);
+      this.externalBytesSent += bytes;
     }
+    this.log(kind, url, !local, bytes);
     this.notify();
     return local;
   }
@@ -90,6 +128,16 @@ class NetworkAuditor {
     window.addEventListener('offline', () => this.notify());
 
     const record = this.recordRequest.bind(this);
+
+    // 0. The Content-Security-Policy refuses every request to another origin. Each refusal
+    // is reported here, so the tripwire shows attempts that never left the device.
+    document.addEventListener('securitypolicyviolation', (e) => {
+      // Only network refusals (not, say, a blocked eval) belong in the network log.
+      if (!/^(https?|wss?):/i.test(e.blockedURI)) return;
+      this.blockedCount++;
+      this.log('blocked', e.blockedURI || e.violatedDirective, true, 0);
+      this.notify();
+    });
     const addExternalBytes = (bytes: number) => {
       this.externalBytesSent += bytes;
       this.notify();
@@ -106,7 +154,7 @@ class NetworkAuditor {
             : input instanceof URL
               ? input.toString()
               : (input as Request).url;
-        record(url, args[1]?.body);
+        record(url, args[1]?.body, 'fetch');
         return originalFetch(...args);
       };
     }
@@ -130,7 +178,7 @@ class NetworkAuditor {
 
       XMLHttpRequest.prototype.send = function (body?: Document | XMLHttpRequestBodyInit | null) {
         const url = xhrUrls.get(this) || '';
-        record(url, body);
+        record(url, body, 'xhr');
         return originalSend.call(this, body);
       };
     }
@@ -144,7 +192,7 @@ class NetworkAuditor {
         options?: WorkerOptions
       ) {
         const url = typeof scriptURL === 'string' ? scriptURL : scriptURL.toString();
-        record(url);
+        record(url, undefined, 'worker');
         return new OriginalWorker(scriptURL, options);
       } as unknown as typeof Worker;
       WrappedWorker.prototype = OriginalWorker.prototype;
@@ -159,7 +207,7 @@ class NetworkAuditor {
         options?: string | WorkerOptions
       ) {
         const url = typeof scriptURL === 'string' ? scriptURL : scriptURL.toString();
-        record(url);
+        record(url, undefined, 'worker');
         return new OriginalSharedWorker(scriptURL, options);
       } as unknown as typeof SharedWorker;
       WrappedSharedWorker.prototype = OriginalSharedWorker.prototype;
@@ -175,7 +223,7 @@ class NetworkAuditor {
         protocols?: string | string[]
       ) {
         const urlStr = typeof url === 'string' ? url : url.toString();
-        const local = record(urlStr);
+        const local = record(urlStr, undefined, 'websocket');
         const ws = protocols !== undefined
           ? new OriginalWebSocket(url, protocols)
           : new OriginalWebSocket(url);
@@ -204,7 +252,7 @@ class NetworkAuditor {
       const originalSendBeacon = navigator.sendBeacon.bind(navigator);
       navigator.sendBeacon = (url: string | URL, data?: BodyInit | null) => {
         const urlStr = typeof url === 'string' ? url : url.toString();
-        this.recordRequest(urlStr, data);
+        this.recordRequest(urlStr, data, 'beacon');
         return originalSendBeacon(url, data);
       };
     }
@@ -220,6 +268,16 @@ class NetworkAuditor {
       isAirGapped: this.externalEgressCount === 0 && this.externalBytesSent === 0,
       lastCheckedAt: Date.now(),
     };
+  }
+
+  /** Most recent requests first. */
+  public getEvents(): AuditEvent[] {
+    return [...this.events].reverse();
+  }
+
+  /** Requests the browser refused because of the Content-Security-Policy. */
+  public getBlockedCount(): number {
+    return this.blockedCount;
   }
 
   public subscribe(listener: AuditListener): () => void {

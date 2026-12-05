@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { listenForFiles } from '../../navigation/intake.ts';
 import {
   Download,
   UploadCloud,
@@ -98,10 +99,7 @@ export const ImageWatermark: React.FC = () => {
         handleLoadSourceFile(file);
       }
     };
-    window.addEventListener('zeroegress:files-dropped', handleGlobalDrop as EventListener);
-    return () => {
-      window.removeEventListener('zeroegress:files-dropped', handleGlobalDrop as EventListener);
-    };
+    return listenForFiles(handleGlobalDrop as (e: CustomEvent<File[]>) => void);
   }, [handleLoadSourceFile]);
 
   // Clean up object URLs

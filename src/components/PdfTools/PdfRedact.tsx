@@ -5,6 +5,7 @@ import { PII_LABELS, type PiiType } from '../../engine/pdf/pdfIntel';
 import type { RedactionMatch, RedactionReport, RedactionTarget } from '../../engine/pdf/pdfRedact';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { Drop, ErrorNote, Field, FileChip, JobStatus, Panel, RunButton, Toggle, ToolHeader, inputClass } from '../PdfSuite/kit';
+import { RedactionShredder } from '../Privacy/RedactionShredder';
 import { baseName, bytesOf, step, toBlob, useJob } from '../PdfSuite/jobKit';
 
 const ALL_PII = Object.keys(PII_LABELS) as PiiType[];
@@ -41,8 +42,7 @@ export const PdfRedact: React.FC = () => {
   const hasTarget = target.terms.length > 0 || (target.pii?.length ?? 0) > 0;
 
   const choose = (files: File[]) => {
-    if (!files[0]) return;
-    setFile(files[0]);
+    setFile(files[0] ?? null);
     setPreview(null);
     setReport(null);
     job.reset();
@@ -200,6 +200,7 @@ export const PdfRedact: React.FC = () => {
           <JobStatus job={job}>
             {report && (
               <div className="text-xs text-zinc-300 space-y-1.5">
+                {report.verified && report.matches.length > 0 && <RedactionShredder matches={report.matches} />}
                 <p className="flex items-center gap-2 text-emerald-300">
                   <ShieldCheck className="w-4 h-4" />
                   Verified: {report.matches.length} match{report.matches.length === 1 ? '' : 'es'} removed from {report.pagesRedacted.length} page

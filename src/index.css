@@ -685,3 +685,123 @@ html.ze-lite .ambient-grain {
     animation: none;
   }
 }
+
+/* ═══════════════════════════ Bundle 2: navigation & input ═══════════════════════════ */
+
+/* Smart drop: the panel grows from the drop point and its rows fan in. */
+@keyframes smart-drop-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+.smart-drop-panel {
+  animation: smart-drop-in 320ms var(--ze-ease-spring) both;
+}
+@keyframes fan-in {
+  from { opacity: 0; transform: translateY(-14px) rotate(-5deg); }
+  to { opacity: 1; transform: none; }
+}
+.smart-drop-item {
+  transform-origin: 0% 50%;
+  animation: fan-in 380ms var(--ze-ease-spring) both;
+}
+
+/* Calm by default: details for power users show only in Pro mode. */
+html:not(.ze-pro) .pro-only {
+  display: none !important;
+}
+
+/* First-run tour spotlight. */
+.tour-spotlight {
+  position: fixed;
+  z-index: 65;
+  border-radius: 14px;
+  pointer-events: none;
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.55), 0 0 0 2px var(--ze-accent), 0 0 30px 2px var(--ze-accent-soft);
+  transition:
+    left var(--ze-dur-slow) var(--ze-ease-out),
+    top var(--ze-dur-slow) var(--ze-ease-out),
+    width var(--ze-dur-slow) var(--ze-ease-out),
+    height var(--ze-dur-slow) var(--ze-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smart-drop-panel,
+  .smart-drop-item {
+    animation: none;
+  }
+}
+
+/* ═══════════════════════════ Bundle 3: privacy you can see ═══════════════════════════ */
+
+/* One ring per network event on the header badge. */
+@keyframes ping-once {
+  0% { transform: scale(1); opacity: 0.75; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+.animate-ping-once {
+  animation: ping-once 900ms var(--ze-ease-out) both;
+}
+
+/* File X-Ray: a soft scan line sweeps the card while it is being read. */
+.xray-scan { position: relative; overflow: hidden; }
+.xray-scan::after {
+  content: ''; position: absolute; inset-inline: 0; top: -30%; height: 30%; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--ze-accent) 22%, transparent) 70%, color-mix(in oklab, var(--ze-accent) 70%, transparent) 98%, transparent);
+  animation: xray-sweep 1.3s var(--ze-ease-in-out, ease-in-out) infinite;
+}
+@keyframes xray-sweep { to { top: 100%; } }
+@media (prefers-reduced-motion: reduce) { .xray-scan::after { animation: none; display: none; } }
+
+/* Till-slip receipt: paper stays paper in both themes, lines feed out, then a stamp lands. */
+.till-slip-wrap { display: flex; justify-content: center; padding-top: 4px; }
+.till-slip {
+  position: relative; width: min(100%, 300px); padding: 14px 16px 18px;
+  background: #f7f6f1; color: #27272a; font-family: var(--font-mono); font-size: 11px; line-height: 1.55;
+  box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.55);
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+  animation: till-feed 380ms var(--ze-ease-out) both;
+  transform-origin: top;
+}
+.till-line { animation: till-line 240ms var(--ze-ease-out) both; animation-delay: calc(var(--i) * 70ms); }
+.till-rule { height: 0; margin: 6px 0; border-top: 1px dashed #a1a1aa; }
+.till-stamp {
+  position: absolute; right: 18px; bottom: 22px; display: grid; justify-items: center; gap: 1px;
+  padding: 4px 10px; border: 2.5px solid currentColor; border-radius: 6px;
+  font-weight: 800; font-size: 13px; letter-spacing: 0.12em; line-height: 1.1;
+  opacity: 0.88; transform: rotate(-8deg); mix-blend-mode: multiply;
+  animation: till-stamp 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.till-stamp-ok { color: #0f766e; }
+.till-stamp-warn { color: #b45309; }
+@keyframes till-feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes till-line { from { opacity: 0; transform: translateY(-3px); } }
+@keyframes till-stamp { 0% { opacity: 0; transform: scale(2.4) rotate(-16deg); } 70% { opacity: 0.95; transform: scale(0.94) rotate(-7deg); } 100% { opacity: 0.88; transform: scale(1) rotate(-8deg); } }
+
+/* Redaction shredder: black out, shred, tick. */
+.shred-row { position: relative; display: inline-block; min-width: 0; max-width: 60%; padding: 1px 4px; }
+.shred-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-zinc-200); animation: shred-vanish 1ms forwards; animation-delay: calc(var(--d) + 360ms); }
+.shred-bar { position: absolute; inset: 0; background: #09090b; border-radius: 2px; transform-origin: left; animation: shred-bar 320ms var(--ze-ease-out) both, shred-vanish 1ms forwards; animation-delay: var(--d), calc(var(--d) + 420ms); }
+.shred-strip { position: absolute; top: 0; bottom: 0; background: #09090b; opacity: 0; animation: shred-fall 720ms cubic-bezier(0.5, 0, 0.75, 0) forwards; animation-delay: calc(var(--d) + 420ms); }
+.shred-ok { opacity: 0; animation: shred-ok 260ms var(--ze-ease-out) forwards; animation-delay: calc(var(--d, 0ms) + 1000ms); }
+@keyframes shred-bar { from { transform: scaleX(0); } }
+@keyframes shred-vanish { to { opacity: 0; } }
+@keyframes shred-fall { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(var(--y)) rotate(var(--r)); } }
+@keyframes shred-ok { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .till-slip, .till-line, .till-stamp { animation: none; }
+  .shred-bar, .shred-strip { display: none; }
+  .shred-text { animation: none; opacity: 0.4; text-decoration: line-through; }
+  .shred-ok { animation: none; opacity: 1; }
+}
+.shred-row::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 45%; border-top: 1px dashed var(--color-zinc-700); opacity: 0; animation: shred-ok 260ms forwards; animation-delay: calc(var(--d) + 1000ms); }
+.shred-row { min-width: 3rem; }
+@media (prefers-reduced-motion: reduce) { .shred-row::after { display: none; } }
+
+/* Panic wipe: a bright band sweeps the page top to bottom. */
+.panic-sweep {
+  position: fixed; inset-inline: 0; top: 0; height: 38vh; z-index: 80; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--ze-accent) 14%, transparent) 70%, color-mix(in oklab, var(--ze-accent) 55%, transparent) 97%, color-mix(in oklab, white 80%, transparent) 99%, transparent);
+  animation: panic-sweep 700ms var(--ze-ease-in-out, ease-in-out) forwards;
+}
+@keyframes panic-sweep { from { transform: translateY(-40vh); } to { transform: translateY(105vh); } }
+@media (prefers-reduced-motion: reduce) { .panic-sweep { animation-duration: 1ms; } }
