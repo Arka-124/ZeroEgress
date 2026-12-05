@@ -47,12 +47,31 @@ jobs:
       - run: npm test
       - run: npm run lint
 
+      # Tauri tries to import APPLE_CERTIFICATE whenever the variable exists, even when it is
+      # empty, so the Apple secrets are only exported when they are configured. Without them
+      # the app is ad-hoc signed ("-"): it runs, but macOS asks the user to confirm on first open.
+      - name: Configure macOS signing
+        if: startsWith(matrix.platform, 'macos')
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ]; then
+            {
+              echo "APPLE_CERTIFICATE<<__ZE_CERT__"; echo "$APPLE_CERTIFICATE"; echo "__ZE_CERT__"
+              echo "APPLE_CERTIFICATE_PASSWORD<<__ZE_PW__"; echo "$APPLE_CERTIFICATE_PASSWORD"; echo "__ZE_PW__"
+              echo "APPLE_SIGNING_IDENTITY<<__ZE_ID__"; echo "$APPLE_SIGNING_IDENTITY"; echo "__ZE_ID__"
+            } >> "$GITHUB_ENV"
+            echo "Signing with the configured Apple certificate."
+          else
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
+            echo "No Apple certificate configured: ad-hoc signing."
+          fi
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
         with:
           tagName: v__VERSION__
           releaseName: 'ZeroEgress v__VERSION__'
