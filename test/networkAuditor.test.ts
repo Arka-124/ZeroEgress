@@ -4,17 +4,17 @@ import { networkAuditor, isLocalUrl } from '../src/utils/networkAuditor.ts';
 
 describe('Network Auditor & Air-Gap Egress Verification', () => {
   it('accurately classifies local vs external URLs across HTTP, WebSocket, and blob schemes', () => {
-    const base = 'https://zeroegress.is-a.dev/app';
+    const base = 'https://zero-egress.vercel.app/app';
     assert.strictEqual(isLocalUrl('/tessdata/eng.traineddata.gz', base), true);
-    assert.strictEqual(isLocalUrl('blob:https://zeroegress.is-a.dev/123', base), true);
+    assert.strictEqual(isLocalUrl('blob:https://zero-egress.vercel.app/123', base), true);
     assert.strictEqual(isLocalUrl('data:text/plain;base64,SGVsbG8=', base), true);
-    assert.strictEqual(isLocalUrl('https://zeroegress.is-a.dev/assets/worker.js', base), true);
+    assert.strictEqual(isLocalUrl('https://zero-egress.vercel.app/assets/worker.js', base), true);
 
     assert.strictEqual(isLocalUrl('https://unpkg.com/@ffmpeg/core', base), false);
     assert.strictEqual(isLocalUrl('https://cdn.jsdelivr.net/npm/tesseract.js', base), false);
     assert.strictEqual(isLocalUrl('wss://telemetry.example.com/ws', base), false);
     // Ensure host substring spoofing in query string does not bypass origin check
-    assert.strictEqual(isLocalUrl('https://evil.com/?ref=zeroegress.is-a.dev', base), false);
+    assert.strictEqual(isLocalUrl('https://evil.com/?ref=zero-egress.vercel.app', base), false);
   });
 
   it('reports 100% air-gapped status with zero external egress initially', () => {
