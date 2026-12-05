@@ -77,7 +77,7 @@ interface ToolEntry {
   group: Group;
   icon: React.ReactNode;
   keywords?: string;
-  tag?: 'new' | 'only here';
+  tag?: 'new';
   /** Shown in the browser but run only in the desktop app. */
   desktop?: DesktopOnlyTool;
   render: () => React.ReactNode;
@@ -128,13 +128,13 @@ const PDF_TOOLS: ToolEntry[] = [
   // Security
   { id: 'protect', group: 'Security', title: 'Protect PDF', description: 'Encrypt with a password (AES-256).', icon: <Lock className="w-5 h-5 text-sky-400" />, keywords: 'password encrypt', render: () => <C.PdfSecurity /> },
   { id: 'unlock', group: 'Security', title: 'Unlock PDF', description: 'Remove a password you know.', icon: <Unlock className="w-5 h-5 text-sky-400" />, keywords: 'decrypt remove password', render: () => <C.PdfSecurity /> },
-  { id: 'redact', desktop: 'redact', group: 'Security', title: 'Redact PDF', description: 'Remove words and personal data — verified.', icon: <Eraser className="w-5 h-5 text-sky-400" />, keywords: 'black out censor pii gdpr', tag: 'only here', render: () => <C.PdfRedact /> },
+  { id: 'redact', desktop: 'redact', group: 'Security', title: 'Redact PDF', description: 'Remove words and personal data — verified.', icon: <Eraser className="w-5 h-5 text-sky-400" />, keywords: 'black out censor pii gdpr', render: () => <C.PdfRedact /> },
 
   // Intelligence & automation
   { id: 'compare', desktop: 'compare', group: 'Intelligence & automation', title: 'Compare PDF', description: 'Word and visual differences between versions.', icon: <GitCompareArrows className="w-5 h-5 text-violet-400" />, keywords: 'diff changes versions', render: () => <C.PdfCompare /> },
-  { id: 'summarize', desktop: 'summarize', group: 'Intelligence & automation', title: 'Summarize', description: 'Key points and keywords, offline.', icon: <Sparkles className="w-5 h-5 text-violet-400" />, keywords: 'summary tldr ai', tag: 'only here', render: () => <C.PdfSummarize /> },
-  { id: 'workflows', desktop: 'workflows', group: 'Intelligence & automation', title: 'Workflows', description: 'Chain tools and run them on a batch.', icon: <Workflow className="w-5 h-5 text-violet-400" />, keywords: 'automation batch recipe pipeline', tag: 'only here', render: () => <C.Workflows /> },
-  { id: 'verify-receipt', desktop: 'receipts', group: 'Intelligence & automation', title: 'Verify a receipt', description: 'Prove a file is exactly what a job produced.', icon: <FileCheck2 className="w-5 h-5 text-violet-400" />, keywords: 'hash audit proof sha256', tag: 'only here', render: () => <C.ReceiptVerifier /> },
+  { id: 'summarize', desktop: 'summarize', group: 'Intelligence & automation', title: 'Summarize', description: 'Key points and keywords, offline.', icon: <Sparkles className="w-5 h-5 text-violet-400" />, keywords: 'summary tldr ai', render: () => <C.PdfSummarize /> },
+  { id: 'workflows', desktop: 'workflows', group: 'Intelligence & automation', title: 'Workflows', description: 'Chain tools and run them on a batch.', icon: <Workflow className="w-5 h-5 text-violet-400" />, keywords: 'automation batch recipe pipeline', render: () => <C.Workflows /> },
+  { id: 'verify-receipt', desktop: 'receipts', group: 'Intelligence & automation', title: 'Verify a receipt', description: 'Prove a file is exactly what a job produced.', icon: <FileCheck2 className="w-5 h-5 text-violet-400" />, keywords: 'hash audit proof sha256', render: () => <C.ReceiptVerifier /> },
 ];
 
 const GROUP_ORDER: Group[] = ['Organize', 'Optimize', 'Convert to PDF', 'Convert from PDF', 'Edit & sign', 'Security', 'Intelligence & automation'];
