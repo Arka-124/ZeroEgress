@@ -96,17 +96,7 @@ if (fs.existsSync(path.join(ROOT, 'package-lock.json'))) {
   }
 }
 
-// 3. src/components/Header.tsx
-{
-  const headerPath = path.join(ROOT, 'src/components/Header.tsx');
-  if (fs.existsSync(headerPath)) {
-    const raw = fs.readFileSync(headerPath, 'utf8');
-    const updated = raw.replace(/\bv-\d+\.\d+(?:\.\d+)?\b/, `v-${nextVersion}`);
-    if (writeFileIfChanged('src/components/Header.tsx', updated)) {
-      updatedFiles.push('src/components/Header.tsx');
-    }
-  }
-}
+// 3. The header and processing receipts read the version from package.json (src/version.ts).
 
 // 4. src-tauri/Cargo.toml
 {

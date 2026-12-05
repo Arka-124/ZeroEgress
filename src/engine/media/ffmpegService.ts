@@ -6,6 +6,7 @@ import { replaceExtension } from '../../utils/fileUtils.ts';
 import { toBlobURL } from '@ffmpeg/util';
 import type { FFmpeg } from '@ffmpeg/ffmpeg';
 import { getErrorMessage } from '../../utils/errorUtils.ts';
+import { codecArgs, explainFfmpegFailure, MEDIA_MIME } from './codecArgs.ts';
 
 const MIME_MAP: Record<string, string> = {
   mp3: 'audio/mpeg',
@@ -24,6 +25,8 @@ class FFmpegService {
   private isLoaded = false;
   private isLoading = false;
   private loadPromise: Promise<void> | null = null;
+  /** Blob URLs of the core, kept so a fresh core after a failure loads without refetching 30 MB. */
+  private coreUrls: { coreURL: string; wasmURL: string } | null = null;
 
   public isEngineLoaded(): boolean {
     return this.isLoaded && !!this.ffmpeg?.loaded;
@@ -52,19 +55,20 @@ class FFmpegService {
 
         onProgress?.(0.25);
 
-        const [{ default: coreAssetUrl }, { default: wasmAssetUrl }] = await Promise.all([
-          import('@ffmpeg/core?url'),
-          import('@ffmpeg/core/wasm?url'),
-        ]);
-        const coreURL = await toBlobURL(coreAssetUrl, 'text/javascript');
-        const wasmURL = await toBlobURL(wasmAssetUrl, 'application/wasm');
+        if (!this.coreUrls) {
+          const [{ default: coreAssetUrl }, { default: wasmAssetUrl }] = await Promise.all([
+            import('@ffmpeg/core?url'),
+            import('@ffmpeg/core/wasm?url'),
+          ]);
+          this.coreUrls = {
+            coreURL: await toBlobURL(coreAssetUrl, 'text/javascript'),
+            wasmURL: await toBlobURL(wasmAssetUrl, 'application/wasm'),
+          };
+        }
 
         onProgress?.(0.6);
 
-        await ffmpeg.load({
-          coreURL,
-          wasmURL,
-        });
+        await ffmpeg.load(this.coreUrls);
 
         this.isLoaded = true;
         this.isLoading = false;
@@ -98,6 +102,15 @@ class FFmpegService {
     let inputFsName = '';
     let outputFsName = '';
     let progressHandler: ((event: { progress: number; time: number }) => void) | null = null;
+    // Recent ffmpeg log lines, so a failure can say why instead of only giving an exit code.
+    const logTail: string[] = [];
+    const logHandler = ({ message }: { message: string }) => {
+      logTail.push(message);
+      if (logTail.length > 60) logTail.shift();
+    };
+    // ffmpeg.wasm does not fully reset after a failed run: the next jobs can crash with
+    // "memory access out of bounds". A failed or cancelled job therefore retires the core.
+    let coreTainted = false;
 
     try {
       if (signal?.aborted) {
@@ -138,6 +151,7 @@ class FFmpegService {
         onProgress?.(ratio, timeMs);
       };
       ffmpeg.on('progress', progressHandler);
+      ffmpeg.on('log', logHandler);
 
       // Construct FFmpeg arguments
       const args: string[] = [];
@@ -168,54 +182,21 @@ class FFmpegService {
         // Stream copy: avoids re-encoding latency entirely
         args.push('-c', 'copy');
       } else {
-        // Check if target is audio-only
-        const isTargetAudio = ['mp3', 'wav', 'aac', 'ogg', 'flac'].includes(targetExt);
-        if (isTargetAudio) {
-          args.push('-vn'); // Strip video stream
-
-          const bitrate = options.bitrate || '192k';
-          switch (targetExt) {
-            case 'mp3':
-              args.push('-c:a', 'libmp3lame', '-b:a', bitrate);
-              break;
-            case 'wav':
-              args.push('-c:a', 'pcm_s16le');
-              break;
-            case 'aac':
-              args.push('-c:a', 'aac', '-b:a', bitrate);
-              break;
-            case 'ogg':
-              args.push('-c:a', 'libvorbis', '-b:a', bitrate);
-              break;
-            case 'flac':
-              args.push('-c:a', 'flac');
-              break;
-            default:
-              args.push('-b:a', bitrate);
-              break;
-          }
-        } else {
-          // Video container conversion or re-encoded trim
-          if (targetExt === 'mp4') {
-            args.push('-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac');
-          } else if (targetExt === 'webm') {
-            args.push('-c:v', 'libvpx', '-c:a', 'libvorbis');
-          } else if (targetExt === 'gif') {
-            args.push('-vf', 'fps=10,scale=480:-1:flags=lanczos');
-          }
-        }
+        // Encoder settings per container live in codecArgs (shared with tests).
+        args.push(...codecArgs(targetExt, options.bitrate || '192k'));
       }
 
       // Output file
       args.push(outputFsName);
 
       // Run FFmpeg execution
+      coreTainted = true;
       const exitCode = await ffmpeg.exec(args, undefined, { signal });
+      coreTainted = exitCode !== 0;
 
       if (exitCode !== 0) {
-        throw new Error(
-          `FFmpeg exited with error code ${exitCode}. The file codec may be unsupported or corrupted.`
-        );
+        const reason = explainFfmpegFailure(logTail);
+        throw new Error(`FFmpeg could not convert this file: ${reason ?? `exit code ${exitCode}; the codec may be unsupported or the file damaged`}.`);
       }
 
       onProgress?.(0.95);
@@ -227,7 +208,7 @@ class FFmpegService {
           ? rawData
           : new TextEncoder().encode(rawData as string);
 
-      const outputMimeType = MIME_MAP[targetExt] || 'application/octet-stream';
+      const outputMimeType = MEDIA_MIME[targetExt] || MIME_MAP[targetExt] || 'application/octet-stream';
       const outputBlob = new Blob([dataBytes as Uint8Array<ArrayBuffer>], { type: outputMimeType });
 
       const outputFileName = replaceExtension(fileName, targetExt);
@@ -247,16 +228,27 @@ class FFmpegService {
       };
     } catch (err: unknown) {
       const durationMs = Math.round(performance.now() - startTime);
+      const message = getErrorMessage(err, 'Media conversion failed.');
       return {
         taskId: `media_${Date.now()}`,
         success: false,
-        error: getErrorMessage(err, 'Media conversion failed.'),
+        error: /memory access out of bounds|RuntimeError|unreachable/i.test(message)
+          ? 'The FFmpeg engine crashed on this file (it may be too large for browser memory, or damaged). The engine has been restarted; try again.'
+          : message,
         durationMs,
       };
     } finally {
       // Clean up progress event listener
       if (progressHandler && this.ffmpeg) {
         this.ffmpeg.off('progress', progressHandler);
+      }
+      this.ffmpeg?.off('log', logHandler);
+
+      if (coreTainted) {
+        // Start the next job on a fresh core; its virtual files go with the old one.
+        this.terminate();
+        inputFsName = '';
+        outputFsName = '';
       }
 
       // Memory cleanup: Delete virtual filesystem files to prevent WASM heap bloat

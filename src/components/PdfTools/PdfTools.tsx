@@ -81,8 +81,8 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
   // --- VECTOR REDACTION STATE ---
   const [redactFile, setRedactFile] = useState<File | null>(null);
   const [redactTerms, setRedactTerms] = useState('CONFIDENTIAL, SSN, PRIVATE');
-  const [redactVectors, setRedactVectors] = useState(true);
-  const [drawRedactionBoxes, setDrawRedactionBoxes] = useState(true);
+  const [redactWholeWord, setRedactWholeWord] = useState(false);
+  const [redactDetectPii, setRedactDetectPii] = useState(true);
   const [isRedacting, setIsRedacting] = useState(false);
   const [redactProgress, setRedactProgress] = useState(0);
   const [redactedResult, setRedactedResult] = useState<{
@@ -104,7 +104,7 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
   const executeRedact = async () => {
     if (!redactFile) return;
     const terms = redactTerms.split(',').map((t) => t.trim()).filter((t) => t.length > 0);
-    if (terms.length === 0) {
+    if (terms.length === 0 && !redactDetectPii) {
       setErrorAlert('Please enter at least one keyword or term to redact.');
       return;
     }
@@ -123,8 +123,10 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
           createdAt: Date.now(),
           options: {
             searchTerms: terms,
-            redactVectors,
-            drawRedactionBoxes,
+            wholeWord: redactWholeWord,
+            pii: redactDetectPii
+              ? ['email', 'phone', 'credit-card', 'iban', 'aadhaar', 'pan', 'ssn', 'passport', 'date-of-birth']
+              : undefined,
           },
         },
         (progress) => setRedactProgress(Math.round(progress * 100))
@@ -1070,7 +1072,7 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
                     className="w-full px-3 py-2 text-xs bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-200 focus:outline-none focus:border-zinc-600 font-mono"
                   />
                   <p className="text-[10px] text-zinc-500 mt-1 font-mono">
-                    All matching literal strings, hex sequences, and TJ glyph array operations will be purged from the PDF streams.
+                    Pages with a match are re-drawn with the words burned out, then the result is read back and checked. Nothing is saved unless the check passes.
                   </p>
                 </div>
 
@@ -1078,21 +1080,21 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
                   <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={redactVectors}
-                      onChange={(e) => setRedactVectors(e.target.checked)}
+                      checked={redactWholeWord}
+                      onChange={(e) => setRedactWholeWord(e.target.checked)}
                       className="rounded border-zinc-700 bg-zinc-900 text-rose-500 focus:ring-0"
                     />
-                    <span>Purge Vector Path Operators (drawings/shapes)</span>
+                    <span>Whole words only</span>
                   </label>
 
                   <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={drawRedactionBoxes}
-                      onChange={(e) => setDrawRedactionBoxes(e.target.checked)}
+                      checked={redactDetectPii}
+                      onChange={(e) => setRedactDetectPii(e.target.checked)}
                       className="rounded border-zinc-700 bg-zinc-900 text-rose-500 focus:ring-0"
                     />
-                    <span>Draw Solid Blackout Redaction Blocks</span>
+                    <span>Also find personal data (emails, phones, card/ID numbers)</span>
                   </label>
                 </div>
 
@@ -1104,7 +1106,7 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
                     loading={isRedacting}
                     icon={<Eraser className="w-3.5 h-3.5 text-rose-400" />}
                   >
-                    {isRedacting ? `Purging Streams (${redactProgress}%)` : 'Purge Vector Streams & Sanitize'}
+                    {isRedacting ? `Redacting (${redactProgress}%)` : 'Redact & verify'}
                   </Button>
                 </div>
               </div>

@@ -19,8 +19,13 @@ ZeroEgress separates UI components from execution engines via a dual-runtime ada
 
 ## 2. Implemented Tool Pillars
 
-- **Universal Converter**: Cross-category and intra-category router supporting 9 format categories (Archive, Audio, Video, Document, Image, Spreadsheet, Vector, Font, Ebook).
-- **Documents & PDF Studio**: Split & Merge, Compress & Rotate, Security & Watermark, Vector Redaction, PDF/A Archival, On-Device Tesseract OCR, and Word/Markdown/EPUB to PDF.
+- **Universal Converter**: 114 formats and about 1,700 conversion pairs across 9 categories (Archive, Audio, Video, Document, Image, Spreadsheet, Vector, Font, Ebook), including 7-Zip archives, GIF/BMP/ICO/TIFF images and 12 audio and 14 video output formats.
+- **PDF Studio (36 tools)**: everything iLovePDF offers, offline: merge, split, organize, remove/extract pages, rotate, crop, page numbers, compress, repair, OCR, grayscale, JPG/Scan/Word/PowerPoint/Excel/HTML to PDF, PDF to Word/PowerPoint/Excel/JPG/EPUB/text/PDF-A, edit, sign, watermark, forms, metadata, protect, unlock, and compare.
+- **Only in ZeroEgress**:
+  - *Verified redaction*: words and personal data are removed from the page content, then the output is re-read to prove nothing is left.
+  - *Offline summaries*: key points, keywords and a personal-data warning, without any AI service.
+  - *Workflows*: chain 22 steps into recipes and run them on a batch of files.
+  - *Processing receipts*: a JSON record with SHA-256 hashes of every input and output and the network requests made during the job; **Verify a receipt** proves a file is exactly what a job produced.
 - **Images & Visual Design**: Watermarking, Potrace bitmap-to-SVG tracing, SVGO optimization, Font conversion (TTF/OTF/WOFF/WOFF2), and CAD/Camera RAW previews.
 - **Video & Audio Studio**: FFmpeg WASM / native transcoding, audio extraction, lossless trimming, GIF/frame extraction, and screen/tab capture with HTML to PDF.
 - **Data, Archives & Tables**: ZIP/TAR/TAR.GZ archives (`fflate`), Spreadsheet conversion (`XLSX`/`ODS`/`CSV`/`JSON`), and Web Worker-backed JSON/CSV/YAML formatting.

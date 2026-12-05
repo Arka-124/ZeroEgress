@@ -15,6 +15,7 @@ import {
   Compass,
   Type,
   BookOpen,
+  Presentation,
   File as GenericFileIcon,
   Zap,
 } from 'lucide-react';
@@ -59,6 +60,7 @@ const CATEGORY_FILE_ICONS: Record<FormatCategory, React.ReactNode> = {
   Vector: <Compass className="w-5 h-5 text-rose-400" />,
   Font: <Type className="w-5 h-5 text-sky-400" />,
   Ebook: <BookOpen className="w-5 h-5 text-indigo-400" />,
+  Presentation: <Presentation className="w-5 h-5 text-orange-400" />,
 };
 
 export const UniversalConverter: React.FC = () => {

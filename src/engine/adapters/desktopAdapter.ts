@@ -688,38 +688,9 @@ export class DesktopAdapter implements EngineAdapter {
     task: PdfRedactTask,
     onProgress?: (ratio: number) => void
   ): Promise<TaskResult<Blob>> {
-    if (!isTauriEnvironment()) {
-      return this.fallbackAdapter.redactPdfVector(task, onProgress);
-    }
-
-    const startTime = performance.now();
-    try {
-      const { invoke } = await import('@tauri-apps/api/core');
-      const buffer = await task.file.arrayBuffer();
-      const bytes = Array.from(new Uint8Array(buffer));
-
-      const outputBytes = await invoke<number[]>('redact_pdf_vector_native', {
-        inputBytes: bytes,
-        searchTerms: task.options.searchTerms,
-        redactVectors: Boolean(task.options.redactVectors),
-      });
-
-      const uint8 = new Uint8Array(outputBytes);
-      const blob = new Blob([uint8], { type: 'application/pdf' });
-
-      return {
-        taskId: task.id,
-        success: true,
-        data: blob,
-        outputFileName: `${task.fileName.replace(/\.pdf$/i, '')}_redacted.pdf`,
-        outputMimeType: 'application/pdf',
-        durationMs: Math.round(performance.now() - startTime),
-        originalSize: task.file.size,
-        resultSize: blob.size,
-      };
-    } catch {
-      return this.fallbackAdapter.redactPdfVector(task, onProgress);
-    }
+    // Verified redaction (burn-in plus a read-back check) runs in the webview on every
+    // platform; the native stream rewrite cannot prove the text is gone, so it is not used.
+    return this.fallbackAdapter.redactPdfVector(task, onProgress);
   }
 
   /**

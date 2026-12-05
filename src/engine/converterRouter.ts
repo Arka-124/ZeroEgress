@@ -1,43 +1,14 @@
 /**
  * Universal Converter Router
- * Orchestrates and delegates multi-format and cross-category file conversions
- * to isolated, 100% client-side browser engines (WebAssembly, Canvas, Web Workers).
+ *
+ * Sends each conversion to a local engine (pdf.js/pdf-lib, the document engine, image
+ * codecs, FFmpeg.wasm, 7-Zip.wasm, fonts, CAD). Only routes listed by formatRegistry exist;
+ * anything else is rejected with a clear message instead of a disguised fallback.
  */
 
-import { PDFDocument } from 'pdf-lib';
-import * as pdfjsLib from 'pdfjs-dist';
-import { zip } from 'fflate';
-import mammoth from 'mammoth';
-
-import { ffmpegService } from './media/ffmpegService';
-import { createArchive } from './archives/archiveService';
-import { convertFont, type FontTargetFormat } from './font/fontConverter';
-import { parseDxf, dxfToSvg, dxfToPdf } from './cad/cadEngine';
-import { parseEpubFile, convertTextOrMarkdownToPdf } from './ebook/ebookEngine';
-import { traceBitmapToSvg } from './vector/vectorEngine';
-import {
-  parseSpreadsheetToWorkbook,
-  convertSpreadsheet,
-  type SpreadsheetFormat,
-} from './spreadsheet/spreadsheetService';
-import { normalizeExtension, detectSourceCategory } from './formatRegistry';
-import { toBlobUint8Array } from '../utils/errorUtils';
-
-// Configure pdfjs-dist worker URL locally via Vite asset bundling (zero external CDN requests)
-let pdfWorkerInitPromise: Promise<void> | null = null;
-async function ensurePdfWorkerConfigured(): Promise<void> {
-  if (typeof window === 'undefined' || pdfjsLib.GlobalWorkerOptions?.workerSrc) return;
-  if (!pdfWorkerInitPromise) {
-    pdfWorkerInitPromise = import('pdfjs-dist/build/pdf.worker.min.mjs?url')
-      .then((mod) => {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = mod.default;
-      })
-      .catch(() => {
-        // Falls back to inline worker if URL import is unavailable
-      });
-  }
-  await pdfWorkerInitPromise;
-}
+import { zipSync, unzipSync } from 'fflate';
+import { normalizeExtension, detectSourceCategory, isRawCameraFormat, listTargets } from './formatRegistry.ts';
+import { toBlobUint8Array } from '../utils/errorUtils.ts';
 
 export interface ConversionOutput {
   blob: Blob;
@@ -45,511 +16,263 @@ export interface ConversionOutput {
   isZip?: boolean;
 }
 
-/**
- * Decode File/Blob image into an HTML5 Canvas element
- */
-async function fileToCanvas(file: File | Blob): Promise<HTMLCanvasElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth || img.width;
-      canvas.height = img.naturalHeight || img.height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        reject(new Error('Canvas 2D context unavailable'));
-        return;
-      }
-      ctx.drawImage(img, 0, 0);
-      resolve(canvas);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('Failed to decode image data into bitmap'));
-    };
-    img.src = url;
-  });
+type Progress = ((ratio: number) => void) | undefined;
+
+const blobOf = (bytes: Uint8Array, type: string) => new Blob([toBlobUint8Array(bytes)], { type });
+const bytesOf = async (file: Blob) => new Uint8Array(await file.arrayBuffer());
+const naturalSort = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+
+const ARCHIVE_TARGETS = ['zip', '7z', 'tar', 'tar.gz', 'tar.bz2', 'tar.xz', 'gz', 'bz2', 'xz'];
+const IMAGE_FILE = /\.(png|jpe?g|webp|gif|bmp|avif)$/i;
+
+/** Packs output files: one file is returned as is, several as a ZIP. */
+function bundle(files: { name: string; data: Uint8Array; type: string }[], zipName: string): ConversionOutput {
+  if (files.length === 1) return { blob: blobOf(files[0].data, files[0].type), fileName: files[0].name };
+  const entries: Record<string, Uint8Array> = {};
+  for (const f of files) entries[f.name] = f.data;
+  return { blob: blobOf(zipSync(entries, { level: 0 }), 'application/zip'), fileName: zipName, isZip: true };
 }
 
-/**
- * Image to PDF converter using pdf-lib
- */
-async function convertImageToPdf(file: File | Blob, baseName: string): Promise<ConversionOutput> {
-  const arrayBuffer = await file.arrayBuffer();
-  const pdfDoc = await PDFDocument.create();
+/* ------------------------------------------------------------------ archives */
 
-  let embeddedImage;
-  const isPng = file.type.includes('png') || (file as File).name?.toLowerCase().endsWith('.png');
+async function extractAny(file: File): Promise<{ path: string; data: Uint8Array }[]> {
+  const { sevenZipExtract } = await import('./archives/sevenZip.ts');
+  return sevenZipExtract(await bytesOf(file), file.name);
+}
 
-  try {
-    if (isPng) {
-      embeddedImage = await pdfDoc.embedPng(arrayBuffer);
+async function toArchive(file: File, target: string, base: string, onProgress: Progress): Promise<ConversionOutput> {
+  const sourceIsArchive = detectSourceCategory(file.name) === 'Archive';
+  const files = sourceIsArchive ? await extractAny(file) : [{ path: file.name, data: await bytesOf(file) }];
+  onProgress?.(0.5);
+  const { sevenZipCreate } = await import('./archives/sevenZip.ts');
+  const archive = await sevenZipCreate(files, target as never, { level: 6 });
+  onProgress?.(1);
+  const name = ['gz', 'bz2', 'xz'].includes(target) ? `${file.name}.${target}` : `${base}.${target}`;
+  return { blob: blobOf(archive, target === 'zip' ? 'application/zip' : 'application/octet-stream'), fileName: name, isZip: target === 'zip' };
+}
+
+/* ------------------------------------------------------------------ comics */
+
+async function comicImages(file: File, ext: string): Promise<{ path: string; data: Uint8Array }[]> {
+  const entries =
+    ext === 'cbz'
+      ? Object.entries(unzipSync(await bytesOf(file))).map(([path, data]) => ({ path, data }))
+      : await extractAny(new File([await file.arrayBuffer()], file.name.replace(/\.cb([r7])$/i, (_, k: string) => (k === 'r' ? '.rar' : '.7z'))));
+  const pages = entries.filter((e) => IMAGE_FILE.test(e.path) && !/(^|\/)(__MACOSX|\.)/.test(e.path)).sort((a, b) => naturalSort(a.path, b.path));
+  if (!pages.length) throw new Error('No page images were found in this comic archive.');
+  return pages;
+}
+
+/* ------------------------------------------------------------------ images */
+
+async function imageInput(file: File, ext: string): Promise<{ blob: Blob; name: string }> {
+  if (!isRawCameraFormat(ext)) return { blob: file, name: file.name };
+  const { extractCameraRawPreview } = await import('./cad/cadEngine.ts');
+  const preview = extractCameraRawPreview(await file.arrayBuffer());
+  if (!preview) throw new Error('No embedded preview was found in this RAW file.');
+  return { blob: blobOf(preview, 'image/jpeg'), name: file.name.replace(/\.[^.]+$/, '.jpg') };
+}
+
+/** Images → PDF; JPEGs are embedded as they are (no re-compression), others as PNG. */
+async function imageFilesToPdf(images: { blob: Blob; name: string }[], onProgress: Progress): Promise<Uint8Array> {
+  const { imagesToPdf } = await import('./pdf/pdfPageOps.ts');
+  const { decodeImageFile, encodeImages } = await import('./image/imageConvert.ts');
+  const pages: { data: Uint8Array; mime: 'image/png' | 'image/jpeg' }[] = [];
+  for (let i = 0; i < images.length; i++) {
+    const { blob, name } = images[i];
+    if (/\.jpe?g$/i.test(name)) {
+      pages.push({ data: await bytesOf(blob), mime: 'image/jpeg' });
+    } else if (/\.png$/i.test(name)) {
+      pages.push({ data: await bytesOf(blob), mime: 'image/png' });
     } else {
-      embeddedImage = await pdfDoc.embedJpg(arrayBuffer);
+      for (const page of await decodeImageFile(blob, name)) {
+        pages.push({ data: await bytesOf(await encodeImages([page], 'png')), mime: 'image/png' });
+      }
     }
-  } catch {
-    // Convert unknown image bitmap (WebP/AVIF/BMP) to PNG canvas first, then embed
-    const canvas = await fileToCanvas(file);
-    const pngBlob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
-    if (!pngBlob) throw new Error('Failed to encode image to canvas PNG');
-    const pngBuf = await pngBlob.arrayBuffer();
-    embeddedImage = await pdfDoc.embedPng(pngBuf);
+    onProgress?.(0.1 + ((i + 1) / images.length) * 0.7);
   }
-
-  const { width, height } = embeddedImage;
-  const page = pdfDoc.addPage([width, height]);
-  page.drawImage(embeddedImage, {
-    x: 0,
-    y: 0,
-    width,
-    height,
-  });
-
-  const pdfBytes = await pdfDoc.save();
-  const blob = new Blob([toBlobUint8Array(pdfBytes)], { type: 'application/pdf' });
-  return {
-    blob,
-    fileName: `${baseName}.pdf`,
-  };
+  return imagesToPdf(pages, { pageSize: 'fit', orientation: 'auto', margin: 0 });
 }
 
-/**
- * PDF to Images (PNG/JPG/WEBP) rendered at sharp 150 DPI with multi-page ZIP packaging
- */
-async function convertPdfToImages(
-  file: File | Blob,
-  baseName: string,
-  targetFormat: 'png' | 'jpg' | 'webp',
-  onProgress?: (ratio: number) => void
-): Promise<ConversionOutput> {
-  await ensurePdfWorkerConfigured();
-  const arrayBuffer = await file.arrayBuffer();
-  const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
-  const pdfDoc = await loadingTask.promise;
-  const numPages = pdfDoc.numPages;
-
-  const scale = 150 / 72; // 150 DPI sharp rendering
-  const mime = targetFormat === 'jpg' ? 'image/jpeg' : targetFormat === 'webp' ? 'image/webp' : 'image/png';
-  const ext = targetFormat === 'jpg' ? 'jpg' : targetFormat;
-
-  const pageBlobs: { name: string; blob: Blob }[] = [];
-
-  for (let pageNum = 1; pageNum <= numPages; pageNum++) {
-    const page = await pdfDoc.getPage(pageNum);
-    const viewport = page.getViewport({ scale });
-
+async function svgToBitmap(file: Blob, target: 'png' | 'jpg' | 'webp'): Promise<Blob> {
+  const url = URL.createObjectURL(new Blob([await file.text()], { type: 'image/svg+xml;charset=utf-8' }));
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('The SVG could not be drawn.'));
+      el.src = url;
+    });
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(viewport.width);
-    canvas.height = Math.round(viewport.height);
+    canvas.width = (img.naturalWidth || 800) * 2;
+    canvas.height = (img.naturalHeight || 600) * 2;
     const ctx = canvas.getContext('2d');
-    if (!ctx) continue;
-
-    if (targetFormat === 'jpg') {
+    if (!ctx) throw new Error('Canvas is not available.');
+    if (target === 'jpg') {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-
-    await page.render({ canvasContext: ctx, viewport, canvas } as Parameters<typeof page.render>[0]).promise;
-
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob((b) => resolve(b), mime, 0.92)
-    );
-
-    if (blob) {
-      pageBlobs.push({
-        name: `page_${pageNum}.${ext}`,
-        blob,
-      });
-    }
-
-    onProgress?.((pageNum / numPages) * 0.9);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const mime = target === 'jpg' ? 'image/jpeg' : `image/${target}`;
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, 0.95));
+    if (!blob || blob.type !== mime) throw new Error(`This browser cannot encode ${target.toUpperCase()} images.`);
+    return blob;
+  } finally {
+    URL.revokeObjectURL(url);
   }
-
-  if (pageBlobs.length === 0) {
-    throw new Error('PDF document contained no renderable pages');
-  }
-
-  if (pageBlobs.length === 1) {
-    return {
-      blob: pageBlobs[0].blob,
-      fileName: `${baseName}_page_1.${ext}`,
-      isZip: false,
-    };
-  }
-
-  // Package multiple pages into a ZIP
-  const zippable: Record<string, Uint8Array> = {};
-  for (const pb of pageBlobs) {
-    const buf = await pb.blob.arrayBuffer();
-    zippable[pb.name] = new Uint8Array(buf);
-  }
-
-  const zipBytes = await new Promise<Uint8Array>((resolve, reject) => {
-    zip(zippable, (err, data) => {
-      if (err) reject(err);
-      else resolve(data);
-    });
-  });
-
-  const zipBlob = new Blob([toBlobUint8Array(zipBytes)], { type: 'application/zip' });
-  return {
-    blob: zipBlob,
-    fileName: `${baseName}_pages_${ext}.zip`,
-    isZip: true,
-  };
 }
 
-/**
- * SVG vector to bitmap rasterization (PNG/JPG/WEBP)
- */
-async function convertSvgToBitmap(
-  file: File | Blob,
-  baseName: string,
-  targetFormat: 'png' | 'jpg' | 'webp'
-): Promise<ConversionOutput> {
-  const svgText = await file.text();
-  const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
+/* ------------------------------------------------------------------ router */
 
-  const renderedBlob = await new Promise<Blob>((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const canvas = document.createElement('canvas');
-      canvas.width = (img.naturalWidth || 800) * 2;
-      canvas.height = (img.naturalHeight || 600) * 2;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        reject(new Error('Canvas 2D context unavailable'));
-        return;
-      }
-      if (targetFormat === 'jpg') {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const mime = targetFormat === 'jpg' ? 'image/jpeg' : targetFormat === 'webp' ? 'image/webp' : 'image/png';
-      canvas.toBlob((b) => {
-        if (b) resolve(b);
-        else reject(new Error('Rasterization failed'));
-      }, mime, 0.95);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('Failed to load SVG into image context'));
-    };
-    img.src = url;
-  });
+export async function executeUniversalConversion(file: File, targetFormat: string, onProgress?: (ratio: number) => void): Promise<ConversionOutput> {
+  const base = file.name.replace(/\.(tar\.(gz|bz2|xz))$/i, '').replace(/\.[^/.]+$/, '');
+  const ext = normalizeExtension(file.name);
+  const target = targetFormat.toLowerCase() === 'jpeg' ? 'jpg' : targetFormat.toLowerCase();
+  const category = detectSourceCategory(file.name, file.type);
+  onProgress?.(0.03);
 
-  const ext = targetFormat === 'jpg' ? 'jpg' : targetFormat;
-  return {
-    blob: renderedBlob,
-    fileName: `${baseName}.${ext}`,
-  };
-}
-
-/**
- * Master Universal Conversion Execution Function
- */
-export async function executeUniversalConversion(
-  file: File,
-  targetFormat: string,
-  onProgress?: (ratio: number) => void
-): Promise<ConversionOutput> {
-  const baseName = file.name.replace(/\.[^/.]+$/, '');
-  const sourceExt = normalizeExtension(file.name);
-  const targetExt = targetFormat.toLowerCase();
-  const sourceCat = detectSourceCategory(file.name, file.type);
-
-  onProgress?.(0.05);
-
-  // 1. Target is Archive (ZIP / TAR / TAR.GZ)
-  if (['zip', 'tar', 'tar.gz'].includes(targetExt)) {
-    const format = targetExt === 'zip' ? 'zip' : targetExt === 'tar' ? 'tar' : 'tar.gz';
-    const res = await createArchive([{ name: file.name, file }], format, 6, `${baseName}.${targetExt}`, (pct) => {
-      onProgress?.(pct / 100);
-    });
-    return {
-      blob: res.blob,
-      fileName: res.fileName,
-      isZip: true,
-    };
+  if (!listTargets(file.name, file.type).includes(target)) {
+    throw new Error(`Converting .${ext || '?'} to .${target} is not supported. Pick one of the formats offered for this file.`);
   }
 
-  // 2. Video or Audio Conversions (via FFmpeg WASM)
-  const isVideoOrAudioTarget = [
-    'mp4', 'webm', 'mkv', 'avi', 'mov', 'flv', 'wmv',
-    'mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a', 'gif',
-  ].includes(targetExt);
+  // Archives: pack any file, or repack an archive into another archive format.
+  if (ARCHIVE_TARGETS.includes(target)) return toArchive(file, target, base, onProgress);
 
-  if ((sourceCat === 'Video' || sourceCat === 'Audio') && isVideoOrAudioTarget) {
-    onProgress?.(0.15);
-    const result = await ffmpegService.convert(
-      file,
-      file.name,
-      { targetFormat: targetExt },
-      (ratio) => onProgress?.(ratio)
-    );
-    if (!result.success) {
-      throw new Error(result.error || 'Media transcoding failed');
+  // Audio and video through FFmpeg.wasm.
+  if (category === 'Video' || category === 'Audio') {
+    const { ffmpegService } = await import('./media/ffmpegService.ts');
+    const result = await ffmpegService.convert(file, file.name, { targetFormat: target }, (r) => onProgress?.(r));
+    if (!result.success) throw new Error(result.error || 'Media conversion failed.');
+    if (!result.data) throw new Error('Media conversion returned no output.');
+    return { blob: result.data, fileName: `${base}.${target}` };
+  }
+
+  // PDF sources.
+  if (ext === 'pdf') {
+    const bytes = await bytesOf(file);
+    if (['png', 'jpg', 'webp'].includes(target)) {
+      const { renderPdfPages } = await import('./pdf/pdfOffice.ts');
+      const pages = await renderPdfPages(bytes, { dpi: 150, format: target === 'jpg' ? 'jpeg' : (target as 'png' | 'webp'), onProgress });
+      const files = await Promise.all(pages.map(async (p) => ({ name: `${base}_page_${p.pageNumber}.${target}`, data: await bytesOf(p.blob), type: p.blob.type })));
+      return bundle(files, `${base}_${target}_pages.zip`);
     }
-    if (!result.data) {
-      throw new Error('Media transcoding returned no output');
+    if (target === 'xlsx') {
+      const { pdfToXlsx } = await import('./pdf/pdfOffice.ts');
+      return { blob: await pdfToXlsx(bytes, { onProgress }), fileName: `${base}.xlsx` };
     }
-    return {
-      blob: result.data,
-      fileName: `${baseName}.${targetExt}`,
-    };
-  }
-
-  // 3. PDF to Images (PNG/JPG/WEBP)
-  if (sourceExt === 'pdf' && ['png', 'jpg', 'jpeg', 'webp'].includes(targetExt)) {
-    const fmt = targetExt === 'jpeg' || targetExt === 'jpg' ? 'jpg' : targetExt === 'webp' ? 'webp' : 'png';
-    return await convertPdfToImages(file, baseName, fmt, onProgress);
-  }
-
-  // 4. PDF to Text or HTML extraction
-  if (sourceExt === 'pdf' && ['txt', 'md', 'html'].includes(targetExt)) {
-    await ensurePdfWorkerConfigured();
-    const arrayBuffer = await file.arrayBuffer();
-    const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
-    const pdfDoc = await loadingTask.promise;
-    let fullText = '';
-    for (let i = 1; i <= pdfDoc.numPages; i++) {
-      const page = await pdfDoc.getPage(i);
-      const textContent = await page.getTextContent();
-      const pageText = textContent.items
-        .map((it) => ('str' in it && typeof it.str === 'string' ? it.str : ''))
-        .join(' ');
-      fullText += `--- Page ${i} ---\n${pageText}\n\n`;
-      onProgress?.(i / pdfDoc.numPages);
+    if (target === 'pptx') {
+      const { pdfToPptx } = await import('./pdf/pdfOffice.ts');
+      return { blob: await pdfToPptx(bytes, { onProgress }), fileName: `${base}.pptx` };
     }
-
-    if (targetExt === 'html') {
-      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${baseName}</title></head><body><pre>${fullText}</pre></body></html>`;
-      return {
-        blob: new Blob([html], { type: 'text/html' }),
-        fileName: `${baseName}.html`,
-      };
-    }
-
-    return {
-      blob: new Blob([fullText], { type: 'text/plain' }),
-      fileName: `${baseName}.${targetExt}`,
-    };
-  }
-
-  // 5. Image to Image (WebP, PNG, JPG, AVIF, GIF, BMP, ICO)
-  if (sourceCat === 'Image' && ['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif', 'bmp', 'ico'].includes(targetExt)) {
-    onProgress?.(0.3);
-    const canvas = await fileToCanvas(file);
-    const mime =
-      targetExt === 'jpg' || targetExt === 'jpeg'
-        ? 'image/jpeg'
-        : targetExt === 'webp'
-        ? 'image/webp'
-        : targetExt === 'avif'
-        ? 'image/avif'
-        : 'image/png';
-
-    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, mime, 0.92));
-    if (!blob) throw new Error('Image canvas encoding failed');
-    onProgress?.(1.0);
-    return {
-      blob,
-      fileName: `${baseName}.${targetExt === 'jpeg' ? 'jpg' : targetExt}`,
-    };
-  }
-
-  // 6. Image to PDF
-  if (sourceCat === 'Image' && targetExt === 'pdf') {
-    onProgress?.(0.3);
-    const res = await convertImageToPdf(file, baseName);
-    onProgress?.(1.0);
-    return res;
-  }
-
-  // 7. Image to Vector (SVG via potrace)
-  if (sourceCat === 'Image' && targetExt === 'svg') {
-    onProgress?.(0.3);
-    const traceResult = await traceBitmapToSvg(file);
-    onProgress?.(1.0);
-    return {
-      blob: traceResult.blob,
-      fileName: `${baseName}.svg`,
-    };
-  }
-
-  // 8. Vector: SVG to Bitmap (PNG/JPG/WEBP) or PDF
-  if (sourceExt === 'svg') {
-    if (['png', 'jpg', 'jpeg', 'webp'].includes(targetExt)) {
-      const fmt = targetExt === 'jpg' || targetExt === 'jpeg' ? 'jpg' : targetExt === 'webp' ? 'webp' : 'png';
-      return await convertSvgToBitmap(file, baseName, fmt);
-    }
-    if (targetExt === 'pdf') {
-      const imgRes = await convertSvgToBitmap(file, baseName, 'png');
-      return await convertImageToPdf(imgRes.blob, baseName);
+    if (target === 'cbz') {
+      const { renderPdfPages } = await import('./pdf/pdfOffice.ts');
+      const pages = await renderPdfPages(bytes, { dpi: 150, format: 'jpeg', quality: 0.88, onProgress });
+      const entries: Record<string, Uint8Array> = {};
+      const width = String(pages.length).length;
+      for (const p of pages) entries[`${String(p.pageNumber).padStart(width, '0')}.jpg`] = await bytesOf(p.blob);
+      return { blob: blobOf(zipSync(entries, { level: 0 }), 'application/vnd.comicbook+zip'), fileName: `${base}.cbz` };
     }
   }
 
-  // 9. CAD: DXF to SVG or PDF
-  if (sourceExt === 'dxf') {
-    const text = await file.text();
-    const drawing = parseDxf(text);
-    if (targetExt === 'svg') {
-      const svg = dxfToSvg(drawing);
-      return {
-        blob: new Blob([svg], { type: 'image/svg+xml' }),
-        fileName: `${baseName}.svg`,
-      };
-    }
-    if (targetExt === 'pdf') {
-      const pdfBytes = await dxfToPdf(drawing, baseName);
-      return {
-        blob: new Blob([toBlobUint8Array(pdfBytes)], { type: 'application/pdf' }),
-        fileName: `${baseName}.pdf`,
-      };
+  // Word, OpenDocument, RTF, HTML, Markdown, text, PowerPoint, spreadsheets → documents,
+  // and e-books (EPUB, MOBI/AZW, FB2) in either direction.
+  const { DOCUMENT_TARGETS, convertDocument } = await import('./document/convertDocument.ts');
+  const isComic = ['cbz', 'cbr', 'cb7'].includes(ext);
+  if (!isComic && (DOCUMENT_TARGETS as string[]).includes(target) && ['Document', 'Presentation', 'Ebook', 'Spreadsheet'].includes(category)) {
+    const spreadsheetToSheetFormat = category === 'Spreadsheet' && target === 'html';
+    if (!spreadsheetToSheetFormat) {
+      const { blob, fileName } = await convertDocument(file, file.name, target as never, { onProgress });
+      return { blob, fileName };
     }
   }
 
-  // 10. Spreadsheets: XLSX, CSV, ODS, JSON, TSV, HTML
-  const isSpreadsheetTarget = ['xlsx', 'csv', 'ods', 'json', 'tsv', 'html'].includes(targetExt);
-  if (sourceCat === 'Spreadsheet' && isSpreadsheetTarget) {
-    onProgress?.(0.3);
+  // Comics.
+  if (isComic) {
+    const pages = await comicImages(file, ext);
+    if (target === 'pdf') {
+      const pdf = await imageFilesToPdf(
+        pages.map((p) => ({ blob: new Blob([toBlobUint8Array(p.data)]), name: p.path })),
+        onProgress
+      );
+      return { blob: blobOf(pdf, 'application/pdf'), fileName: `${base}.pdf` };
+    }
+    if (target === 'cbz') {
+      const entries: Record<string, Uint8Array> = {};
+      for (const p of pages) entries[p.path.split('/').pop() ?? p.path] = p.data;
+      return { blob: blobOf(zipSync(entries, { level: 0 }), 'application/vnd.comicbook+zip'), fileName: `${base}.cbz` };
+    }
+  }
+
+  // Images (including TIFF, PSD, HEIC where decodable, and camera RAW previews).
+  if (category === 'Image') {
+    const input = await imageInput(file, ext);
+    if (target === 'pdf') {
+      const pdf = await imageFilesToPdf([input], onProgress);
+      return { blob: blobOf(pdf, 'application/pdf'), fileName: `${base}.pdf` };
+    }
+    if (target === 'svg') {
+      const { convertImage } = await import('./image/imageConvert.ts');
+      const png = /\.(png|jpe?g|webp|gif|bmp)$/i.test(input.name) ? input.blob : (await convertImage(input.blob, input.name, 'png')).blob;
+      const { traceBitmapToSvg } = await import('./vector/vectorEngine.ts');
+      const traced = await traceBitmapToSvg(png);
+      return { blob: traced.blob, fileName: `${base}.svg` };
+    }
+    const { convertImage } = await import('./image/imageConvert.ts');
+    const { blob } = await convertImage(input.blob, input.name, target as never, { quality: 0.9 });
+    onProgress?.(1);
+    return { blob, fileName: `${base}.${target}` };
+  }
+
+  // SVG.
+  if (ext === 'svg') {
+    if (target === 'svg') {
+      const { optimizeSvgString } = await import('./vector/vectorEngine.ts');
+      const result = optimizeSvgString(await file.text());
+      return { blob: new Blob([result.optimizedSvg], { type: 'image/svg+xml' }), fileName: `${base}.min.svg` };
+    }
+    if (target === 'pdf') {
+      const png = await svgToBitmap(file, 'png');
+      const pdf = await imageFilesToPdf([{ blob: png, name: `${base}.png` }], onProgress);
+      return { blob: blobOf(pdf, 'application/pdf'), fileName: `${base}.pdf` };
+    }
+    return { blob: await svgToBitmap(file, target as 'png' | 'jpg' | 'webp'), fileName: `${base}.${target}` };
+  }
+
+  // CAD drawings.
+  if (ext === 'dxf') {
+    const { parseDxf, dxfToSvg, dxfToPdf } = await import('./cad/cadEngine.ts');
+    const drawing = parseDxf(await file.text());
+    if (target === 'svg') return { blob: new Blob([dxfToSvg(drawing)], { type: 'image/svg+xml' }), fileName: `${base}.svg` };
+    return { blob: blobOf(await dxfToPdf(drawing, base), 'application/pdf'), fileName: `${base}.pdf` };
+  }
+
+  // Spreadsheet ↔ spreadsheet.
+  if (category === 'Spreadsheet') {
+    const { parseSpreadsheetToWorkbook, convertSpreadsheet } = await import('./spreadsheet/spreadsheetService.ts');
     const workbook = await parseSpreadsheetToWorkbook(file, file.name);
-    const firstSheet = workbook.sheetNames[0];
-    if (!firstSheet) {
-      throw new Error('No worksheets found in spreadsheet file.');
-    }
-
+    const first = workbook.sheetNames[0];
+    if (!first) throw new Error('No worksheets were found in this file.');
     onProgress?.(0.6);
-    const sheetInfos: Record<string, { name: string; rowCount: number; colCount: number; previewRows: never[] }> = {};
+    const sheets: Record<string, { name: string; rowCount: number; colCount: number; previewRows: never[] }> = {};
     for (const name of workbook.sheetNames) {
       const rows = workbook.sheets[name] || [];
-      sheetInfos[name] = {
-        name,
-        rowCount: rows.length,
-        colCount: rows[0]?.length || 0,
-        previewRows: [],
-      };
+      sheets[name] = { name, rowCount: rows.length, colCount: rows[0]?.length || 0, previewRows: [] };
     }
-
     const converted = await convertSpreadsheet(
-      {
-        fileName: file.name,
-        originalSize: file.size,
-        sheetNames: workbook.sheetNames,
-        sheets: sheetInfos,
-        rawWorkbook: workbook,
-      },
-      targetExt as SpreadsheetFormat,
-      { selectedSheet: firstSheet }
+      { fileName: file.name, originalSize: file.size, sheetNames: workbook.sheetNames, sheets, rawWorkbook: workbook },
+      target as never,
+      { selectedSheet: first }
     );
-    onProgress?.(1.0);
-    return {
-      blob: converted.blob,
-      fileName: converted.fileName,
-      isZip: converted.isZip,
-    };
+    onProgress?.(1);
+    return { blob: converted.blob, fileName: converted.fileName, isZip: converted.isZip };
   }
 
-  // 11. Fonts: TTF, OTF, WOFF, WOFF2
-  const isFontTarget = ['ttf', 'otf', 'woff', 'woff2'].includes(targetExt);
-  if (sourceCat === 'Font' && isFontTarget) {
-    onProgress?.(0.3);
-    const buf = await file.arrayBuffer();
-    const res = await convertFont(buf, baseName, targetExt as FontTargetFormat);
-    onProgress?.(1.0);
-    return {
-      blob: res.blob,
-      fileName: res.fileName,
-    };
+  // Fonts.
+  if (category === 'Font') {
+    const { convertFont } = await import('./font/fontConverter.ts');
+    const res = await convertFont(await file.arrayBuffer(), base, target as never);
+    return { blob: res.blob, fileName: res.fileName };
   }
 
-  // 12. Word Documents (.docx) to HTML / TXT / PDF
-  if (sourceExt === 'docx') {
-    onProgress?.(0.3);
-    const buf = await file.arrayBuffer();
-    const result = await mammoth.convertToHtml({ arrayBuffer: buf });
-    const html = result.value;
-
-    if (targetExt === 'html') {
-      return {
-        blob: new Blob([html], { type: 'text/html' }),
-        fileName: `${baseName}.html`,
-      };
-    }
-    if (targetExt === 'txt' || targetExt === 'md') {
-      const txt = html.replace(/<[^>]+>/g, '');
-      return {
-        blob: new Blob([txt], { type: 'text/plain' }),
-        fileName: `${baseName}.${targetExt}`,
-      };
-    }
-    if (targetExt === 'pdf') {
-      const plainText = html.replace(/<[^>]+>/g, '\n');
-      const pdfBlob = await convertTextOrMarkdownToPdf(plainText, { title: baseName });
-      return {
-        blob: pdfBlob,
-        fileName: `${baseName}.pdf`,
-      };
-    }
-  }
-
-  // 13. Markdown & Text to PDF / HTML
-  if (['md', 'markdown', 'txt'].includes(sourceExt)) {
-    const text = await file.text();
-    if (targetExt === 'pdf') {
-      const pdfBlob = await convertTextOrMarkdownToPdf(text, { title: baseName });
-      return {
-        blob: pdfBlob,
-        fileName: `${baseName}.pdf`,
-      };
-    }
-    if (targetExt === 'html') {
-      const html = `<!DOCTYPE html><html><body><pre>${text}</pre></body></html>`;
-      return {
-        blob: new Blob([html], { type: 'text/html' }),
-        fileName: `${baseName}.html`,
-      };
-    }
-  }
-
-  // 14. E-Books (EPUB) to PDF / TXT / HTML
-  if (sourceExt === 'epub') {
-    onProgress?.(0.2);
-    const buf = await file.arrayBuffer();
-    const epub = await parseEpubFile(buf);
-    onProgress?.(0.6);
-
-    if (targetExt === 'pdf') {
-      const pdfBlob = await convertTextOrMarkdownToPdf(epub.fullText, { title: baseName });
-      return {
-        blob: pdfBlob,
-        fileName: `${baseName}.pdf`,
-      };
-    }
-    if (targetExt === 'txt') {
-      return {
-        blob: new Blob([epub.fullText], { type: 'text/plain' }),
-        fileName: `${baseName}.txt`,
-      };
-    }
-    if (targetExt === 'html') {
-      return {
-        blob: new Blob([epub.fullHtml], { type: 'text/html' }),
-        fileName: `${baseName}.html`,
-      };
-    }
-  }
-
-  // Default fallback: create archive
-  const fallbackArchive = await createArchive([{ name: file.name, file }], 'zip', 6, `${baseName}.zip`);
-  return {
-    blob: fallbackArchive.blob,
-    fileName: fallbackArchive.fileName,
-    isZip: true,
-  };
+  throw new Error(`Converting .${ext} to .${target} is not supported.`);
 }

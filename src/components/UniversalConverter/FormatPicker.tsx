@@ -11,6 +11,7 @@ import {
   Compass,
   Type,
   BookOpen,
+  Presentation,
 } from 'lucide-react';
 import {
   type FormatCategory,
@@ -36,6 +37,7 @@ const CATEGORY_ICONS: Record<FormatCategory, React.ReactNode> = {
   Vector: <Compass className="w-3.5 h-3.5 text-rose-400" />,
   Font: <Type className="w-3.5 h-3.5 text-sky-400" />,
   Ebook: <BookOpen className="w-3.5 h-3.5 text-indigo-400" />,
+  Presentation: <Presentation className="w-3.5 h-3.5 text-orange-400" />,
 };
 
 export const FormatPicker: React.FC<FormatPickerProps> = ({

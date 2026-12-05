@@ -1,175 +1,177 @@
 import React, { useState } from 'react';
-import { Archive, Download, FileCheck, RefreshCw, AlertCircle } from 'lucide-react';
-import { Dropzone } from '../ui/Dropzone';
+import { Archive, ClipboardCheck, ShieldAlert, ShieldCheck, Wrench } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Badge } from '../ui/Badge';
-import { convertToPdfa } from '../../engine/pdf/pdfPowerTools';
-import { formatBytes, downloadBlob } from '../../utils/fileUtils';
+import type { PdfaIssue, PdfaPart, PdfaResult } from '../../engine/pdf/pdfa';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { Choice, Drop, ErrorNote, FileChip, JobStatus, Panel, RunButton, Toggle, ToolHeader } from '../PdfSuite/kit';
+import { baseName, bytesOf, step, toBlob, useJob } from '../PdfSuite/jobKit';
 
+const PART_INFO: Record<PdfaPart, string> = {
+  1: 'PDF/A-1b — oldest, strictest; no transparency. For archives that ask for it explicitly.',
+  2: 'PDF/A-2b — the usual choice for long-term archiving and court filings.',
+  3: 'PDF/A-3b — like 2b, and allows embedded source files.',
+};
+
+const IssueList: React.FC<{ issues: PdfaIssue[] }> = ({ issues }) => (
+  <ul className="space-y-1.5">
+    {issues.map((i) => (
+      <li key={i.code + i.message} className="flex items-start gap-2 text-xs text-amber-200">
+        <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-px" />
+        {i.message}
+      </li>
+    ))}
+  </ul>
+);
+
+/**
+ * PDF/A conversion with an honest preflight: the archival structure is added (sRGB
+ * OutputIntent, XMP identification, file ID), forbidden content is removed, and anything
+ * that still blocks conformance is listed instead of being hidden.
+ */
 export const PdfaArchival: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
-  const [conformance, setConformance] = useState<'1b' | '2b'>('1b');
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [resultBlob, setResultBlob] = useState<Blob | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [part, setPart] = useState<PdfaPart>(2);
+  const [strict, setStrict] = useState(false);
+  const [preflight, setPreflight] = useState<PdfaIssue[] | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  const [result, setResult] = useState<PdfaResult | null>(null);
+  const job = useJob();
 
-  const handleFileSelected = (files: File[]) => {
-    if (files.length > 0 && files[0].name.toLowerCase().endsWith('.pdf')) {
-      setFile(files[0]);
-      setResultBlob(null);
-      setError(null);
-      setProgress(0);
-    }
+  const choose = (files: File[]) => {
+    setFile(files[0] ?? null);
+    setPreflight(null);
+    setResult(null);
+    job.reset();
   };
 
-  const handleConvert = async () => {
+  const check = async () => {
     if (!file) return;
-    setIsProcessing(true);
-    setError(null);
-    setProgress(0.1);
-
+    setChecking(true);
+    setCheckError(null);
     try {
-      const buffer = await file.arrayBuffer();
-      const part = conformance === '2b' ? 2 : 1;
-      const blob = await convertToPdfa(buffer, part, (ratio) => setProgress(ratio));
-      setResultBlob(blob);
-    } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Failed to generate PDF/A compliant document'));
+      const { preflightPdfa } = await import('../../engine/pdf/pdfa');
+      setPreflight(await preflightPdfa(await bytesOf(file), part));
+    } catch (err) {
+      setCheckError(getErrorMessage(err));
     } finally {
-      setIsProcessing(false);
+      setChecking(false);
     }
   };
 
-  const handleDownload = () => {
-    if (!resultBlob || !file) return;
-    const stem = file.name.replace(/\.pdf$/i, '');
-    downloadBlob(resultBlob, `${stem}_PDFA_${conformance.toUpperCase()}.pdf`);
+  const convert = () => {
+    if (!file) return;
+    setResult(null);
+    void job.run(
+      { tool: 'PDF to PDF/A', steps: [step('pdf.pdfa', `PDF/A-${part}b`, { part, strict })], inputs: [{ name: file.name, data: file }] },
+      async (report) => {
+        report(0.1, strict ? 'Checking fonts and transparency…' : 'Adding the archival structure…');
+        const { convertToPdfA } = await import('../../engine/pdf/pdfa');
+        const out = await convertToPdfA(await bytesOf(file), { part, strict });
+        setResult(out);
+        return [{ name: `${baseName(file.name)}-pdfa${part}b.pdf`, blob: toBlob(out.bytes) }];
+      }
+    );
   };
 
   return (
-    <div className="w-full space-y-6">
-      <div className="border border-zinc-800 bg-zinc-900/50 rounded-2xl p-6 sm:p-8 backdrop-blur-sm space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <h3 className="text-lg font-semibold text-zinc-100 flex items-center gap-2">
-              <Archive className="w-5 h-5 text-indigo-400" />
-              PDF/A Archival & Prepress Compliance
-            </h3>
-            <p className="text-xs text-zinc-400 mt-1">
-              Inject ISO 19005-1 / ISO 19005-2 compliance metadata and OutputIntent profiles for long-term electronic archiving.
-            </p>
-          </div>
-          <Badge variant="success">ISO 19005-1 / 19005-2</Badge>
-        </div>
+    <div className="space-y-5">
+      <ToolHeader
+        icon={<Archive className="w-5 h-5 text-sky-400" />}
+        title="PDF to PDF/A"
+        badge="with preflight"
+        description="Convert for long-term archiving. Adds an sRGB output intent, PDF/A identification and a file ID, removes JavaScript and attachments, then checks the result and tells you exactly what still blocks conformance."
+      />
 
-        {!file ? (
-          <Dropzone
-            accept=".pdf,application/pdf"
-            onFilesSelected={handleFileSelected}
-          />
-        ) : (
-          <div className="space-y-6">
-            <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-950/60 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <FileCheck className="w-5 h-5 text-indigo-400" />
-                <div>
-                  <p className="text-sm font-medium text-zinc-200">{file.name}</p>
-                  <p className="text-xs text-zinc-500">{formatBytes(file.size)}</p>
-                </div>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setFile(null);
-                  setResultBlob(null);
+      {!file ? (
+        <Drop onFiles={choose} title="Drop a PDF to archive" />
+      ) : (
+        <div className="space-y-4">
+          <FileChip file={file} onRemove={() => choose([])} />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Panel title="Conformance level">
+              <Choice
+                value={part}
+                onChange={(p) => {
+                  setPart(p);
+                  setPreflight(null);
                 }}
-              >
-                Change File
-              </Button>
+                options={[
+                  { value: 1 as PdfaPart, label: 'PDF/A-1b' },
+                  { value: 2 as PdfaPart, label: 'PDF/A-2b' },
+                  { value: 3 as PdfaPart, label: 'PDF/A-3b' },
+                ]}
+              />
+              <p className="text-[11px] text-zinc-500">{PART_INFO[part]}</p>
+            </Panel>
+            <Panel title="When the file cannot conform as it is">
+              <Toggle
+                checked={strict}
+                onChange={setStrict}
+                label="Strict: re-draw pages as images"
+                hint="Fixes unembedded fonts and transparency by flattening each page. Text stops being selectable; run OCR afterwards to restore search."
+              />
+            </Panel>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={() => void check()} loading={checking} disabled={checking || job.busy} className="sm:w-48">
+              {!checking && <ClipboardCheck className="w-4 h-4" />}
+              Preflight only
+            </Button>
+            <div className="flex-1">
+              <RunButton onClick={convert} busy={job.busy} icon={<Wrench className="w-4 h-4" />}>
+                Convert to PDF/A-{part}b
+              </RunButton>
             </div>
+          </div>
+          <ErrorNote message={checkError} />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <button
-                type="button"
-                onClick={() => setConformance('1b')}
-                className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
-                  conformance === '1b'
-                    ? 'border-indigo-500/60 bg-indigo-500/10 text-zinc-100'
-                    : 'border-zinc-800 bg-zinc-950/40 text-zinc-400 hover:border-zinc-700'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-sm">PDF/A-1b</span>
-                  <Badge variant={conformance === '1b' ? 'success' : 'outline'}>Archival Standard</Badge>
-                </div>
-                <p className="text-xs text-zinc-400">
-                  ISO 19005-1 Level B. Guaranteed visual appearance preservation for legal and government records.
-                </p>
-              </button>
+          {preflight && (
+            <Panel title={preflight.length ? `${preflight.length} issue${preflight.length === 1 ? '' : 's'} in the original` : 'No blocking issues found'}>
+              {preflight.length ? (
+                <>
+                  <IssueList issues={preflight} />
+                  <p className="text-[11px] text-zinc-500">Structure issues (output intent, XMP, JavaScript, attachments) are fixed automatically when you convert.</p>
+                </>
+              ) : (
+                <p className="text-xs text-zinc-400">Convert to add the archival structure.</p>
+              )}
+            </Panel>
+          )}
 
-              <button
-                type="button"
-                onClick={() => setConformance('2b')}
-                className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
-                  conformance === '2b'
-                    ? 'border-indigo-500/60 bg-indigo-500/10 text-zinc-100'
-                    : 'border-zinc-800 bg-zinc-950/40 text-zinc-400 hover:border-zinc-700'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-sm">PDF/A-2b</span>
-                  <Badge variant={conformance === '2b' ? 'success' : 'outline'}>Modern Archival</Badge>
-                </div>
-                <p className="text-xs text-zinc-400">
-                  ISO 19005-2 Level B. Supports JPEG2000 images, transparency layers, and embedded files.
-                </p>
-              </button>
-            </div>
-
-            {error && (
-              <div className="p-3 rounded-lg border border-red-800/60 bg-red-950/20 text-red-300 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-zinc-800">
-              <Button
-                variant="primary"
-                onClick={handleConvert}
-                disabled={isProcessing}
-                className="gap-2"
-              >
-                {isProcessing ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    Converting ({Math.round(progress * 100)}%)...
-                  </>
+          <JobStatus job={job}>
+            {result && (
+              <div className="space-y-2 text-xs">
+                {result.remaining.length === 0 ? (
+                  <p className="flex items-center gap-2 text-emerald-300">
+                    <ShieldCheck className="w-4 h-4" />
+                    Passed preflight for PDF/A-{result.part}b.
+                  </p>
                 ) : (
                   <>
-                    <Archive className="w-4 h-4" />
-                    Convert to PDF/A-{conformance.toUpperCase()}
+                    <p className="text-amber-300">The archival structure was added, but these still block PDF/A-{result.part}b:</p>
+                    <IssueList issues={result.remaining} />
+                    {!result.rasterized && <p className="text-zinc-400">Turn on “Strict” and convert again to fix them.</p>}
                   </>
                 )}
-              </Button>
-
-              {resultBlob && (
-                <Button
-                  variant="secondary"
-                  onClick={handleDownload}
-                  className="gap-2 bg-emerald-600 hover:bg-emerald-500 text-white"
-                >
-                  <Download className="w-4 h-4" />
-                  Download PDF/A ({formatBytes(resultBlob.size)})
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+                {result.fixed.length > 0 && (
+                  <details className="text-zinc-400">
+                    <summary className="cursor-pointer text-zinc-300">What was changed ({result.fixed.length})</summary>
+                    <ul className="list-disc pl-5 mt-1 space-y-0.5">
+                      {result.fixed.map((f) => (
+                        <li key={f}>{f}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </div>
+            )}
+          </JobStatus>
+        </div>
+      )}
     </div>
   );
 };
+
+export default PdfaArchival;

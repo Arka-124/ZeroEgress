@@ -67,50 +67,60 @@ describe('Universal Format Registry & Smart Compatibility Matrix', () => {
   });
 
   it('generates cross-category compatibility matrix for inter-type conversions', () => {
-    // Video should strictly offer Video, Audio (extraction), Image (GIF/frames)
+    const keys = (name: string) => Object.keys(getCompatibleOutputCategories(name)).sort();
+
+    // Video: transcode, extract audio, stills/GIF, or pack
     const videoTargets = getCompatibleOutputCategories('movie.mp4');
-    assert.deepStrictEqual(Object.keys(videoTargets).sort(), ['Audio', 'Image', 'Video']);
-    assert.ok(videoTargets.Video && videoTargets.Video.includes('WEBM'));
-    assert.ok(videoTargets.Audio && videoTargets.Audio.includes('MP3'));
-    assert.ok(videoTargets.Image && videoTargets.Image.includes('GIF'));
+    assert.deepStrictEqual(keys('movie.mp4'), ['Archive', 'Audio', 'Image', 'Video']);
+    assert.ok(videoTargets.Video?.includes('WEBM') && !videoTargets.Video.includes('MP4'), 'never offers the source format');
+    assert.ok(videoTargets.Audio?.includes('MP3') && videoTargets.Audio.includes('OPUS'));
+    assert.ok(videoTargets.Image?.includes('GIF'));
 
-    // Audio should strictly offer Audio and Video container wrapping
-    const audioTargets = getCompatibleOutputCategories('song.mp3');
-    assert.deepStrictEqual(Object.keys(audioTargets).sort(), ['Audio', 'Video']);
-    assert.ok(audioTargets.Audio && audioTargets.Audio.includes('WAV'));
+    assert.deepStrictEqual(keys('song.mp3'), ['Archive', 'Audio', 'Video']);
+    assert.ok(getCompatibleOutputCategories('song.mp3').Audio?.includes('AIFF'));
 
-    // Image (e.g. PNG) MUST strictly offer ONLY Image, Vector, Document (no Archive, Audio, Video, etc.)
+    // Images: real encoders for every listed format
     const imgTargets = getCompatibleOutputCategories('photo.png');
-    assert.deepStrictEqual(Object.keys(imgTargets).sort(), ['Document', 'Image', 'Vector']);
-    assert.ok(imgTargets.Image && imgTargets.Image.includes('WEBP'));
-    assert.ok(imgTargets.Vector && imgTargets.Vector.includes('SVG'));
-    assert.ok(imgTargets.Document && imgTargets.Document.includes('PDF'));
+    assert.deepStrictEqual(keys('photo.png'), ['Archive', 'Document', 'Image', 'Vector']);
+    for (const f of ['WEBP', 'JPG', 'GIF', 'BMP', 'ICO', 'TIFF', 'AVIF']) assert.ok(imgTargets.Image?.includes(f), f);
+    assert.ok(!imgTargets.Image?.includes('PNG'));
+    assert.ok(getCompatibleOutputCategories('scan.tif').Image?.includes('PNG'));
+    assert.ok(getCompatibleOutputCategories('layers.psd').Document?.includes('PDF'));
+    assert.ok(getCompatibleOutputCategories('raw.nef').Image?.includes('JPG'));
 
-    // PDF Document should offer Image, Document, Ebook
+    // PDF: documents, Excel, PowerPoint, images, e-books
     const pdfTargets = getCompatibleOutputCategories('book.pdf');
-    assert.deepStrictEqual(Object.keys(pdfTargets).sort(), ['Document', 'Ebook', 'Image']);
-    assert.ok(pdfTargets.Image && pdfTargets.Image.includes('PNG'));
-    assert.ok(pdfTargets.Image && pdfTargets.Image.includes('WEBP'));
-    assert.ok(pdfTargets.Document && pdfTargets.Document.includes('TXT'));
+    assert.deepStrictEqual(keys('book.pdf'), ['Archive', 'Document', 'Ebook', 'Image', 'Presentation', 'Spreadsheet']);
+    assert.deepStrictEqual(pdfTargets.Spreadsheet, ['XLSX']);
+    assert.deepStrictEqual(pdfTargets.Presentation, ['PPTX']);
+    assert.ok(pdfTargets.Document?.includes('DOCX'));
+    assert.ok(pdfTargets.Ebook?.includes('EPUB') && pdfTargets.Ebook.includes('CBZ'));
 
-    // Vector SVG should offer Bitmap Image, Document (PDF), Vector (SVG)
-    const svgTargets = getCompatibleOutputCategories('vector.svg');
-    assert.deepStrictEqual(Object.keys(svgTargets).sort(), ['Document', 'Image', 'Vector']);
-    assert.ok(svgTargets.Image && svgTargets.Image.includes('PNG'));
-    assert.ok(svgTargets.Document && svgTargets.Document.includes('PDF'));
-    assert.ok(svgTargets.Vector && svgTargets.Vector.includes('SVG'));
+    // Office & e-books
+    assert.ok(getCompatibleOutputCategories('report.docx').Ebook?.includes('EPUB'));
+    assert.ok(!getCompatibleOutputCategories('report.docx').Document?.includes('DOCX'));
+    assert.deepStrictEqual(getCompatibleOutputCategories('slides.pptx').Document, ['PDF', 'DOCX', 'HTML', 'MD', 'TXT']);
+    assert.ok(getCompatibleOutputCategories('novel.mobi').Ebook?.includes('EPUB'));
+    assert.deepStrictEqual(getCompatibleOutputCategories('comic.cbr').Document, ['PDF']);
 
-    // Spreadsheet should offer Spreadsheet formats and Document (HTML/PDF)
+    // Formats that can only be recognised are offered as archives, never fake conversions
+    assert.deepStrictEqual(keys('legacy.doc'), ['Archive']);
+    assert.deepStrictEqual(keys('legacy.xls'), ['Archive']);
+    assert.deepStrictEqual(keys('art.eps'), ['Archive']);
+
+    // SVG, spreadsheets, fonts
+    assert.deepStrictEqual(keys('vector.svg'), ['Archive', 'Document', 'Image', 'Vector']);
     const sheetTargets = getCompatibleOutputCategories('table.xlsx');
-    assert.deepStrictEqual(Object.keys(sheetTargets).sort(), ['Document', 'Spreadsheet']);
-    assert.ok(sheetTargets.Spreadsheet && sheetTargets.Spreadsheet.includes('CSV'));
-    assert.ok(sheetTargets.Spreadsheet && sheetTargets.Spreadsheet.includes('JSON'));
-    assert.ok(sheetTargets.Document && sheetTargets.Document.includes('HTML'));
+    assert.deepStrictEqual(keys('table.xlsx'), ['Archive', 'Document', 'Spreadsheet']);
+    assert.ok(sheetTargets.Spreadsheet?.includes('CSV') && !sheetTargets.Spreadsheet.includes('XLS'));
+    assert.deepStrictEqual(getCompatibleOutputCategories('font.ttf').Font, ['OTF', 'WOFF', 'WOFF2']);
 
-    // Archive should strictly offer Archive
+    // Archives repack through 7-Zip
     const zipTargets = getCompatibleOutputCategories('bundle.zip');
     assert.deepStrictEqual(Object.keys(zipTargets), ['Archive']);
-    assert.ok(zipTargets.Archive && zipTargets.Archive.includes('TAR.GZ'));
+    assert.ok(zipTargets.Archive?.includes('7Z') && zipTargets.Archive.includes('TAR.GZ') && !zipTargets.Archive.includes('ZIP'));
+    assert.ok(getCompatibleOutputCategories('backup.rar').Archive?.includes('ZIP'));
+    assert.strictEqual(normalizeExtension('x.tar.xz'), 'tar.xz');
   });
 
   it('returns intelligent default target format for any uploaded file', () => {
@@ -131,7 +141,7 @@ describe('Universal Format Registry & Smart Compatibility Matrix', () => {
   });
 
   it('validates ALL_CATEGORIES catalog integrity', () => {
-    assert.strictEqual(ALL_CATEGORIES.length, 9);
+    assert.strictEqual(ALL_CATEGORIES.length, 10);
     for (const cat of ALL_CATEGORIES) {
       assert.ok(Array.isArray(FORMAT_CATALOG[cat]), `Missing catalog array for category: ${cat}`);
       assert.ok(FORMAT_CATALOG[cat].length > 0, `Empty catalog array for category: ${cat}`);

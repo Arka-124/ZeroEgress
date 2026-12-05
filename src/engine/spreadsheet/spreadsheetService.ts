@@ -395,7 +395,7 @@ function buildOdsBytes(workbook: ParsedWorkbook): Promise<Uint8Array> {
   });
 }
 
-async function buildXlsxBlob(workbook: ParsedWorkbook): Promise<Blob> {
+export async function buildXlsxBlob(workbook: ParsedWorkbook): Promise<Blob> {
   const sheets: WriteSheet<Blob>[] = workbook.sheetNames.map((name) => {
     const rows = workbook.sheets[name] || [];
     const data: WriteSheetData = rows.map((row) =>

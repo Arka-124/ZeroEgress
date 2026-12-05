@@ -72,8 +72,11 @@ export interface PdfInspectTask extends BaseTask {
 export interface PdfRedactOptions {
   searchTerms: string[];
   caseSensitive?: boolean;
-  redactVectors?: boolean;
-  drawRedactionBoxes?: boolean;
+  wholeWord?: boolean;
+  /** Personal-data detectors to apply as well (see pdfIntel PiiType). */
+  pii?: import('./pdf/pdfIntel.ts').PiiType[];
+  /** Remove document properties and the XMP packet (default true). */
+  removeMetadata?: boolean;
 }
 
 export interface PdfRedactTask extends BaseTask {

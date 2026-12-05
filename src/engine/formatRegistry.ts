@@ -1,7 +1,12 @@
 /**
- * Universal Format Registry & Smart Compatibility Matrix
- * Maps source file extensions and MIME types to compatible intra-category and cross-category target formats.
+ * Universal Format Registry & Compatibility Matrix
+ *
+ * Every route listed here has a real, local implementation in converterRouter. Formats that
+ * can only be read (camera RAW, PSD, HEIC where the browser decodes it, RAR, ISO…) appear as
+ * sources but never as targets, and nothing is ever "converted" by renaming or zipping.
  */
+
+import { AUDIO_TARGETS, VIDEO_TARGETS } from './media/codecArgs.ts';
 
 export type FormatCategory =
   | 'Archive'
@@ -10,6 +15,7 @@ export type FormatCategory =
   | 'Document'
   | 'Image'
   | 'Spreadsheet'
+  | 'Presentation'
   | 'Vector'
   | 'Font'
   | 'Ebook';
@@ -21,269 +27,193 @@ export const ALL_CATEGORIES: FormatCategory[] = [
   'Document',
   'Image',
   'Spreadsheet',
+  'Presentation',
   'Vector',
   'Font',
   'Ebook',
 ];
 
+const up = (list: readonly string[]) => list.map((f) => f.toUpperCase());
+
+const ARCHIVE_READ = [
+  'zip', '7z', 'rar', 'tar', 'tar.gz', 'tgz', 'tar.bz2', 'tbz2', 'tar.xz', 'txz', 'gz', 'bz2', 'xz', 'iso', 'cab', 'arj',
+  'lzh', 'cpio', 'rpm', 'deb', 'wim', 'dmg', 'jar', 'apk',
+];
+export const ARCHIVE_WRITE = ['zip', '7z', 'tar', 'tar.gz', 'tar.bz2', 'tar.xz'];
+/** Compressing a single file. */
+const PACK_TARGETS = ['ZIP', '7Z', 'TAR.GZ', 'GZ', 'XZ'];
+
+const RAW_IMAGE = ['cr2', 'cr3', 'nef', 'arw', 'dng', 'raf', 'orf', 'rw2', 'pef', 'srw'];
+const IMAGE_READ = ['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif', 'bmp', 'ico', 'tiff', 'tif', 'heic', 'heif', 'psd', ...RAW_IMAGE];
+export const IMAGE_WRITE = ['webp', 'png', 'jpg', 'avif', 'gif', 'bmp', 'ico', 'tiff'];
+
+const DOC_READ = ['pdf', 'docx', 'odt', 'rtf', 'html', 'htm', 'xhtml', 'md', 'markdown', 'txt'];
+const DOC_WRITE = ['pdf', 'docx', 'html', 'md', 'txt'];
+const SHEET_READ = ['xlsx', 'csv', 'ods', 'json', 'tsv'];
+const SHEET_WRITE = ['xlsx', 'csv', 'ods', 'json', 'tsv', 'html'];
+const EBOOK_READ = ['epub', 'mobi', 'azw', 'azw3', 'prc', 'fb2', 'cbz', 'cbr', 'cb7'];
+const FONT_RW = ['ttf', 'otf', 'woff', 'woff2'];
+const AUDIO_READ = [...AUDIO_TARGETS, 'aif', 'amr', 'voc', 'm4b', 'mka', 'caf'];
+const VIDEO_READ = [...VIDEO_TARGETS.filter((v) => v !== 'gif'), '3g2', 'mts', 'm2ts', 'vob', 'f4v'];
+
+/** Formats each category can read (shown in the catalogue). */
 export const FORMAT_CATALOG: Record<FormatCategory, string[]> = {
-  Archive: ['ZIP', 'TAR', 'TAR.GZ', '7Z', 'RAR'],
-  Audio: ['MP3', 'WAV', 'AAC', 'FLAC', 'OGG', 'M4A', 'AIFF', 'OPUS', 'WMA', 'AC3', 'AMR', 'AU', 'VOC', 'WEBA'],
-  Video: ['MP4', 'WEBM', 'MKV', 'AVI', 'MOV', 'FLV', 'WMV', '3GP', '3G2', 'M4V', 'MPEG', 'MPG', 'MTS', 'OGV', 'TS'],
-  Document: ['PDF', 'DOCX', 'DOC', 'HTML', 'MD', 'TXT', 'RTF', 'ODT', 'TEX'],
-  Image: ['PNG', 'JPG', 'JPEG', 'WEBP', 'AVIF', 'GIF', 'BMP', 'ICO', 'TIFF', 'HEIC'],
-  Spreadsheet: ['XLSX', 'CSV', 'ODS', 'JSON', 'TSV', 'HTML'],
-  Vector: ['SVG', 'DXF', 'PDF', 'EPS'],
-  Font: ['TTF', 'OTF', 'WOFF', 'WOFF2', 'EOT'],
-  Ebook: ['EPUB', 'MOBI', 'AZW3', 'CBZ', 'PDF', 'TXT'],
+  Archive: up(ARCHIVE_READ),
+  Audio: up(AUDIO_READ),
+  Video: up(VIDEO_READ),
+  Document: up(DOC_READ),
+  Image: up(IMAGE_READ),
+  Spreadsheet: up(SHEET_READ),
+  Presentation: ['PPTX'],
+  Vector: ['SVG', 'DXF'],
+  Font: up(FONT_RW),
+  Ebook: up(EBOOK_READ),
 };
 
-// Extension to FormatCategory lookup map
-const EXT_TO_CATEGORY: Record<string, FormatCategory> = {
-  // Archive
-  zip: 'Archive',
-  tar: 'Archive',
-  gz: 'Archive',
-  tgz: 'Archive',
-  'tar.gz': 'Archive',
-  '7z': 'Archive',
-  rar: 'Archive',
-  bz2: 'Archive',
+const EXT_TO_CATEGORY: Record<string, FormatCategory> = {};
+const assign = (exts: readonly string[], cat: FormatCategory) => exts.forEach((e) => (EXT_TO_CATEGORY[e] = cat));
+assign(ARCHIVE_READ, 'Archive');
+assign(AUDIO_READ, 'Audio');
+assign(VIDEO_READ, 'Video');
+assign(DOC_READ, 'Document');
+assign(['doc', 'tex', 'pages', 'wpd'], 'Document'); // recognised, not readable
+assign(IMAGE_READ, 'Image');
+assign(SHEET_READ, 'Spreadsheet');
+assign(['xls'], 'Spreadsheet'); // recognised, not readable
+assign(['pptx'], 'Presentation');
+assign(['ppt', 'odp', 'key'], 'Presentation'); // recognised, not readable
+assign(['svg', 'dxf', 'eps', 'ai'], 'Vector');
+assign([...FONT_RW, 'eot'], 'Font');
+assign(EBOOK_READ, 'Ebook');
 
-  // Audio
-  mp3: 'Audio',
-  wav: 'Audio',
-  aac: 'Audio',
-  flac: 'Audio',
-  ogg: 'Audio',
-  m4a: 'Audio',
-  m4b: 'Audio',
-  aif: 'Audio',
-  aiff: 'Audio',
-  opus: 'Audio',
-  wma: 'Audio',
-  ac3: 'Audio',
-  amr: 'Audio',
-  au: 'Audio',
-  voc: 'Audio',
-  weba: 'Audio',
-
-  // Video
-  mp4: 'Video',
-  webm: 'Video',
-  mkv: 'Video',
-  avi: 'Video',
-  mov: 'Video',
-  flv: 'Video',
-  wmv: 'Video',
-  '3gp': 'Video',
-  '3g2': 'Video',
-  m4v: 'Video',
-  mpeg: 'Video',
-  mpg: 'Video',
-  mts: 'Video',
-  ogv: 'Video',
-  ts: 'Video',
-
-  // Document
-  pdf: 'Document',
-  docx: 'Document',
-  doc: 'Document',
-  html: 'Document',
-  htm: 'Document',
-  md: 'Document',
-  markdown: 'Document',
-  txt: 'Document',
-  rtf: 'Document',
-  odt: 'Document',
-  tex: 'Document',
-
-  // Image
-  png: 'Image',
-  jpg: 'Image',
-  jpeg: 'Image',
-  webp: 'Image',
-  avif: 'Image',
-  gif: 'Image',
-  bmp: 'Image',
-  ico: 'Image',
-  tiff: 'Image',
-  tif: 'Image',
-  heic: 'Image',
-  cr2: 'Image',
-  nef: 'Image',
-  arw: 'Image',
-  dng: 'Image',
-
-  // Spreadsheet
-  xlsx: 'Spreadsheet',
-  xls: 'Spreadsheet',
-  csv: 'Spreadsheet',
-  ods: 'Spreadsheet',
-  json: 'Spreadsheet',
-  tsv: 'Spreadsheet',
-
-  // Vector / CAD
-  svg: 'Vector',
-  dxf: 'Vector',
-  eps: 'Vector',
-
-  // Font
-  ttf: 'Font',
-  otf: 'Font',
-  woff: 'Font',
-  woff2: 'Font',
-  eot: 'Font',
-
-  // Ebook
-  epub: 'Ebook',
-  mobi: 'Ebook',
-  azw3: 'Ebook',
-  cbz: 'Ebook',
-};
+const MULTI_PART = ['tar.gz', 'tar.bz2', 'tar.xz'];
 
 export function normalizeExtension(fileNameOrExt: string): string {
   const clean = fileNameOrExt.trim().toLowerCase().replace(/^\.+/, '');
-  if (clean.endsWith('.tar.gz')) {
-    return 'tar.gz';
-  }
+  for (const ext of MULTI_PART) if (clean.endsWith(`.${ext}`) || clean === ext) return ext;
   const lastDot = clean.lastIndexOf('.');
-  if (lastDot !== -1) {
-    return clean.slice(lastDot + 1);
-  }
-  // If no dot was present, check if it's already a recognized format extension
-  if (EXT_TO_CATEGORY[clean]) {
-    return clean;
-  }
-  return '';
+  if (lastDot !== -1) return clean.slice(lastDot + 1);
+  return EXT_TO_CATEGORY[clean] ? clean : '';
 }
 
-/**
- * Detect the primary category of an input file
- */
+export function isRawCameraFormat(ext: string): boolean {
+  return RAW_IMAGE.includes(ext);
+}
+
+/** Detect the primary category of an input file. */
 export function detectSourceCategory(fileName: string, mimeType?: string): FormatCategory {
   const ext = normalizeExtension(fileName);
-  if (EXT_TO_CATEGORY[ext]) {
-    return EXT_TO_CATEGORY[ext];
-  }
-
-  // Fallback to MIME detection
+  if (EXT_TO_CATEGORY[ext]) return EXT_TO_CATEGORY[ext];
   if (mimeType) {
     if (mimeType.startsWith('image/svg')) return 'Vector';
     if (mimeType.startsWith('image/')) return 'Image';
     if (mimeType.startsWith('video/')) return 'Video';
     if (mimeType.startsWith('audio/')) return 'Audio';
     if (mimeType.includes('pdf')) return 'Document';
+    if (mimeType.includes('presentation')) return 'Presentation';
     if (mimeType.includes('spreadsheet') || mimeType.includes('excel') || mimeType.includes('csv')) return 'Spreadsheet';
     if (mimeType.includes('zip') || mimeType.includes('tar') || mimeType.includes('compressed')) return 'Archive';
     if (mimeType.startsWith('font/')) return 'Font';
     if (mimeType.includes('epub')) return 'Ebook';
   }
-
   return 'Document';
 }
 
+const without = (list: string[], ext: string) => list.filter((f) => f.toLowerCase() !== ext && !(ext === 'jpeg' && f === 'JPG'));
+
 /**
- * Returns the smart compatibility matrix of available output formats for a source file.
- * Handles both intra-format conversions and inter-format (cross-category) conversions.
+ * The output formats offered for a source file, by category. Anything returned here is
+ * implemented end to end; an unreadable source (legacy .doc/.xls/.ppt, EPS…) can still be
+ * packed into an archive.
  */
-export function getCompatibleOutputCategories(
-  fileName: string,
-  mimeType?: string
-): Partial<Record<FormatCategory, string[]>> {
+export function getCompatibleOutputCategories(fileName: string, mimeType?: string): Partial<Record<FormatCategory, string[]>> {
   const sourceCat = detectSourceCategory(fileName, mimeType);
   const ext = normalizeExtension(fileName);
-
   const result: Partial<Record<FormatCategory, string[]>> = {};
 
   switch (sourceCat) {
     case 'Video':
-      // 1. Video transcoding
-      result.Video = ['MP4', 'WEBM', 'MKV', 'AVI', 'MOV', 'FLV', 'WMV'];
-      // 2. Audio extraction
-      result.Audio = ['MP3', 'WAV', 'AAC', 'FLAC', 'OGG', 'M4A'];
-      // 3. Frame snapshots & animated GIF
+      result.Video = without(up(VIDEO_TARGETS.filter((v) => v !== 'gif')), ext);
+      result.Audio = up(AUDIO_TARGETS);
       result.Image = ['GIF', 'PNG', 'JPG'];
       break;
-
     case 'Audio':
-      // 1. Audio transcoding
-      result.Audio = ['MP3', 'WAV', 'AAC', 'FLAC', 'OGG', 'M4A', 'AIFF'];
-      // 2. Video container wrapping
+      result.Audio = without(up(AUDIO_TARGETS), ext === 'aif' ? 'aiff' : ext);
       result.Video = ['MP4', 'WEBM'];
       break;
-
     case 'Image':
-      // 1. Image cross-conversion & compression
-      result.Image = ['WEBP', 'PNG', 'JPG', 'AVIF', 'GIF', 'BMP', 'ICO'];
-      // 2. Vector tracing
+      result.Image = without(up(IMAGE_WRITE), ext === 'tif' ? 'tiff' : ext);
       result.Vector = ['SVG'];
-      // 3. Single or multi-image document assembly
       result.Document = ['PDF'];
       break;
-
     case 'Document':
       if (ext === 'pdf') {
-        // PDF to images
+        result.Document = ['DOCX', 'HTML', 'MD', 'TXT'];
+        result.Spreadsheet = ['XLSX'];
+        result.Presentation = ['PPTX'];
         result.Image = ['PNG', 'JPG', 'WEBP'];
-        // PDF to documents
-        result.Document = ['DOCX', 'HTML', 'TXT', 'MD'];
-        // PDF to ebook
-        result.Ebook = ['EPUB', 'TXT'];
-      } else {
-        // Word / Markdown / HTML / TXT to PDF or other docs
-        result.Document = ['PDF', 'HTML', 'MD', 'TXT', 'DOCX'];
-        result.Ebook = ['EPUB', 'TXT'];
+        result.Ebook = ['EPUB', 'CBZ'];
+      } else if (DOC_READ.includes(ext)) {
+        result.Document = without(up(DOC_WRITE), ext === 'htm' || ext === 'xhtml' ? 'html' : ext === 'markdown' ? 'md' : ext);
+        result.Ebook = ['EPUB'];
       }
       break;
-
     case 'Spreadsheet':
-      // Spreadsheet tabular conversion
-      result.Spreadsheet = ['XLSX', 'CSV', 'ODS', 'JSON', 'TSV', 'XLS'];
-      // Tabular report document
-      result.Document = ['HTML', 'PDF'];
+      if (SHEET_READ.includes(ext)) {
+        result.Spreadsheet = without(up(SHEET_WRITE), ext);
+        result.Document = ['PDF', 'DOCX', 'MD'];
+      }
       break;
-
+    case 'Presentation':
+      if (ext === 'pptx') {
+        result.Document = up(DOC_WRITE);
+        result.Ebook = ['EPUB'];
+      }
+      break;
     case 'Vector':
       if (ext === 'dxf') {
         result.Vector = ['SVG'];
         result.Document = ['PDF'];
-      } else {
-        // SVG
+      } else if (ext === 'svg') {
         result.Vector = ['SVG'];
         result.Image = ['PNG', 'JPG', 'WEBP'];
         result.Document = ['PDF'];
       }
       break;
-
     case 'Font':
-      result.Font = ['TTF', 'OTF', 'WOFF', 'WOFF2'];
+      if (FONT_RW.includes(ext)) result.Font = without(up(FONT_RW), ext);
       break;
-
     case 'Ebook':
-      result.Document = ['PDF', 'HTML', 'TXT', 'MD'];
-      result.Ebook = ['EPUB', 'TXT'];
+      if (['cbz', 'cbr', 'cb7'].includes(ext)) {
+        result.Document = ['PDF'];
+        if (ext !== 'cbz') result.Ebook = ['CBZ'];
+      } else {
+        result.Document = up(DOC_WRITE);
+        if (ext !== 'epub') result.Ebook = ['EPUB'];
+        else result.Ebook = [];
+      }
       break;
-
     case 'Archive':
-      result.Archive = ['ZIP', 'TAR', 'TAR.GZ'];
-      break;
-
-    default:
-      result.Archive = ['ZIP', 'TAR', 'TAR.GZ'];
+      result.Archive = without(up(ARCHIVE_WRITE), ext === 'tgz' ? 'tar.gz' : ext === 'tbz2' ? 'tar.bz2' : ext === 'txz' ? 'tar.xz' : ext);
       break;
   }
 
+  if (sourceCat !== 'Archive') result.Archive = PACK_TARGETS;
+  for (const key of Object.keys(result) as FormatCategory[]) if (!result[key]?.length) delete result[key];
   return result;
 }
 
-/**
- * Returns a recommended default target format for a source file.
- */
+/** Every target offered for a file, lower-case (e.g. 'tar.gz', 'pptx'). */
+export function listTargets(fileName: string, mimeType?: string): string[] {
+  return Object.values(getCompatibleOutputCategories(fileName, mimeType))
+    .flat()
+    .map((f) => (f as string).toLowerCase());
+}
+
+/** A recommended default target for a source file. */
 export function getDefaultTargetFormat(fileName: string, mimeType?: string): string {
   const sourceCat = detectSourceCategory(fileName, mimeType);
   const ext = normalizeExtension(fileName);
-
   switch (sourceCat) {
     case 'Video':
       return ext === 'mp4' ? 'WEBM' : 'MP4';
@@ -292,12 +222,18 @@ export function getDefaultTargetFormat(fileName: string, mimeType?: string): str
     case 'Image':
       return ext === 'webp' ? 'PNG' : 'WEBP';
     case 'Document':
-      return ext === 'pdf' ? 'PNG' : 'PDF';
+      if (ext === 'pdf') return 'PNG';
+      return DOC_READ.includes(ext) ? 'PDF' : 'ZIP';
+    case 'Presentation':
+      return ext === 'pptx' ? 'PDF' : 'ZIP';
     case 'Spreadsheet':
+      if (!SHEET_READ.includes(ext)) return 'ZIP';
       return ext === 'csv' ? 'XLSX' : 'CSV';
     case 'Vector':
-      return ext === 'svg' ? 'PNG' : 'SVG';
+      if (ext === 'svg') return 'PNG';
+      return ext === 'dxf' ? 'SVG' : 'ZIP';
     case 'Font':
+      if (!FONT_RW.includes(ext)) return 'ZIP';
       return ext === 'woff2' ? 'TTF' : 'WOFF2';
     case 'Ebook':
       return 'PDF';

@@ -14,8 +14,6 @@ import {
   FileSpreadsheet,
   Type,
   Camera,
-  ScanText,
-  Lock,
   Eraser,
   Hash,
   Layers,
@@ -27,9 +25,10 @@ import {
   DraftingCompass,
   MonitorUp,
   FolderSync,
+  Workflow,
+  ReceiptText,
 } from 'lucide-react';
 import { Header } from './components/Header';
-import { PdfTools } from './components/PdfTools/PdfTools';
 import { MetadataScrubber } from './components/MetadataScrubber/MetadataScrubber';
 import { DataTools } from './components/DataTools/DataTools';
 import { PrivacyInfo } from './components/PrivacyInfo';
@@ -48,9 +47,9 @@ const ImageWatermark = React.lazy(() => import('./components/ImageConverter/Imag
 const PdfRedact = React.lazy(() =>
   import('./components/PdfTools/PdfRedact').then((m) => ({ default: m.PdfRedact }))
 );
-const PdfOcr = React.lazy(() =>
-  import('./components/PdfTools/PdfOcr').then((m) => ({ default: m.PdfOcr }))
-);
+const PdfToolGrid = React.lazy(() => import('./components/PdfSuite/PdfToolGrid'));
+const Workflows = React.lazy(() => import('./components/Workflows/Workflows'));
+const ReceiptVerifier = React.lazy(() => import('./components/Workflows/ReceiptVerifier'));
 const HashAuditTool = React.lazy(() => import('./components/Privacy/HashAuditTool'));
 const EbookTools = React.lazy(() => import('./components/EbookTools/EbookTools'));
 const CadRawTools = React.lazy(() => import('./components/CadRawTools/CadRawTools'));
@@ -58,10 +57,11 @@ const CaptureTools = React.lazy(() => import('./components/CaptureTools/CaptureT
 const WatchFolders = React.lazy(() => import('./components/WatchFolders/WatchFolders'));
 
 // Master Categories
-export type MasterCategory = 'universal' | 'documents' | 'images' | 'media' | 'data' | 'privacy';
+export type MasterCategory = 'universal' | 'documents' | 'images' | 'media' | 'data' | 'privacy' | 'workflows';
 
 // Sub-tools for each category
-export type DocumentsSubTool = 'split_merge' | 'compress_rotate' | 'security_watermark' | 'ocr' | 'ebooks';
+export type DocumentsSubTool = 'studio' | 'ebooks';
+export type WorkflowsSubTool = 'builder' | 'verify';
 export type ImagesSubTool = 'watermark' | 'vector_svgo' | 'font' | 'cad_raw';
 export type MediaSubTool = 'gif_frames' | 'trimmer' | 'capture';
 export type DataSubTool = 'archives' | 'table_viewer' | 'structured' | 'watch_folders';
@@ -74,6 +74,7 @@ const categoryTitles: Record<MasterCategory, string> = {
   media: 'Video & Audio Studio',
   data: 'Data, Archives & Tables',
   privacy: 'Privacy, Security & Forensics',
+  workflows: 'Workflows & Receipts',
 };
 
 const LoadingSpinner: React.FC<{ label: string }> = ({ label }) => (
@@ -88,7 +89,8 @@ export const App: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<MasterCategory>('universal');
 
   // Active sub-tool state for each pillar
-  const [docSubTool, setDocSubTool] = useState<DocumentsSubTool>('split_merge');
+  const [docSubTool, setDocSubTool] = useState<DocumentsSubTool>('studio');
+  const [workflowSubTool, setWorkflowSubTool] = useState<WorkflowsSubTool>('builder');
   const [imgSubTool, setImgSubTool] = useState<ImagesSubTool>('watermark');
   const [mediaSubTool, setMediaSubTool] = useState<MediaSubTool>('gif_frames');
   const [dataSubTool, setDataSubTool] = useState<DataSubTool>('archives');
@@ -410,6 +412,29 @@ export const App: React.FC = () => {
                 OCR / AES
               </span>
             </button>
+
+            {/* 7. Workflows & Receipts */}
+            <button
+              type="button"
+              onClick={() => setActiveCategory('workflows')}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
+                activeCategory === 'workflows'
+                  ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
+              }`}
+            >
+              <Workflow className="w-4 h-4 shrink-0 text-violet-400" />
+              <span>Workflows</span>
+              <span
+                className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
+                  activeCategory === 'workflows'
+                    ? 'bg-zinc-300 text-zinc-950 font-semibold'
+                    : 'bg-zinc-800 text-zinc-400'
+                }`}
+              >
+                BATCH / RECEIPTS
+              </span>
+            </button>
           </nav>
         </div>
 
@@ -435,58 +460,16 @@ export const App: React.FC = () => {
               <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800/80 w-full sm:w-auto">
                 <button
                   type="button"
-                  onClick={() => setDocSubTool('split_merge')}
+                  onClick={() => setDocSubTool('studio')}
                   className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    docSubTool === 'split_merge'
+                    docSubTool === 'studio'
                       ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
                   <FileText className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Split & Merge</span>
-                  <span className="text-[10px] font-mono opacity-70">Reorder / Extract</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setDocSubTool('compress_rotate')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    docSubTool === 'compress_rotate'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  <Archive className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Compress & Rotate</span>
-                  <span className="text-[10px] font-mono opacity-70">Optimize / Orient</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setDocSubTool('security_watermark')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    docSubTool === 'security_watermark'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  <Lock className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Security & Watermark</span>
-                  <span className="text-[10px] font-mono opacity-70">AES-256 / Stamp</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setDocSubTool('ocr')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    docSubTool === 'ocr'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  <ScanText className="w-3.5 h-3.5 text-purple-400" />
-                  <span>OCR Studio</span>
-                  <span className="text-[10px] font-mono opacity-70">Tesseract On-Device</span>
+                  <span>PDF Studio</span>
+                  <span className="text-[10px] font-mono opacity-70">36 tools</span>
                 </button>
                 <button
                   type="button"
@@ -504,18 +487,9 @@ export const App: React.FC = () => {
               </div>
 
               {/* Sub-tool Views */}
-              {docSubTool === 'split_merge' && (
-                <PdfTools initialTab="merge" filterModes={['merge', 'split']} onOpenLicense={() => setIsLicenseOpen(true)} />
-              )}
-              {docSubTool === 'compress_rotate' && (
-                <PdfTools initialTab="compress" filterModes={['compress', 'rotate']} onOpenLicense={() => setIsLicenseOpen(true)} />
-              )}
-              {docSubTool === 'security_watermark' && (
-                <PdfTools initialTab="security" filterModes={['security', 'watermark']} onOpenLicense={() => setIsLicenseOpen(true)} />
-              )}
-              {docSubTool === 'ocr' && (
-                <React.Suspense fallback={<LoadingSpinner label="Loading On-Device OCR Studio..." />}>
-                  <PdfOcr />
+              {docSubTool === 'studio' && (
+                <React.Suspense fallback={<LoadingSpinner label="Loading PDF Studio..." />}>
+                  <PdfToolGrid />
                 </React.Suspense>
               )}
               {docSubTool === 'ebooks' && (
@@ -795,8 +769,8 @@ export const App: React.FC = () => {
                   }`}
                 >
                   <Eraser className="w-3.5 h-3.5 text-rose-400" />
-                  <span>Destructive Redaction</span>
-                  <span className="text-[10px] font-mono opacity-70">Vector Purge</span>
+                  <span>Verified Redaction</span>
+                  <span className="text-[10px] font-mono opacity-70">Words + personal data</span>
                 </button>
 
                 <button
@@ -817,7 +791,7 @@ export const App: React.FC = () => {
               {/* Sub-tool Views */}
               {privacySubTool === 'metadata' && <MetadataScrubber />}
               {privacySubTool === 'redact' && (
-                <React.Suspense fallback={<LoadingSpinner label="Loading Vector Redaction Engine..." />}>
+                <React.Suspense fallback={<LoadingSpinner label="Loading Verified Redaction..." />}>
                   <PdfRedact />
                 </React.Suspense>
               )}
@@ -826,6 +800,45 @@ export const App: React.FC = () => {
                   <HashAuditTool />
                 </React.Suspense>
               )}
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* 6. WORKFLOWS & RECEIPTS WORKSPACE */}
+          {/* ======================================================== */}
+          {activeCategory === 'workflows' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800/80 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setWorkflowSubTool('builder')}
+                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                    workflowSubTool === 'builder'
+                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <Workflow className="w-3.5 h-3.5 text-violet-400" />
+                  <span>Workflow Builder</span>
+                  <span className="text-[10px] font-mono opacity-70">Chain tools · batch</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWorkflowSubTool('verify')}
+                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                    workflowSubTool === 'verify'
+                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <ReceiptText className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Verify a Receipt</span>
+                  <span className="text-[10px] font-mono opacity-70">SHA-256 proof</span>
+                </button>
+              </div>
+              <React.Suspense fallback={<LoadingSpinner label="Loading Workflows..." />}>
+                {workflowSubTool === 'builder' ? <Workflows /> : <ReceiptVerifier />}
+              </React.Suspense>
             </div>
           )}
         </div>

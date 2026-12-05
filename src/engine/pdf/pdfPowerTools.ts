@@ -271,42 +271,22 @@ export async function decryptPdf(
 }
 
 /**
- * Converts a standard PDF into an ISO 19005-1 / PDF/A-1b Archival Compliant PDF
- * by injecting OutputIntent and standard XMP identification metadata
+ * PDF/A conversion: adds the archival structure (OutputIntent, XMP, ID), removes what the
+ * standard forbids, and preflights the result. Remaining issues are attached to the Blob.
  */
 export async function convertToPdfa(
   buffer: ArrayBuffer,
-  conformancePart = 1,
-  onProgress?: (ratio: number) => void
-): Promise<Blob> {
+  conformancePart = 2,
+  onProgress?: (ratio: number) => void,
+  options: { strict?: boolean } = {}
+): Promise<Blob & { pdfa?: import('./pdfa.ts').PdfaResult }> {
   onProgress?.(0.2);
-  const pdfDoc = await PDFDocument.load(buffer, { ignoreEncryption: true });
-  onProgress?.(0.5);
-
-  const xmpMetadata = `<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
-<x:xmpmeta xmlns:x="adobe:ns:meta/">
-  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-    <rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/">
-      <pdfaid:part>${conformancePart}</pdfaid:part>
-      <pdfaid:conformance>B</pdfaid:conformance>
-    </rdf:Description>
-    <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
-      <dc:format>application/pdf</dc:format>
-    </rdf:Description>
-  </rdf:RDF>
-</x:xmpmeta>
-<?xpacket end="w"?>`;
-
-  const metadataStream = pdfDoc.context.stream(xmpMetadata, {
-    Type: 'Metadata',
-    Subtype: 'XML',
-  });
-  const metadataRef = pdfDoc.context.register(metadataStream);
-  pdfDoc.catalog.set(pdfLib.PDFName.of('Metadata'), metadataRef);
-
-  onProgress?.(0.8);
-  const pdfBytes = await pdfDoc.save();
+  const { convertToPdfA } = await import('./pdfa.ts');
+  const part = (conformancePart === 1 || conformancePart === 3 ? conformancePart : 2) as 1 | 2 | 3;
+  const result = await convertToPdfA(new Uint8Array(buffer), { part, strict: options.strict });
   onProgress?.(1.0);
-  return new Blob([toBlobUint8Array(pdfBytes)], { type: 'application/pdf' });
+  const blob = new Blob([toBlobUint8Array(result.bytes)], { type: 'application/pdf' }) as Blob & { pdfa?: import('./pdfa.ts').PdfaResult };
+  blob.pdfa = result;
+  return blob;
 }
 

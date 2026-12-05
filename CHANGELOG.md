@@ -8,6 +8,28 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [3.8] - 2026-12-05 (Minor)
+### Added
+- **PDF Studio: 36 tools in one searchable grid.** Organize (merge, split, visual organize, remove/extract pages, rotate, crop with automatic margin trim, page numbers); Optimize (compress, repair, OCR, grayscale); Convert to PDF (JPG/PNG/WebP/HEIC, camera Scan to PDF with document clean-up, Word/ODT/RTF, PowerPoint, Excel/ODS/CSV, HTML, Markdown, e-books); Convert from PDF (Word, PowerPoint, Excel, JPG/PNG/WebP, EPUB, HTML, Markdown, text, PDF/A); Edit & sign (text, images, shapes, white-out, highlight, freehand, drawn or typed signatures, watermark, form filling and flattening, metadata); Security (AES-256 protect, unlock, verified redaction).
+- **Verified redaction**: removes the words and personal data (emails, phone numbers, cards, IBANs, national IDs) from the page content itself, then re-reads the output to prove none of it is left.
+- **Searchable OCR PDFs** from scans or photos, with per-page confidence and the text as a .txt.
+- **PDF/A-1b/2b/3b** with an honest preflight that lists what still blocks conformance.
+- **Compare PDF**: word-level text diff plus a page-by-page visual diff (added ink green, removed ink red) and a downloadable HTML report.
+- **Summarize** PDFs and documents offline: key points, keywords and a personal-data warning, with no AI service involved.
+- **Workflows**: chain 22 steps (PDF, image, OCR, redaction, PDF/A, archives with passwords…) into recipes, run them on a whole batch, save, import and export them. Four built-in recipes.
+- **Processing receipts**: every job can produce a JSON record with SHA-256 hashes of each input and output, the settings (passwords never recorded) and the number of network requests made while it ran. **Verify a receipt** proves a file is exactly what a job produced, and detects edited receipts.
+- **Universal Converter**: 114 formats and about 1,700 conversion pairs. New image encoders (GIF, BMP, ICO, TIFF), PSD and TIFF decoding, 7-Zip read/write (7z, plus RAR, ISO, CAB, DMG and more as inputs), and 12 audio and 14 video output formats.
+
+### Changed
+- The header and processing receipts read the app version from `package.json`.
+- Files that come out of a batch or workflow with the same name are numbered (`report.pdf`, `report-2.pdf`) instead of overwriting each other in the ZIP.
+
+### Fixed
+- A failed FFmpeg job no longer breaks later conversions: the WebAssembly core is restarted after a failure (it used to crash with "memory access out of bounds").
+- FFmpeg errors say what went wrong (for example an AV1 video, which the built-in decoder cannot read, or a damaged file) instead of only an exit code.
+
+---
+
 ## [3.7] - 2026-12-05 (Minor)
 ### Added
 - Watch Folders now run natively in the desktop app: PNG/JPEG/WebP to lossless WebP, metadata stripping, and audio extraction to MP3 through the system FFmpeg. Files are converted once they finish copying, and the screen shows live counts and an activity log.

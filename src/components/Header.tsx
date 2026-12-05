@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Moon, Sun, Wifi, WifiOff, FileCode2, Layers, Key } from 'lucide-react';
 import { getStoredLicense } from '../engine/license/licenseVerifier.ts';
 import type { LicenseVerificationResult } from '../engine/license/types.ts';
+import { APP_VERSION } from '../version.ts';
 
 export interface HeaderProps {
   onOpenPrivacyInfo?: () => void;
@@ -59,7 +60,7 @@ export const Header: React.FC<HeaderProps> = ({
               ZeroEgress
             </span>
             <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
-              v-3.7
+              v-{APP_VERSION}
             </span>
           </div>
         </div>
