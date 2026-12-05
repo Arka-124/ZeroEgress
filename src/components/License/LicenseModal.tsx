@@ -64,7 +64,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
       if (res.isValid) {
         await storeLicenseKey(keyInput);
         setCurrentLicense(res);
-        setNotification('License cryptographically verified and activated successfully!');
+        setNotification('Audit key verified. Exported reports now name your organization.');
         onLicenseChanged?.();
       } else {
         setNotification(res.error || 'Verification failed: invalid cryptographic signature.');
@@ -78,7 +78,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
     clearStoredLicense();
     setCurrentLicense(null);
     setKeyInput('');
-    setNotification('License deactivated. App running in standard offline mode.');
+    setNotification('Audit key removed. Nothing else changes: every tool stays free.');
     onLicenseChanged?.();
   };
 
@@ -124,7 +124,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
                 Compliance Attestation & Audit Export
               </h2>
               <p className="text-xs text-zinc-400 font-mono">
-                All Tools Free Forever (₹0) · Optional Ed25519 Organization Attestation
+                Free for everyone · No paid license · Optional organization audit key
               </p>
             </div>
           </div>
@@ -152,7 +152,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
             )}
             <div>
               <div className="text-xs font-semibold flex items-center gap-2">
-                <span>License Status:</span>
+                <span>Organization audit key:</span>
                 <span
                   className={`font-mono px-2 py-0.5 rounded text-[10px] ${
                     activeStatus === 'valid'
@@ -164,7 +164,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
                       : 'bg-zinc-800 text-zinc-300'
                   }`}
                 >
-                  {activeStatus.toUpperCase()}
+                  {activeStatus === 'unlicensed' ? 'NONE (NOT NEEDED)' : activeStatus.toUpperCase().replace('_', ' ')}
                 </span>
                 {currentLicense?.payload?.tier && (
                   <span className="text-[10px] font-mono text-zinc-400">
@@ -177,7 +177,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
                   ? `Attested to: ${currentLicense.payload.licensee} ${
                       currentLicense.payload.organization ? `(${currentLicense.payload.organization})` : ''
                     }`
-                  : 'All 200+ conversions, OCR, redaction, and watch folders are free with zero gating. Paste an Ed25519 key below only for organization audit attribution.'}
+                  : 'ZeroEgress is free and open source (MIT), with no paid tier and no license to buy. All 114 formats are free; OCR, redaction and Watch Folders are in the free desktop app. The key below is only for organizations that sign their own audit keys, to put their name on exported compliance reports.'}
               </p>
             </div>
           </div>
@@ -196,7 +196,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
         {/* Included Capabilities Checklist */}
         <div className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
-            Included Capabilities (All Unlocked · Client-Side)
+            Included for everyone, free
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div className="p-3 rounded-lg border border-zinc-800 bg-zinc-950/40 space-y-1">
@@ -241,10 +241,10 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <label htmlFor="license-input-box" className="text-xs font-semibold text-zinc-300">
-              Enter Signed Offline License String:
+              Optional organization audit key (not a license):
             </label>
             <span className="text-[10px] font-mono text-zinc-500">
-              Format: ZE-PRO.&lt;payload&gt;.&lt;signature&gt;
+              Ed25519-signed · ZE-PRO.&lt;payload&gt;.&lt;signature&gt;
             </span>
           </div>
 
@@ -252,7 +252,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
             id="license-input-box"
             value={keyInput}
             onChange={(e) => setKeyInput(e.target.value)}
-            placeholder="Paste ZE-PRO signed license key here..."
+            placeholder="Optional: paste your organization's signed audit key. You do not need one to use ZeroEgress."
             rows={3}
             className="w-full rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 text-xs font-mono text-zinc-200 focus:outline-none focus:border-zinc-600 transition-colors resize-none"
           />
@@ -274,28 +274,28 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
               {isVerifying ? (
                 <>
                   <div className="w-3 h-3 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
-                  <span>Verifying Math...</span>
+                  <span>Verifying…</span>
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Verify & Activate</span>
+                  <span>Verify audit key</span>
                 </>
               )}
             </button>
           </div>
         </div>
 
-        {/* Corporate Compliance Audit Export Section */}
+        {/* Compliance audit report export */}
         <div className="border-t border-zinc-800/80 pt-4 space-y-3">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-xs font-bold text-zinc-200 flex items-center gap-1.5">
                 <FileCheck2 className="w-4 h-4 text-emerald-400" />
-                <span>Corporate Compliance Audit Certification</span>
+                <span>Compliance audit report</span>
               </h3>
               <p className="text-[11px] text-zinc-400">
-                Export cryptographic proof of zero telemetry, the network audit, and license integrity.
+                Export a record of the network audit (every request this page made) and where it ran, with your audit key if you added one.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -313,7 +313,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
                 className="px-3 py-1 text-xs font-mono rounded-lg border border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-zinc-300 transition-colors flex items-center gap-1 cursor-pointer"
               >
                 <Download className="w-3 h-3 text-emerald-400" />
-                <span>Audit Certificate (HTML)</span>
+                <span>Audit report (HTML)</span>
               </button>
             </div>
           </div>

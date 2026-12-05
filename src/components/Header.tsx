@@ -128,7 +128,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onOpenLicense}
             className="flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border border-zinc-800 bg-zinc-900/60 hover:bg-zinc-900 text-zinc-300 hover:text-zinc-100 transition-colors cursor-pointer"
-            title="View offline Ed25519 cryptographic attestation and compliance audit report"
+            title="Compliance audit report and optional organization audit key"
           >
             <Key className="w-3.5 h-3.5 text-amber-400" />
             <span className="hidden sm:inline font-mono text-[11px]">

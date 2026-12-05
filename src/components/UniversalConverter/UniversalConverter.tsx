@@ -292,7 +292,7 @@ export const UniversalConverter: React.FC = () => {
             </span>
           </h2>
           <p className="text-xs text-zinc-400 mt-1 max-w-2xl">
-            CloudConvert-grade client-side file transformation. Drag & drop any video, audio, document, image, spreadsheet, vector, or archive to convert bidirectionally with zero server uploads.
+            Convert between 114 file formats right on your device: documents, images, spreadsheets, audio, video, e-books and more. Drop your files in; nothing is uploaded.
           </p>
         </div>
 

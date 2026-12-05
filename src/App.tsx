@@ -902,7 +902,7 @@ export const App: React.FC = () => {
               type="button"
               onClick={() => setIsLicenseOpen(true)}
               className="hover:text-amber-300 transition-colors flex items-center gap-1 cursor-pointer"
-              title="View offline Ed25519 cryptographic licensing & compliance"
+              title="Compliance audit report and optional organization audit key"
             >
               <Key className="w-3 h-3 text-amber-400" />
               <span>Compliance &amp; Audit</span>

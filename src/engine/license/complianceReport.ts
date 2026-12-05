@@ -54,14 +54,14 @@ export function downloadComplianceReportJson(report: ComplianceAuditReport): voi
 }
 
 /**
- * Export compliance audit report as printable HTML certificate
+ * Export compliance audit report as a printable HTML page
  */
 export function downloadComplianceReportHtml(report: ComplianceAuditReport): void {
   const htmlContent = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>ZeroEgress Corporate Compliance Audit Certificate</title>
+  <title>ZeroEgress Compliance Audit Report</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #09090b; color: #f4f4f5; padding: 40px; margin: 0; }
     .card { max-width: 800px; margin: 0 auto; background: #18181b; border: 1px solid #27272a; border-radius: 12px; padding: 32px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); }
