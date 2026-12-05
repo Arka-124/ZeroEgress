@@ -7,6 +7,8 @@ import { toBlobURL } from '@ffmpeg/util';
 import type { FFmpeg } from '@ffmpeg/ffmpeg';
 import { getErrorMessage } from '../../utils/errorUtils.ts';
 import { codecArgs, explainFfmpegFailure, MEDIA_MIME } from './codecArgs.ts';
+import { oversizeError, webLimitsApply, WEB_LIMITS } from '../webLimits.ts';
+import { isTauriEnvironment } from '../platform.ts';
 
 const MIME_MAP: Record<string, string> = {
   mp3: 'audio/mpeg',
@@ -96,6 +98,14 @@ class FFmpegService {
     onProgress?: (ratio: number, timeMs?: number) => void,
     signal?: AbortSignal
   ): Promise<TaskResult<Blob>> {
+    // The desktop app converts with native FFmpeg on disk: no size or resolution limits.
+    if (isTauriEnvironment()) {
+      const native = await import('./nativeMedia.ts');
+      if (await native.nativeMediaAvailable()) {
+        return native.convertWithNativeFfmpeg(file, fileName, options, onProgress, signal);
+      }
+    }
+
     const startTime = performance.now();
     const originalSize = file.size;
 
@@ -116,6 +126,8 @@ class FFmpegService {
       if (signal?.aborted) {
         throw new Error('Operation was cancelled before execution started.');
       }
+      const tooLarge = oversizeError({ name: fileName, size: file.size });
+      if (tooLarge) throw new Error(tooLarge);
 
       // Ensure engine is loaded
       if (!this.isLoaded || !this.ffmpeg?.loaded) {
@@ -182,8 +194,13 @@ class FFmpegService {
         // Stream copy: avoids re-encoding latency entirely
         args.push('-c', 'copy');
       } else {
-        // Encoder settings per container live in codecArgs (shared with tests).
-        args.push(...codecArgs(targetExt, options.bitrate || '192k'));
+        // Encoder settings per container live in codecArgs (shared with tests). The browser
+        // build saves video at up to 720p; the desktop app keeps the source resolution.
+        args.push(
+          ...codecArgs(targetExt, options.bitrate || '192k', {
+            maxShortSide: webLimitsApply() ? WEB_LIMITS.maxVideoShortSide : undefined,
+          })
+        );
       }
 
       // Output file

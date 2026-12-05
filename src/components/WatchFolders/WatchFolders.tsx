@@ -17,11 +17,8 @@ import {
 import { engine, isTauriEnvironment } from '../../engine';
 import type { WatchFolderConfig, WatchFolderEvent } from '../../engine/types.ts';
 import { formatBytes } from '../../utils/fileUtils.ts';
-import {
-  DESKTOP_DOWNLOAD_URL,
-  FFMPEG_INSTALL_HINT,
-  getNativeCapabilities,
-} from '../../utils/nativeCapabilities.ts';
+import { FFMPEG_INSTALL_HINT, getNativeCapabilities } from '../../utils/nativeCapabilities.ts';
+import { DESKTOP_APP_URL } from '../../engine/webLimits.ts';
 
 export interface WatchFoldersProps {
   onOpenLicense?: () => void;
@@ -177,7 +174,7 @@ export const WatchFolders: React.FC<WatchFoldersProps> = ({ onOpenLicense }) => 
               A web page cannot watch folders on your disk. Install the desktop build for Windows, macOS or Linux to run these pipelines in the background.
             </p>
             <a
-              href={DESKTOP_DOWNLOAD_URL}
+              href={DESKTOP_APP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-block mt-1 font-mono underline underline-offset-2 hover:text-white"

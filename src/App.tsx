@@ -35,6 +35,8 @@ import { PrivacyInfo } from './components/PrivacyInfo';
 import { LicenseModal } from './components/License/LicenseModal';
 import { ArchitectureModal } from './components/Architecture/ArchitectureModal';
 import { NativeToolsBanner } from './components/NativeToolsStatus';
+import { WebLimitNotice } from './components/WebLimits';
+import { limitIntake } from './engine/webLimits';
 
 // Lazy-load heavier utilities to keep initial bundle small & fast
 const UniversalConverter = React.lazy(() => import('./components/UniversalConverter/UniversalConverter'));
@@ -191,8 +193,8 @@ export const App: React.FC = () => {
       setIsWindowDragging(false);
 
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        const files = Array.from(e.dataTransfer.files);
-        window.dispatchEvent(new CustomEvent('zeroegress:files-dropped', { detail: files }));
+        const files = limitIntake(Array.from(e.dataTransfer.files));
+        if (files.length > 0) window.dispatchEvent(new CustomEvent('zeroegress:files-dropped', { detail: files }));
       }
     };
 
@@ -843,6 +845,8 @@ export const App: React.FC = () => {
           )}
         </div>
       </main>
+
+      <WebLimitNotice />
 
       {/* Utilitarian Footer */}
       <footer className="border-t border-zinc-900 bg-zinc-950/90 py-6 text-xs text-zinc-400 transition-colors">

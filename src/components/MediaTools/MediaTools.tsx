@@ -19,6 +19,8 @@ import type { AudioBitratePreset, MediaOptions, TaskResult } from '../../engine/
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { urlRegistry } from '../../utils/urlRegistry';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { isTauriEnvironment } from '../../engine/platform';
+import { WebLimitsHint } from '../WebLimits';
 
 type MediaCategory = 'audio' | 'video';
 
@@ -334,8 +336,11 @@ export const MediaTools: React.FC<MediaToolsProps> = ({ isTrimmerMode = false })
           <p className="text-xs text-zinc-400 max-w-md font-mono">
             Supports MP4, WebM, MKV, AVI, MP3, WAV, AAC, OGG, FLAC.
             <br />
-            100% processed in-browser with WebAssembly.
+            {isTauriEnvironment()
+              ? 'Processed on this computer with native FFmpeg.'
+              : '100% processed in-browser with WebAssembly.'}
           </p>
+          <WebLimitsHint video className="mt-2 max-w-md" />
         </div>
       )}
 

@@ -22,11 +22,9 @@ import type {
 } from '../types.ts';
 import { BrowserAdapter } from './browserAdapter.ts';
 import { getErrorMessage } from '../../utils/errorUtils.ts';
+import { isTauriEnvironment } from '../platform.ts';
 
-interface TauriWindow extends Window {
-  __TAURI__?: unknown;
-  __TAURI_INTERNALS__?: unknown;
-}
+export { isTauriEnvironment };
 
 interface NativeFileHandle {
   path?: string;
@@ -65,16 +63,12 @@ function getNativePath(file: File | Blob): string | undefined {
   return f.path || f.nativePath;
 }
 
-export function isTauriEnvironment(): boolean {
-  if (typeof window === 'undefined') return false;
-  const win = window as TauriWindow;
-  return Boolean(win.__TAURI__ || win.__TAURI_INTERNALS__);
-}
-
+/** The H.264 encoder native conversions use; at most one flag is on. */
 export interface HardwareAccelerationStatus {
   nvenc: boolean;
   videotoolbox: boolean;
   qsv: boolean;
+  amf?: boolean;
   best_encoder: string;
 }
 
@@ -90,7 +84,6 @@ export interface NativeSystemCapabilities {
 }
 
 export type NativeOperationType =
-  | 'media_transcode'
   | 'office_to_pdf'
   | 'cad_dxf'
   | 'camera_raw'
@@ -244,8 +237,9 @@ export class DesktopAdapter implements EngineAdapter {
   }
 
   /**
-   * GPU Hardware Video/Audio Transcoding delegating directly to native FFmpeg CLI
-   * Supporting multi-GB file streaming without browser RAM limits
+   * Audio and video. ffmpegService sends desktop jobs to the bundled native FFmpeg (files are
+   * streamed to disk, no size or resolution limits, GPU H.264 when available) and falls back
+   * to WebAssembly only if no FFmpeg can run, so this adapter simply hands the task on.
    */
   async convertMedia(
     taskOrFile: MediaConvertTask | File,
@@ -254,93 +248,7 @@ export class DesktopAdapter implements EngineAdapter {
     onProgress?: (ratio: number, timeMs?: number) => void,
     signal?: AbortSignal
   ): Promise<TaskResult<Blob>> {
-    if (!isTauriEnvironment()) {
-      return this.fallbackAdapter.convertMedia(
-        taskOrFile,
-        targetFormatOrOptions,
-        optionsOrProgress,
-        onProgress,
-        signal
-      );
-    }
-
-    const startTime = performance.now();
-
-    try {
-      let file: File | Blob;
-      let fileName: string;
-      let options: MediaOptions;
-
-      if ('type' in taskOrFile && taskOrFile.type === 'media-convert') {
-        const task = taskOrFile as MediaConvertTask;
-        file = task.file;
-        fileName = task.fileName;
-        options = task.options;
-      } else {
-        file = taskOrFile as File;
-        fileName = (taskOrFile as File).name || 'media.mp4';
-        if (typeof targetFormatOrOptions === 'string') {
-          const opts = (typeof optionsOrProgress === 'object' ? optionsOrProgress : {}) as MediaOptions;
-          options = { ...opts, targetFormat: targetFormatOrOptions };
-        } else {
-          options = (targetFormatOrOptions as MediaOptions) || { targetFormat: 'mp3' };
-        }
-      }
-
-      onProgress?.(0.2);
-
-      // Check for native OS path (from native drag-and-drop)
-      const nativePath = getNativePath(file);
-      const targetExt = options.targetFormat.toLowerCase().replace(/^\./, '');
-
-      if (nativePath) {
-        // Stream directly from disk without copying into RAM!
-        const outputTempPath = `${nativePath}_clean.${targetExt}`;
-        const res = await this.executeNativeConversion({
-          operation: 'media_transcode',
-          input_path: nativePath,
-          output_path: outputTempPath,
-          file_name: fileName,
-          target_format: targetExt,
-          options: {
-            target_format: targetExt,
-            bitrate: options.bitrate,
-            start_time: options.trim?.startTime,
-            end_time: options.trim?.endTime,
-            lossless_trim: options.losslessTrim,
-          },
-        });
-
-        if (res.success && res.data instanceof Blob) {
-          return {
-            taskId: res.taskId,
-            success: true,
-            data: res.data,
-            outputFileName: res.outputFileName || fileName,
-            outputMimeType: `audio/${targetExt}`,
-            durationMs: res.durationMs,
-            originalSize: file.size,
-            resultSize: res.data.size,
-          };
-        }
-      }
-
-      // If in-memory file without native path, fallback to WASM engine
-      return this.fallbackAdapter.convertMedia(
-        taskOrFile,
-        targetFormatOrOptions,
-        optionsOrProgress,
-        onProgress,
-        signal
-      );
-    } catch (err: unknown) {
-      return {
-        taskId: `native_${Date.now()}`,
-        success: false,
-        error: getErrorMessage(err, 'Native desktop conversion failed.'),
-        durationMs: Math.round(performance.now() - startTime),
-      };
-    }
+    return this.fallbackAdapter.convertMedia(taskOrFile, targetFormatOrOptions, optionsOrProgress, onProgress, signal);
   }
 
   /**

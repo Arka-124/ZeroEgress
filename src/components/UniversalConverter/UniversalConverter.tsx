@@ -32,6 +32,8 @@ import {
 } from '../../engine/formatRegistry';
 import { executeUniversalConversion } from '../../engine/converterRouter';
 import { FormatPicker } from './FormatPicker';
+import { limitIntake, WEB_LIMITS } from '../../engine/webLimits';
+import { WebLimitsHint } from '../WebLimits';
 
 interface QueueItem {
   id: string;
@@ -80,9 +82,18 @@ export const UniversalConverter: React.FC = () => {
     };
   }, [queue]);
 
+  // The web app's queue holds WEB_LIMITS.maxFiles files (finished ones keep their output in memory).
+  const queueLength = useRef(0);
+  useEffect(() => {
+    queueLength.current = queue.length;
+  }, [queue]);
+
   // Add files to queue
-  const handleAddFiles = useCallback((files: File[]) => {
-    if (!files || files.length === 0) return;
+  const handleAddFiles = useCallback((incoming: File[]) => {
+    if (!incoming || incoming.length === 0) return;
+    const files = limitIntake(incoming, WEB_LIMITS.maxFiles - queueLength.current);
+    if (files.length === 0) return;
+    queueLength.current += files.length;
 
     const newItems: QueueItem[] = files.map((file) => {
       const sourceExt = normalizeExtension(file.name).toUpperCase() || 'BIN';
@@ -341,6 +352,7 @@ export const UniversalConverter: React.FC = () => {
         <p className="text-xs text-zinc-400 max-w-md font-mono">
           Videos, Audios, PDFs, DOCX, Images, Spreadsheets, Vectors, Fonts, Archives
         </p>
+        <WebLimitsHint video className="mt-2 max-w-md" />
       </div>
 
       {/* Queue View & Batch Actions */}

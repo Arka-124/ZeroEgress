@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { UploadCloud, FolderUp } from 'lucide-react';
+import { limitIntake } from '../../engine/webLimits.ts';
+import { WebLimitsHint } from '../WebLimits.tsx';
 
 export interface DropzoneProps {
   onFilesSelected: (files: File[]) => void;
@@ -23,6 +25,7 @@ export const Dropzone: React.FC<DropzoneProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dropzoneRef = useRef<HTMLDivElement>(null);
+  const showVideoLimit = Boolean(accept && /video/i.test(accept));
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -42,11 +45,12 @@ export const Dropzone: React.FC<DropzoneProps> = ({
     setIsDragging(false);
 
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const filesArray = Array.from(e.dataTransfer.files);
-      onFilesSelected(filesArray);
+      const filesArray = limitIntake(Array.from(e.dataTransfer.files));
+      if (filesArray.length > 0) onFilesSelected(filesArray);
     }
   };
 
+  // The file picker needs no check here: the page-wide intake guard trims input.files first.
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const filesArray = Array.from(e.target.files);
@@ -59,26 +63,14 @@ export const Dropzone: React.FC<DropzoneProps> = ({
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
       if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length > 0) {
-        const filesArray = Array.from(e.clipboardData.files);
-        // If accept filter exists, filter out mismatched files
-        if (accept) {
-          const matched = filesArray.filter((file) => {
-            if (accept.includes('image/*') && file.type.startsWith('image/')) return true;
-            if (accept.includes('pdf') && file.type.includes('pdf')) return true;
-            return true;
-          });
-          if (matched.length > 0) {
-            onFilesSelected(matched);
-          }
-        } else {
-          onFilesSelected(filesArray);
-        }
+        const filesArray = limitIntake(Array.from(e.clipboardData.files));
+        if (filesArray.length > 0) onFilesSelected(filesArray);
       }
     };
 
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [accept, onFilesSelected]);
+  }, [onFilesSelected]);
 
   return (
     <div
@@ -126,6 +118,7 @@ export const Dropzone: React.FC<DropzoneProps> = ({
             Ctrl+V paste
           </kbd>
         </div>
+        <WebLimitsHint video={showVideoLimit} />
       </div>
     </div>
   );

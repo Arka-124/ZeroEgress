@@ -8,6 +8,23 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [3.9] - 2026-12-05 (Minor)
+### Added
+- **FFmpeg ships inside every desktop installer** (Windows, macOS Apple silicon and Intel, Linux), so audio and video work without installing anything. The build is pinned by SHA-256 (`scripts/fetch-ffmpeg.mjs`) and installed as `zeroegress-ffmpeg` next to the app with its GPL license (`FFMPEG-LICENSE.txt`). An FFmpeg on the PATH is still used if the bundled one is missing.
+- **Desktop media runs on native FFmpeg with no limits.** Every audio and video conversion in the desktop app (Universal Converter, Video & Audio, GIF maker, trimmer) streams the file to disk in chunks, converts it there with progress and cancel, and keeps the source resolution. H.264 uses the GPU when a short test encode proves it works (NVIDIA NVENC, Intel Quick Sync, AMD AMF on Windows; VideoToolbox on Apple silicon); if the GPU refuses a file, the job is re-run on the CPU.
+- **Web app limits for quick jobs**: files up to 512 MB, 20 files per selection and in the converter queue, and re-encoded video saved at up to 720p. A notice names every file left out and why, with a link to the desktop app, and each drop area states the limits. They live in one file, `src/engine/webLimits.ts`.
+
+### Changed
+- Re-encoded video is rounded to even dimensions, so odd-sized sources no longer fail in H.264 and the other 4:2:0 encoders.
+- Desktop download links point to the Portal's download section.
+
+### Fixed
+- Dragging files onto drop areas in the Windows desktop app: Tauri's own file-drop handling no longer swallows the browser drop events.
+- GPU encoder detection no longer reports NVENC, Quick Sync or AMF just because FFmpeg was built with them.
+- Finding FFmpeg and probing encoders no longer runs on the desktop app's UI thread.
+
+---
+
 ## [3.8] - 2026-12-05 (Minor)
 ### Added
 - **PDF Studio: 36 tools in one searchable grid.** Organize (merge, split, visual organize, remove/extract pages, rotate, crop with automatic margin trim, page numbers); Optimize (compress, repair, OCR, grayscale); Convert to PDF (JPG/PNG/WebP/HEIC, camera Scan to PDF with document clean-up, Word/ODT/RTF, PowerPoint, Excel/ODS/CSV, HTML, Markdown, e-books); Convert from PDF (Word, PowerPoint, Excel, JPG/PNG/WebP, EPUB, HTML, Markdown, text, PDF/A); Edit & sign (text, images, shapes, white-out, highlight, freehand, drawn or typed signatures, watermark, form filling and flattening, metadata); Security (AES-256 protect, unlock, verified redaction).

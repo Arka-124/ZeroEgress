@@ -17,6 +17,8 @@ import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { urlRegistry } from '../../utils/urlRegistry';
 import { ffmpegService } from '../../engine/media/ffmpegService';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { isTauriEnvironment } from '../../engine/platform';
+import { WebLimitsHint } from '../WebLimits';
 
 interface CapturedFrame {
   id: string;
@@ -340,8 +342,9 @@ export const VideoGifFrames: React.FC = () => {
             Drop a video file here, or click to browse
           </h3>
           <p className="text-xs text-zinc-400 max-w-sm">
-            Supports MP4, WebM, MOV, and MKV. Runs 100% locally in browser memory.
+            Supports MP4, WebM, MOV, and MKV. Runs 100% locally{isTauriEnvironment() ? ' with native FFmpeg.' : ' in browser memory.'}
           </p>
+          <WebLimitsHint className="mt-2 max-w-sm" />
         </div>
       ) : (
         <div className="space-y-6">

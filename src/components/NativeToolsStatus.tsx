@@ -55,9 +55,9 @@ export const NativeToolsBanner: React.FC = () => {
     >
       <TriangleAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
       <div className="flex-1 space-y-0.5">
-        <p className="font-semibold">FFmpeg is not installed, so native video conversion is off.</p>
+        <p className="font-semibold">FFmpeg could not be started, so native video conversion is off.</p>
         <p className="text-amber-300/80">
-          Media tools keep working through the built-in WebAssembly engine, but large files and the MP3 watch-folder rule need FFmpeg. {FFMPEG_INSTALL_HINT}
+          Media tools keep working through the built-in WebAssembly engine, but large files, GPU encoding and the MP3 watch-folder rule need FFmpeg. {FFMPEG_INSTALL_HINT}
         </p>
       </div>
       <button

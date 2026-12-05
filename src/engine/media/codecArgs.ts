@@ -51,8 +51,26 @@ export const MEDIA_MIME: Record<string, string> = {
   jpg: 'image/jpeg',
 };
 
+/**
+ * Scale filter for re-encoded video. It rounds both sides down to even numbers (H.264 and
+ * the other 4:2:0 encoders reject odd sizes) and, given `maxShortSide`, shrinks the frame
+ * until its shorter side fits: 1080p and 4K become 720p, portrait video keeps its shape,
+ * smaller video is never enlarged.
+ */
+export function videoScaleFilter(maxShortSide?: number): string {
+  if (!maxShortSide) return 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+  const factor = `min(1\\,${maxShortSide}/min(iw\\,ih))`;
+  return `scale=trunc(iw*${factor}/2)*2:trunc(ih*${factor}/2)*2`;
+}
+
+export interface CodecArgOptions {
+  /** Cap for the shorter side of re-encoded video (the browser build's 720p limit). */
+  maxShortSide?: number;
+}
+
 /** Encoder arguments for converting to `target` (without input/output file names). */
-export function codecArgs(target: string, bitrate = '192k'): string[] {
+export function codecArgs(target: string, bitrate = '192k', options: CodecArgOptions = {}): string[] {
+  const scale = ['-vf', videoScaleFilter(options.maxShortSide)];
   switch (target) {
     // ---------------------------------------------------------------- audio
     case 'mp3':
@@ -83,26 +101,26 @@ export function codecArgs(target: string, bitrate = '192k'): string[] {
     case 'mp4':
     case 'mov':
     case 'm4v':
-      return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', ...(target === 'm4v' ? ['-f', 'mp4'] : [])];
+      return [...scale, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', ...(target === 'm4v' ? ['-f', 'mp4'] : [])];
     case 'mkv':
-      return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k'];
+      return [...scale, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k'];
     case 'ts':
-      return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-f', 'mpegts'];
+      return [...scale, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-f', 'mpegts'];
     case '3gp':
       return ['-c:v', 'libx264', '-preset', 'veryfast', '-profile:v', 'baseline', '-pix_fmt', 'yuv420p', '-vf', 'scale=-2:min(ih\\,480)', '-c:a', 'aac', '-b:a', '96k', '-ac', '1', '-ar', '22050', '-f', '3gp'];
     case 'webm':
-      return ['-c:v', 'libvpx', '-b:v', '1M', '-crf', '10', '-c:a', 'libvorbis', '-b:a', '160k'];
+      return [...scale, '-c:v', 'libvpx', '-b:v', '1M', '-crf', '10', '-c:a', 'libvorbis', '-b:a', '160k'];
     case 'ogv':
-      return ['-c:v', 'libtheora', '-q:v', '7', '-c:a', 'libvorbis', '-q:a', '5'];
+      return [...scale, '-c:v', 'libtheora', '-q:v', '7', '-c:a', 'libvorbis', '-q:a', '5'];
     case 'avi':
-      return ['-c:v', 'mpeg4', '-q:v', '4', '-c:a', 'libmp3lame', '-b:a', '192k'];
+      return [...scale, '-c:v', 'mpeg4', '-q:v', '4', '-c:a', 'libmp3lame', '-b:a', '192k'];
     case 'flv':
-      return ['-c:v', 'flv1', '-q:v', '4', '-c:a', 'libmp3lame', '-b:a', '128k', '-ar', '44100'];
+      return [...scale, '-c:v', 'flv1', '-q:v', '4', '-c:a', 'libmp3lame', '-b:a', '128k', '-ar', '44100'];
     case 'wmv':
-      return ['-c:v', 'wmv2', '-q:v', '4', '-c:a', 'wmav2', '-b:a', '160k', '-f', 'asf'];
+      return [...scale, '-c:v', 'wmv2', '-q:v', '4', '-c:a', 'wmav2', '-b:a', '160k', '-f', 'asf'];
     case 'mpeg':
     case 'mpg':
-      return ['-c:v', 'mpeg2video', '-q:v', '4', '-c:a', 'mp2', '-b:a', '192k', '-f', 'mpeg'];
+      return [...scale, '-c:v', 'mpeg2video', '-q:v', '4', '-c:a', 'mp2', '-b:a', '192k', '-f', 'mpeg'];
     case 'png':
     case 'jpg':
       // A representative still: the thumbnail filter picks the most typical of the first frames.

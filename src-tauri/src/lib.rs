@@ -2,6 +2,7 @@ pub mod cad_raw;
 pub mod capture;
 pub mod compliance;
 pub mod ffmpeg;
+pub mod media_jobs;
 pub mod office;
 pub mod watch_folders;
 
@@ -10,25 +11,6 @@ use std::fs;
 use std::path::Path;
 
 include!(concat!(env!("OUT_DIR"), "/root_pubkey.rs"));
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct NativeConvertOptions {
-    pub target_format: String,
-    pub quality: Option<f32>,
-    pub bitrate: Option<String>,
-    pub start_time: Option<f64>,
-    pub end_time: Option<f64>,
-    pub lossless_trim: Option<bool>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct NativeConvertResult {
-    pub success: bool,
-    pub output_file_name: String,
-    pub output_bytes: Vec<u8>,
-    pub duration_ms: u64,
-    pub error: Option<String>,
-}
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct SystemCapabilities {
@@ -71,7 +53,7 @@ pub struct NativeLicenseResult {
 /// Unified Request structure for uncapped CloudConvert native conversions
 #[derive(Debug, Serialize, Deserialize)]
 pub struct NativeConversionRequest {
-    pub operation: String, // "media_transcode", "office_to_pdf", "cad_dxf", "camera_raw", "pdf_redact", "pdfa_compliance", "forensic_hash", "website_capture"
+    pub operation: String, // "office_to_pdf", "cad_dxf", "camera_raw", "pdf_redact", "pdfa_compliance", "forensic_hash", "website_capture"
     pub input_path: Option<String>,
     pub output_path: Option<String>,
     pub input_bytes: Option<Vec<u8>>,
@@ -107,45 +89,6 @@ async fn execute_native_conversion(
     };
 
     match request.operation.as_str() {
-        "media_transcode" => {
-            let in_p = request.input_path.unwrap_or_else(|| "input.mp4".to_string());
-            let out_p = request.output_path.unwrap_or_else(|| format!("{in_p}_converted.{}", request.target_format));
-            let opts: ffmpeg::GpuTranscodeOptions = if let Some(v) = request.options {
-                serde_json::from_value(v).unwrap_or(ffmpeg::GpuTranscodeOptions {
-                    target_format: request.target_format.clone(),
-                    quality: None,
-                    bitrate: None,
-                    resolution: None,
-                    start_time: None,
-                    end_time: None,
-                    lossless_trim: None,
-                    extract_audio: None,
-                })
-            } else {
-                ffmpeg::GpuTranscodeOptions {
-                    target_format: request.target_format.clone(),
-                    quality: None,
-                    bitrate: None,
-                    resolution: None,
-                    start_time: None,
-                    end_time: None,
-                    lossless_trim: None,
-                    extract_audio: None,
-                }
-            };
-
-            let res = ffmpeg::transcode_media(&in_p, &out_p, &opts).await?;
-            Ok(NativeConversionResponse {
-                success: res.success,
-                output_file_name: res.output_file_name,
-                output_path: res.output_path,
-                output_bytes: res.output_bytes,
-                duration_ms: res.duration_ms,
-                details: Some(format!("GPU Encoder: {}", res.encoder_used)),
-                error: res.error,
-            })
-        }
-
         "office_to_pdf" => {
             let bytes = raw_bytes.ok_or_else(|| "No input bytes or readable file path provided for Office conversion".to_string())?;
             let temp_dir = std::env::temp_dir();
@@ -529,35 +472,6 @@ fn get_watch_folders_status_native() -> Result<Vec<watch_folders::WatchFolderSta
 }
 
 #[tauri::command]
-async fn convert_media_native(
-    input_path: String,
-    output_path: String,
-    options: NativeConvertOptions,
-) -> Result<NativeConvertResult, String> {
-    let opts = ffmpeg::GpuTranscodeOptions {
-        target_format: options.target_format,
-        quality: options.quality,
-        bitrate: options.bitrate,
-        resolution: None,
-        start_time: options.start_time,
-        end_time: options.end_time,
-        lossless_trim: options.lossless_trim,
-        extract_audio: None,
-    };
-
-    let res = ffmpeg::transcode_media(&input_path, &output_path, &opts).await?;
-    let bytes = res.output_bytes.unwrap_or_else(|| fs::read(&output_path).unwrap_or_default());
-
-    Ok(NativeConvertResult {
-        success: res.success,
-        output_file_name: res.output_file_name,
-        output_bytes: bytes,
-        duration_ms: res.duration_ms,
-        error: res.error,
-    })
-}
-
-#[tauri::command]
 fn compute_hash_native(file_bytes: Vec<u8>, algorithm: String) -> Result<String, String> {
     use sha2::{Digest, Sha256, Sha512};
 
@@ -582,15 +496,25 @@ fn compute_hash_native(file_bytes: Vec<u8>, algorithm: String) -> Result<String,
     }
 }
 
+/// Finding FFmpeg and probing GPU encoders takes a moment the first time, so these run on a
+/// worker thread instead of the main (UI) thread that synchronous commands use.
 #[tauri::command]
-fn get_hardware_acceleration_status_native() -> ffmpeg::HardwareAccelerationStatus {
-    ffmpeg::detect_hardware_encoders()
+async fn get_hardware_acceleration_status_native() -> Result<ffmpeg::HardwareAccelerationStatus, String> {
+    tauri::async_runtime::spawn_blocking(ffmpeg::detect_hardware_encoders)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-fn get_system_capabilities() -> SystemCapabilities {
-    let hw = ffmpeg::detect_hardware_encoders();
+async fn get_system_capabilities() -> Result<SystemCapabilities, String> {
+    tauri::async_runtime::spawn_blocking(system_capabilities)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+fn system_capabilities() -> SystemCapabilities {
     let ffmpeg_exists = ffmpeg::ffmpeg_available();
+    let hw = ffmpeg::detect_hardware_encoders();
     let browser = capture::find_headless_browser();
 
     SystemCapabilities {
@@ -611,7 +535,6 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             execute_native_conversion,
-            convert_media_native,
             compute_hash_native,
             get_system_capabilities,
             get_hardware_acceleration_status_native,
@@ -619,7 +542,13 @@ pub fn run() {
             redact_pdf_vector_native,
             start_watch_folder_native,
             stop_watch_folder_native,
-            get_watch_folders_status_native
+            get_watch_folders_status_native,
+            media_jobs::media_job_create,
+            media_jobs::media_job_append,
+            media_jobs::media_job_run,
+            media_jobs::media_job_read,
+            media_jobs::media_job_cancel,
+            media_jobs::media_job_cleanup
         ])
         .run(tauri::generate_context!())
         .expect("error while running ZeroEgress desktop application");

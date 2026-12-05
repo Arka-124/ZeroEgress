@@ -24,3 +24,6 @@ dist-ssr
 
 # Tauri / Rust build artifacts
 src-tauri/target/
+
+# FFmpeg fetched for the desktop installers (scripts/fetch-ffmpeg.mjs)
+src-tauri/binaries/

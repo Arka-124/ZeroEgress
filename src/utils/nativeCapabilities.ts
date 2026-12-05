@@ -1,4 +1,5 @@
-import { isTauriEnvironment, type NativeSystemCapabilities } from '../engine/adapters/desktopAdapter.ts';
+import type { NativeSystemCapabilities } from '../engine/adapters/desktopAdapter.ts';
+import { isTauriEnvironment } from '../engine/platform.ts';
 
 let cached: Promise<NativeSystemCapabilities | null> | null = null;
 
@@ -16,12 +17,12 @@ export function getNativeCapabilities(): Promise<NativeSystemCapabilities | null
   return cached;
 }
 
-/** Install hints shown when a native tool is missing. */
+/**
+ * Install hints shown when a native tool is missing. The installers bundle FFmpeg, so it is
+ * missing only if that copy was removed or cannot run.
+ */
 export const FFMPEG_INSTALL_HINT =
-  'Install FFmpeg and make sure `ffmpeg` is on your PATH (Windows: winget install Gyan.FFmpeg · macOS: brew install ffmpeg · Linux: your package manager), then restart ZeroEgress.';
+  'The installer includes FFmpeg, so reinstalling ZeroEgress restores it. An FFmpeg on your PATH works too (Windows: winget install Gyan.FFmpeg · macOS: brew install ffmpeg · Linux: your package manager); restart ZeroEgress afterwards.';
 
 export const BROWSER_INSTALL_HINT =
   'Install Microsoft Edge, Google Chrome or Chromium to capture local pages headlessly.';
-
-/** Where desktop builds are published. */
-export const DESKTOP_DOWNLOAD_URL = 'https://github.com/Arka-124/ZeroEgress/releases';

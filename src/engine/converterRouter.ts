@@ -9,6 +9,7 @@
 import { zipSync, unzipSync } from 'fflate';
 import { normalizeExtension, detectSourceCategory, isRawCameraFormat, listTargets } from './formatRegistry.ts';
 import { toBlobUint8Array } from '../utils/errorUtils.ts';
+import { oversizeError } from './webLimits.ts';
 
 export interface ConversionOutput {
   blob: Blob;
@@ -134,6 +135,8 @@ export async function executeUniversalConversion(file: File, targetFormat: strin
   if (!listTargets(file.name, file.type).includes(target)) {
     throw new Error(`Converting .${ext || '?'} to .${target} is not supported. Pick one of the formats offered for this file.`);
   }
+  const tooLarge = oversizeError(file);
+  if (tooLarge) throw new Error(tooLarge);
 
   // Archives: pack any file, or repack an archive into another archive format.
   if (ARCHIVE_TARGETS.includes(target)) return toArchive(file, target, base, onProgress);

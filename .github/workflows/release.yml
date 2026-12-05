@@ -16,12 +16,16 @@ jobs:
       matrix:
         include:
           - platform: macos-latest
+            target: aarch64-apple-darwin
             args: '--target aarch64-apple-darwin'
           - platform: macos-latest
+            target: x86_64-apple-darwin
             args: '--target x86_64-apple-darwin'
           - platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
             args: ''
           - platform: windows-latest
+            target: x86_64-pc-windows-msvc
             args: ''
 
     runs-on: ${{ matrix.platform }}
@@ -46,6 +50,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run lint
+
+      # Every installer carries FFmpeg (checked against pinned SHA-256s), so media tools work
+      # without installing anything. tauri.ffmpeg.conf.json adds it as a sidecar plus its license.
+      - name: Fetch the bundled FFmpeg
+        run: node scripts/fetch-ffmpeg.mjs ${{ matrix.target }}
 
       # Tauri tries to import APPLE_CERTIFICATE whenever the variable exists, even when it is
       # empty, so the Apple secrets are only exported when they are configured. Without them
@@ -78,7 +87,7 @@ jobs:
           releaseBody: 'Automated Tauri v2 desktop release with SHA256SUMS.txt verification manifest.'
           releaseDraft: true
           prerelease: false
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} --config src-tauri/tauri.ffmpeg.conf.json
 
   checksums:
     needs: build-tauri

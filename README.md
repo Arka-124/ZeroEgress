@@ -10,7 +10,7 @@
 ZeroEgress separates UI components from execution engines via a dual-runtime adapter layer (`src/engine/`):
 
 - **Browser Sandbox (`BrowserAdapter`)**: Runs 100% locally in WebAssembly, Web Workers, OffscreenCanvas, and Service Worker cache. All `pdfjs-dist`, `@ffmpeg/core`, and `tesseract.js` assets (including `.traineddata.gz` language models) are bundled locally with zero external CDN requests.
-- **Native Desktop (`DesktopAdapter` + `src-tauri/`)**: Tauri v2 Rust backend providing native FFmpeg/GPU hardware-accelerated transcoding, Office-to-PDF, CAD/RAW parsing, PDF/A compliance, vector PDF redaction, OCR, and local watch folders.
+- **Native Desktop (`DesktopAdapter` + `src-tauri/`)**: Tauri v2 Rust backend providing native FFmpeg transcoding with GPU H.264 (FFmpeg is bundled in the installers; see `src-tauri/src/media_jobs.rs`), Office-to-PDF, CAD/RAW parsing, PDF/A compliance, vector PDF redaction, OCR, and local watch folders.
 - **Enforced Content-Security-Policy**: The production web build and the desktop app both ship `default-src 'self'` with no `unsafe-eval`, so the browser itself refuses requests to any other origin. The auditor below measures; the CSP enforces.
 - **Real-Time Egress Auditor (`src/utils/networkAuditor.ts`)**: Monitors `fetch`, `XMLHttpRequest`, `Worker`/`SharedWorker`, `WebSocket`, and `navigator.sendBeacon` to verify zero external data egress.
 - **Offline Ed25519 Licensing (`src/engine/license/`)**: Verifies `ZE-PRO.<payload>.<signature>` keys offline using RFC 8032 Ed25519 against a shared `rootPublicKey.json` used by both TypeScript and Rust (`src-tauri/build.rs`).
@@ -28,8 +28,9 @@ ZeroEgress separates UI components from execution engines via a dual-runtime ada
   - *Processing receipts*: a JSON record with SHA-256 hashes of every input and output and the network requests made during the job; **Verify a receipt** proves a file is exactly what a job produced.
 - **Images & Visual Design**: Watermarking, Potrace bitmap-to-SVG tracing, SVGO optimization, Font conversion (TTF/OTF/WOFF/WOFF2), and CAD/Camera RAW previews.
 - **Video & Audio Studio**: FFmpeg WASM / native transcoding, audio extraction, lossless trimming, GIF/frame extraction, and screen/tab capture with HTML to PDF.
+- **Web app limits**: the browser build opens files up to 512 MB, takes 20 at a time and saves re-encoded video at up to 720p, and says so with a link to the desktop app, which has no such limits. Tune them in `src/engine/webLimits.ts`.
 - **Data, Archives & Tables**: ZIP/TAR/TAR.GZ archives (`fflate`), Spreadsheet conversion (`XLSX`/`ODS`/`CSV`/`JSON`), and Web Worker-backed JSON/CSV/YAML formatting.
-- **Watch Folders (desktop app)**: Drop files into a folder and they are converted as soon as they finish copying: images to lossless WebP, image metadata stripping, or media to MP3. The MP3 rule needs FFmpeg on the PATH; the app checks for FFmpeg and a headless Chromium/Edge and tells you how to install what is missing (Architecture → "Native tools on this computer").
+- **Watch Folders (desktop app)**: Drop files into a folder and they are converted as soon as they finish copying: images to lossless WebP, image metadata stripping, or media to MP3 with the bundled FFmpeg. The app checks for FFmpeg and a headless Chromium/Edge and tells you how to fix what is missing (Architecture → "Native tools on this computer").
 - **Privacy, Security & Forensics**: Lossless binary EXIF/XMP/IPTC metadata scrubber, vector PDF redaction, and SHA-256/SHA-512/MD5 hash auditing.
 
 ---
@@ -52,4 +53,10 @@ npm run build
 # Bump version (two-part MAJOR.MINOR) & update CHANGELOG.md
 npm run version:minor -- "Summary of minor change"
 npm run version:major -- "Summary of major change"
+
+# Desktop installer with FFmpeg bundled, as the release workflow builds it
+node scripts/fetch-ffmpeg.mjs            # pinned build for this machine, SHA-256 checked
+npx tauri build --config src-tauri/tauri.ffmpeg.conf.json
 ```
+
+`npx tauri dev` works without the bundled FFmpeg: the app then uses `ZEROEGRESS_FFMPEG` or an `ffmpeg` on the PATH.

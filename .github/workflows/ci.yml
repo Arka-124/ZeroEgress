@@ -33,4 +33,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
       - run: cargo check --manifest-path src-tauri/Cargo.toml
+      # Fetch the FFmpeg the Linux installers bundle, so the media tests convert to every
+      # format with the exact binary that ships.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/fetch-ffmpeg.mjs x86_64-unknown-linux-gnu
       - run: cargo test --manifest-path src-tauri/Cargo.toml
+        env:
+          ZEROEGRESS_FFMPEG: ${{ github.workspace }}/src-tauri/binaries/zeroegress-ffmpeg-x86_64-unknown-linux-gnu
