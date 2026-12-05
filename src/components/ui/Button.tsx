@@ -18,7 +18,7 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseStyles =
-    'inline-flex items-center justify-center font-medium transition-all duration-150 focus:outline-none focus:ring-1 focus:ring-zinc-400 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none select-none rounded-md cursor-pointer';
+    'inline-flex items-center justify-center font-medium transition-[transform,background-color,border-color,color,opacity,box-shadow] duration-200 ease-spring focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 active:scale-[0.96] active:duration-75 disabled:opacity-50 disabled:pointer-events-none select-none rounded-md cursor-pointer';
 
   const sizeStyles = {
     sm: 'text-xs px-2.5 py-1.5 gap-1.5',

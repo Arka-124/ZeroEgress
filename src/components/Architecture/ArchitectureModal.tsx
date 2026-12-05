@@ -44,8 +44,8 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
   const hasServiceWorker = typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-150 overflow-y-auto">
-      <div className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6 text-zinc-100 my-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/55 animate-in fade-in duration-150 overflow-y-auto">
+      <div className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto glass glass-strong rounded-2xl p-6 sm:p-8 space-y-6 text-zinc-100 my-8">
         {/* Header */}
         <div className="flex items-start justify-between pb-4 border-b border-zinc-800">
           <div className="flex items-center gap-3">

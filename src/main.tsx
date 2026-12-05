@@ -3,7 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import './index.css';
 import App from './App.tsx';
+import { installGlassEnvironment } from './components/ui/glass/glassEnvironment.ts';
 import { installWebIntakeGuard, webLimitsApply } from './engine/webLimits.ts';
+
+// Decide how much of the glass material this device runs (lens warp, lite mode).
+installGlassEnvironment();
 
 // Register offline Service Worker caching
 registerSW({ immediate: true });

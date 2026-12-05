@@ -568,7 +568,7 @@ export const DataTools: React.FC = () => {
                     type="button"
                     onClick={handleDownloadOutput}
                     disabled={!outputContent || !!conversionError}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-zinc-100 text-zinc-950 font-semibold hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-zinc-100 text-zinc-950 font-semibold hover:bg-zinc-50 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download</span>

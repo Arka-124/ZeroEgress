@@ -54,6 +54,8 @@ export interface JobState {
   error: string | null;
   outputs: OutputFile[];
   receipt: ProcessingReceipt | null;
+  /** Total size of the inputs of the last run, for the before → after size line. */
+  inputBytes: number;
 }
 
 /**
@@ -61,13 +63,13 @@ export interface JobState {
  * outputs, the settings used, and how many requests left this device while it ran.
  */
 export function useJob() {
-  const [state, setState] = useState<JobState>({ busy: false, progress: 0, label: '', error: null, outputs: [], receipt: null });
+  const [state, setState] = useState<JobState>({ busy: false, progress: 0, label: '', error: null, outputs: [], receipt: null, inputBytes: 0 });
   const running = useRef(false);
 
   const run = useCallback(async (meta: JobMeta, work: (report: Report) => Promise<OutputFile[]>): Promise<OutputFile[] | null> => {
     if (running.current) return null;
     running.current = true;
-    setState({ busy: true, progress: 0, label: 'Starting…', error: null, outputs: [], receipt: null });
+    setState({ busy: true, progress: 0, label: 'Starting…', error: null, outputs: [], receipt: null, inputBytes: 0 });
     const report: Report = (ratio, label) =>
       setState((s) => ({ ...s, progress: Math.max(0, Math.min(1, ratio)), label: label ?? s.label }));
     const networkBefore = networkAuditor.getReport();
@@ -85,7 +87,8 @@ export function useJob() {
         networkAfter: networkAuditor.getReport(),
         version: APP_VERSION,
       }).catch(() => null);
-      setState({ busy: false, progress: 1, label: 'Done', error: null, outputs, receipt });
+      const inputBytes = meta.inputs.reduce((sum, i) => sum + (i.data?.size ?? 0), 0);
+      setState({ busy: false, progress: 1, label: 'Done', error: null, outputs, receipt, inputBytes });
       return outputs;
     } catch (err) {
       setState((s) => ({ ...s, busy: false, error: getErrorMessage(err, 'Something went wrong while processing the file.') }));
@@ -95,7 +98,7 @@ export function useJob() {
     }
   }, []);
 
-  const reset = useCallback(() => setState({ busy: false, progress: 0, label: '', error: null, outputs: [], receipt: null }), []);
+  const reset = useCallback(() => setState({ busy: false, progress: 0, label: '', error: null, outputs: [], receipt: null, inputBytes: 0 }), []);
   const fail = useCallback((message: string) => setState((s) => ({ ...s, error: message })), []);
 
   return { ...state, run, reset, fail };

@@ -1,16 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Moon, Sun, Wifi, WifiOff, FileCode2, Layers, Key, MonitorDown } from 'lucide-react';
+import { ShieldCheck, Moon, Sun, Wifi, WifiOff, FileCode2, Layers, Key, MonitorDown, Volume2, VolumeX } from 'lucide-react';
 import { DESKTOP_APP_URL, webLimitsApply } from '../engine/webLimits.ts';
 import { getStoredLicense } from '../engine/license/licenseVerifier.ts';
 import type { LicenseVerificationResult } from '../engine/license/types.ts';
 import { APP_VERSION } from '../version.ts';
+import { GlassPanel } from './ui/glass/GlassPanel.tsx';
+import { isSoundEnabled, setSoundEnabled } from './ui/motion/feedback.ts';
 
 export interface HeaderProps {
   onOpenPrivacyInfo?: () => void;
   onOpenLicense?: () => void;
   onOpenArchitecture?: () => void;
   isDark: boolean;
-  onToggleTheme: () => void;
+  /** Gets the click point so the new theme can grow out of the button. */
+  onToggleTheme: (origin?: { x: number; y: number }) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -24,6 +27,7 @@ export const Header: React.FC<HeaderProps> = ({
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [license, setLicense] = useState<LicenseVerificationResult | null>(null);
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -49,15 +53,20 @@ export const Header: React.FC<HeaderProps> = ({
   const tier = license?.isValid && license.payload?.tier ? license.payload.tier.toUpperCase() : null;
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md transition-colors">
+    <GlassPanel
+      as="header"
+      liquid
+      specular
+      className="sticky top-0 z-40 w-full !border-x-0 !border-t-0 !rounded-none"
+    >
       <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 h-14 flex items-center justify-between gap-4">
         {/* Left: Brand Identity */}
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-100 shadow-sm">
-            <Layers className="w-4 h-4 text-zinc-200" />
+          <div className="w-8 h-8 rounded-lg bg-accent-soft border border-accent/30 flex items-center justify-center shadow-[0_0_18px_-4px_var(--ze-accent)]">
+            <Layers className="w-4 h-4 text-accent" />
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold tracking-tight text-zinc-100">
+            <span className="font-display text-sm font-semibold tracking-tight text-zinc-100">
               ZeroEgress
             </span>
             <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
@@ -150,10 +159,29 @@ export const Header: React.FC<HeaderProps> = ({
             <span>Architecture</span>
           </button>
 
+          {/* Completion sound (off by default) */}
+          <button
+            type="button"
+            onClick={() => {
+              const next = !soundOn;
+              setSoundEnabled(next);
+              setSoundOn(next);
+            }}
+            className="p-2 rounded-md border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-colors cursor-pointer active:scale-95"
+            aria-label={soundOn ? 'Turn off completion sound' : 'Turn on completion sound'}
+            aria-pressed={soundOn}
+            title={soundOn ? 'Completion sound: on' : 'Completion sound: off'}
+          >
+            {soundOn ? <Volume2 className="w-3.5 h-3.5 text-accent" /> : <VolumeX className="w-3.5 h-3.5" />}
+          </button>
+
           {/* Theme Toggle Button */}
           <button
             type="button"
-            onClick={onToggleTheme}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              onToggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+            }}
             className="p-2 rounded-md border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-colors cursor-pointer"
             aria-label="Toggle theme"
             title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -162,6 +190,6 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         </div>
       </div>
-    </header>
+    </GlassPanel>
   );
 };

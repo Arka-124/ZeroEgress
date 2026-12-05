@@ -22,7 +22,7 @@ const DesktopLink: React.FC<{ children: React.ReactNode; className?: string }> =
     rel="noopener noreferrer"
     // Hints sit inside clickable drop areas; following the link must not open a file picker.
     onClick={(e) => e.stopPropagation()}
-    className={`pointer-events-auto underline underline-offset-2 hover:text-white ${className}`}
+    className={`pointer-events-auto underline underline-offset-2 hover:text-zinc-50 ${className}`}
   >
     {children}
   </a>
@@ -74,7 +74,7 @@ export const WebLimitNotice: React.FC = () => {
         type="button"
         onClick={() => setLines([])}
         aria-label="Dismiss"
-        className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+        className="p-1 rounded-md text-zinc-400 hover:text-zinc-50 hover:bg-zinc-800 cursor-pointer"
       >
         <X className="w-3.5 h-3.5" />
       </button>

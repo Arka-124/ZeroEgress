@@ -177,7 +177,7 @@ export const WatchFolders: React.FC<WatchFoldersProps> = ({ onOpenLicense }) => 
               href={DESKTOP_APP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block mt-1 font-mono underline underline-offset-2 hover:text-white"
+              className="inline-block mt-1 font-mono underline underline-offset-2 hover:text-zinc-50"
             >
               Get the desktop app →
             </a>

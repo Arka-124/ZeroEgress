@@ -147,7 +147,7 @@ export const FormatPicker: React.FC<FormatPickerProps> = ({
                   className={`w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium transition-colors text-left cursor-pointer ${
                     isActive
                       ? 'bg-zinc-800/90 text-white font-semibold'
-                      : 'text-zinc-300 hover:bg-zinc-900 hover:text-white'
+                      : 'text-zinc-300 hover:bg-zinc-900 hover:text-zinc-50'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">

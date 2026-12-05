@@ -78,7 +78,7 @@ export const UpdateNotice: React.FC = () => {
           type="button"
           onClick={() => setDismissed(s.version)}
           aria-label="Hide update notice"
-          className="p-1 rounded-md text-zinc-500 hover:text-white hover:bg-zinc-800 cursor-pointer"
+          className="p-1 rounded-md text-zinc-500 hover:text-zinc-50 hover:bg-zinc-800 cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
         </button>

@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { UploadCloud, FolderUp } from 'lucide-react';
 import { limitIntake } from '../../engine/webLimits.ts';
 import { WebLimitsHint } from '../WebLimits.tsx';
+import { DotField } from './motion/DotField.tsx';
+import { VaultEmblem } from './motion/VaultEmblem.tsx';
 
 export interface DropzoneProps {
   onFilesSelected: (files: File[]) => void;
@@ -81,10 +83,11 @@ export const Dropzone: React.FC<DropzoneProps> = ({
       onClick={() => fileInputRef.current?.click()}
       className={`relative group cursor-pointer border border-dashed rounded-xl p-5 sm:p-8 lg:p-10 xl:p-12 transition-all duration-200 text-center select-none w-full ${
         isDragging
-          ? 'border-zinc-300 bg-zinc-900/80 scale-[1.005]'
+          ? 'border-accent/70 bg-zinc-900/70 scale-[1.005]'
           : 'border-zinc-800 bg-zinc-950/40 hover:border-zinc-700 hover:bg-zinc-900/30'
       } ${className}`}
     >
+      <DotField />
       <input
         ref={fileInputRef}
         type="file"
@@ -94,16 +97,18 @@ export const Dropzone: React.FC<DropzoneProps> = ({
         className="hidden"
       />
 
-      <div className="flex flex-col items-center justify-center space-y-3 pointer-events-none">
-        <div
-          className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-            isDragging
-              ? 'bg-zinc-100 text-zinc-950'
-              : 'bg-zinc-900 border border-zinc-800 text-zinc-400 group-hover:text-zinc-200 group-hover:border-zinc-700'
-          }`}
-        >
-          {isDragging ? <FolderUp className="w-6 h-6" /> : <UploadCloud className="w-6 h-6" />}
-        </div>
+      <div className="relative flex flex-col items-center justify-center space-y-3 pointer-events-none">
+        <VaultEmblem active={isDragging} className="my-2">
+          <div
+            className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ease-spring ${
+              isDragging
+                ? 'bg-accent text-accent-contrast scale-110 shadow-[0_0_28px_-6px_var(--ze-accent)]'
+                : 'bg-zinc-900 border border-zinc-800 text-zinc-400 group-hover:text-accent group-hover:border-accent/40'
+            }`}
+          >
+            {isDragging ? <FolderUp className="w-6 h-6" /> : <UploadCloud className="w-6 h-6" />}
+          </div>
+        </VaultEmblem>
 
         <div>
           <p className="text-sm font-medium text-zinc-200">{title}</p>

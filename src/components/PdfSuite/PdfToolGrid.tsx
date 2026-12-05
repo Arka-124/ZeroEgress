@@ -213,7 +213,7 @@ export const PdfToolGrid: React.FC<{ initialTool?: string }> = ({ initialTool })
                   key={t.id}
                   type="button"
                   onClick={() => setActive(t.id)}
-                  className="group text-left p-4 rounded-xl border border-zinc-800 bg-zinc-900/40 hover:bg-zinc-900 hover:border-zinc-700 transition-colors cursor-pointer flex gap-3"
+                  className="lift group text-left p-4 rounded-xl border border-zinc-800 bg-zinc-900/40 hover:bg-zinc-900 hover:border-zinc-700 cursor-pointer flex gap-3"
                 >
                   <span className="w-10 h-10 shrink-0 rounded-lg bg-zinc-950 border border-zinc-800 group-hover:border-zinc-700 flex items-center justify-center">{t.icon}</span>
                   <span className="min-w-0">

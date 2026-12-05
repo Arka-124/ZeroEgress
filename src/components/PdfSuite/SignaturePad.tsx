@@ -83,8 +83,8 @@ export const SignaturePad: React.FC<{ onDone: (sig: SignatureImage) => void; onC
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Create signature">
-      <div className="w-full max-w-xl rounded-2xl border border-zinc-800 bg-zinc-900 p-5 space-y-4 shadow-2xl">
+    <div className="fixed inset-0 z-50 bg-zinc-950/55 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Create signature">
+      <div className="w-full max-w-xl glass glass-strong rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between">
           <p className="text-sm font-semibold text-zinc-100">Your signature</p>
           <button type="button" onClick={onCancel} className="p-1 text-zinc-400 hover:text-zinc-100" aria-label="Close">

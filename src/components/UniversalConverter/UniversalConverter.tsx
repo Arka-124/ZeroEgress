@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
+import { DotField, VaultEmblem, SizeDelta, ProgressRing, celebrate } from '../ui/motion/index.ts';
 import { urlRegistry } from '../../utils/urlRegistry';
 import { getErrorMessage, toBlobUint8Array } from '../../utils/errorUtils';
 import { zip } from 'fflate';
@@ -185,6 +186,12 @@ export const UniversalConverter: React.FC = () => {
             : i
         )
       );
+      const row = document.querySelector<HTMLElement>(`[data-queue-id="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+      celebrate({
+        inputBytes: item.file.size,
+        outputBytes: result.blob.size,
+        origin: row ? { x: row.left + row.width - 80, y: row.top + row.height / 2 } : undefined,
+      });
     } catch (err: unknown) {
       console.error('Conversion failed for item:', id, err);
       setQueue((prev) =>
@@ -321,10 +328,11 @@ export const UniversalConverter: React.FC = () => {
       {/* Universal Dropzone */}
       <div
         onClick={() => fileInputRef.current?.click()}
-        className={`group relative rounded-2xl border-2 border-dashed border-zinc-800 hover:border-zinc-600 bg-zinc-900/30 hover:bg-zinc-900/50 transition-all duration-200 flex flex-col items-center justify-center text-center cursor-pointer ${
+        className={`group relative overflow-hidden rounded-2xl border-2 border-dashed border-zinc-800 hover:border-accent/50 bg-zinc-900/30 hover:bg-zinc-900/50 transition-all duration-200 flex flex-col items-center justify-center text-center cursor-pointer ${
           queue.length === 0 ? 'p-14 min-h-[340px]' : 'p-6 min-h-[140px]'
         }`}
       >
+        <DotField />
         <input
           ref={fileInputRef}
           type="file"
@@ -336,23 +344,25 @@ export const UniversalConverter: React.FC = () => {
           className="hidden"
         />
 
-        <div
-          className={`rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 group-hover:text-zinc-100 group-hover:scale-105 transition-all shadow-md ${
-            queue.length === 0 ? 'w-16 h-16 mb-4' : 'w-10 h-10 mb-2'
-          }`}
-        >
-          <UploadCloud className={queue.length === 0 ? 'w-8 h-8 text-amber-400' : 'w-5 h-5 text-amber-400'} />
-        </div>
+        <VaultEmblem className={queue.length === 0 ? 'mb-6 mt-2' : 'mb-3 scale-75'}>
+          <div
+            className={`relative rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 group-hover:text-zinc-100 group-hover:scale-105 group-hover:border-amber-400/40 transition-all duration-300 ease-spring shadow-md ${
+              queue.length === 0 ? 'w-16 h-16' : 'w-10 h-10'
+            }`}
+          >
+            <UploadCloud className={queue.length === 0 ? 'w-8 h-8 text-amber-400' : 'w-5 h-5 text-amber-400'} />
+          </div>
+        </VaultEmblem>
 
-        <h3 className="text-base font-semibold text-zinc-100 mb-1">
+        <h3 className="relative font-display text-base font-semibold text-zinc-100 mb-1">
           {queue.length === 0
             ? 'Drop files here to convert (Any Format)'
             : 'Drop additional files to add to queue'}
         </h3>
-        <p className="text-xs text-zinc-400 max-w-md font-mono">
+        <p className="relative text-xs text-zinc-400 max-w-md font-mono">
           Videos, Audios, PDFs, DOCX, Images, Spreadsheets, Vectors, Fonts, Archives
         </p>
-        <WebLimitsHint video className="mt-2 max-w-md" />
+        <WebLimitsHint video className="relative mt-2 max-w-md" />
       </div>
 
       {/* Queue View & Batch Actions */}
@@ -378,7 +388,7 @@ export const UniversalConverter: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleApplyToAllMatching(firstCategory, queue[0].targetFormat)}
-                  className="px-2.5 py-1.5 rounded-lg border border-zinc-800 bg-zinc-900 text-[11px] font-mono text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg border border-zinc-800 bg-zinc-900 text-[11px] font-mono text-zinc-300 hover:text-zinc-50 hover:bg-zinc-800 transition-colors cursor-pointer"
                   title={`Apply ${queue[0].targetFormat} to all ${firstCategory} files`}
                 >
                   Apply <span className="text-amber-400 font-bold uppercase">{queue[0].targetFormat}</span> to all
@@ -413,10 +423,12 @@ export const UniversalConverter: React.FC = () => {
 
           {/* Per-File Queue Rows */}
           <div className="space-y-2.5">
-            {queue.map((item) => (
+            {queue.map((item, index) => (
               <div
                 key={item.id}
-                className="p-3.5 sm:p-4 rounded-xl border border-zinc-800/90 bg-zinc-950/70 hover:border-zinc-700/80 transition-all flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-md"
+                data-queue-id={item.id}
+                style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
+                className="animate-queue-in p-3.5 sm:p-4 rounded-xl border border-zinc-800/90 bg-zinc-950/70 hover:border-zinc-700/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-md"
               >
                 {/* File Details */}
                 <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -434,13 +446,11 @@ export const UniversalConverter: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400 mt-0.5">
-                      <span>{formatBytes(item.file.size)}</span>
-                      {item.resultSize && (
-                        <>
-                          <span>→</span>
-                          <span className="text-zinc-200">{formatBytes(item.resultSize)}</span>
-                        </>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-zinc-400 mt-0.5">
+                      {item.resultSize ? (
+                        <SizeDelta before={item.file.size} after={item.resultSize} />
+                      ) : (
+                        <span>{formatBytes(item.file.size)}</span>
                       )}
                       {item.durationMs && (
                         <span className="text-emerald-400">({item.durationMs}ms)</span>
@@ -473,21 +483,14 @@ export const UniversalConverter: React.FC = () => {
                   )}
 
                   {item.status === 'converting' && (
-                    <div className="flex items-center gap-2 min-w-[120px]">
-                      <div className="w-full bg-zinc-800 h-2 rounded-full overflow-hidden">
-                        <div
-                          className="bg-amber-400 h-full transition-all duration-150"
-                          style={{ width: `${item.progress}%` }}
-                        />
-                      </div>
-                      <span className="text-[10px] font-mono text-zinc-400 shrink-0">
-                        {item.progress}%
-                      </span>
+                    <div className="flex items-center gap-2 animate-pop-in">
+                      <ProgressRing value={item.progress} />
+                      <span className="text-[10px] font-mono text-zinc-400 shrink-0">Converting…</span>
                     </div>
                   )}
 
                   {item.status === 'completed' && item.resultBlob && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 animate-flip-in">
                       <Button
                         variant="primary"
                         size="sm"

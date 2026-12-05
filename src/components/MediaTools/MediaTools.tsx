@@ -605,7 +605,7 @@ export const MediaTools: React.FC<MediaToolsProps> = ({ isTrimmerMode = false })
                 <button
                   type="button"
                   onClick={handleStartConversion}
-                  className="w-full py-3.5 rounded-xl bg-zinc-100 text-zinc-950 font-semibold text-sm hover:bg-white transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3.5 rounded-xl bg-zinc-100 text-zinc-950 font-semibold text-sm hover:bg-zinc-50 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <RefreshCw className="w-4 h-4" />
                   <span>

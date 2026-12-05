@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import {
   FileText,
   ImageIcon,
@@ -28,6 +29,9 @@ import {
   Workflow,
   ReceiptText,
 } from 'lucide-react';
+import { AmbientBackdrop, GlassFilters, GlassPanel } from './components/ui/glass/index.ts';
+import { switchTheme, getBytesSaved, SAVINGS_EVENT } from './components/ui/motion/index.ts';
+import { formatBytes } from './utils/fileUtils';
 import { Header } from './components/Header';
 import { MetadataScrubber } from './components/MetadataScrubber/MetadataScrubber';
 import { DataTools } from './components/DataTools/DataTools';
@@ -69,6 +73,17 @@ export type ImagesSubTool = 'watermark' | 'vector_svgo' | 'font' | 'cad_raw';
 export type MediaSubTool = 'gif_frames' | 'trimmer' | 'capture';
 export type DataSubTool = 'archives' | 'table_viewer' | 'structured' | 'watch_folders';
 export type PrivacySubTool = 'metadata' | 'redact' | 'hash_audit';
+
+/** Faint glow at the top of the workspace, one colour per category (matches the tab icons). */
+const CATEGORY_TINTS: Record<MasterCategory, string> = {
+  universal: 'rgb(251 191 36 / 0.10)',
+  documents: 'rgb(59 130 246 / 0.10)',
+  images: 'rgb(16 185 129 / 0.10)',
+  media: 'rgb(168 85 247 / 0.10)',
+  data: 'rgb(245 158 11 / 0.09)',
+  privacy: 'rgb(45 212 191 / 0.10)',
+  workflows: 'rgb(139 92 246 / 0.10)',
+};
 
 const categoryTitles: Record<MasterCategory, string> = {
   universal: '⚡ Universal Converter',
@@ -123,6 +138,45 @@ export const App: React.FC = () => {
     window.addEventListener('resize', checkNavScroll);
     return () => window.removeEventListener('resize', checkNavScroll);
   }, [checkNavScroll]);
+
+  // Sliding pill behind the active category: measured from the active button.
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const positionIndicator = useCallback(() => {
+    const nav = navRef.current;
+    const pill = indicatorRef.current;
+    if (!nav || !pill) return;
+    const btn = nav.querySelector<HTMLElement>(`[data-cat="${activeCategory}"]`);
+    if (!btn) return;
+    pill.style.width = `${btn.offsetWidth}px`;
+    pill.style.height = `${btn.offsetHeight}px`;
+    pill.style.transform = `translate(${btn.offsetLeft}px, ${btn.offsetTop}px)`;
+    pill.style.opacity = '1';
+  }, [activeCategory]);
+
+  useLayoutEffect(() => {
+    positionIndicator();
+    const nav = navRef.current;
+    if (!nav) return;
+    const ro = new ResizeObserver(positionIndicator);
+    ro.observe(nav);
+    nav.querySelectorAll('[data-cat]').forEach((el) => ro.observe(el));
+    document.fonts?.ready.then(positionIndicator).catch(() => {});
+    return () => ro.disconnect();
+  }, [positionIndicator]);
+
+  // Keep the active tab in view when it changes (e.g. on narrow screens).
+  useEffect(() => {
+    const btn = navRef.current?.querySelector<HTMLElement>(`[data-cat="${activeCategory}"]`);
+    btn?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  }, [activeCategory]);
+
+  // Running total of bytes saved on this device, shown in the footer.
+  const [bytesSaved, setBytesSaved] = useState(() => getBytesSaved());
+  useEffect(() => {
+    const refresh = () => setBytesSaved(getBytesSaved());
+    window.addEventListener(SAVINGS_EVENT, refresh);
+    return () => window.removeEventListener(SAVINGS_EVENT, refresh);
+  }, []);
 
   const scrollNav = (direction: 'left' | 'right') => {
     if (navRef.current) {
@@ -215,22 +269,32 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  const toggleTheme = () => setIsDark((prev) => !prev);
+  const toggleTheme = (origin?: { x: number; y: number }) => {
+    const next = !isDark;
+    switchTheme(() => {
+      document.documentElement.classList.toggle('dark', next);
+      flushSync(() => setIsDark(next));
+    }, origin);
+  };
 
   return (
-    <div className="min-h-screen w-full bg-zinc-950 text-zinc-100 flex flex-col font-sans transition-colors selection:bg-zinc-800 selection:text-zinc-100 relative">
+    <div className="min-h-screen w-full text-zinc-100 flex flex-col font-sans transition-colors relative">
+      <AmbientBackdrop />
+      <GlassFilters />
       {/* Global Drag Overlay */}
       {isWindowDragging && (
-        <div className="fixed inset-0 z-50 pointer-events-none bg-zinc-950/85 backdrop-blur-md border-2 border-dashed border-zinc-400 flex flex-col items-center justify-center p-8 animate-in fade-in duration-100">
-          <div className="w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-zinc-100 mb-4 shadow-2xl">
-            <UploadCloud className="w-8 h-8 text-zinc-200 animate-pulse" />
+        <div className="fixed inset-0 z-50 pointer-events-none bg-zinc-950/40 flex items-center justify-center p-6 animate-in fade-in duration-100">
+          <GlassPanel liquid variant="strong" className="w-full max-w-md rounded-3xl border-2 !border-dashed !border-accent/60 px-8 py-10 flex flex-col items-center justify-center text-center">
+          <div className="w-16 h-16 rounded-2xl bg-accent-soft border border-accent/40 flex items-center justify-center mb-4 shadow-2xl">
+            <UploadCloud className="w-8 h-8 text-accent animate-pulse" />
           </div>
-          <p className="text-lg font-bold tracking-tight text-zinc-100">
+          <p className="font-display text-lg font-bold tracking-tight text-zinc-100">
             Drop files to open in {categoryTitles[activeCategory]}
           </p>
           <p className="text-xs text-zinc-400 mt-1 font-mono">
             100% Client-Side Processing · Zero Network Egress
           </p>
+          </GlassPanel>
         </div>
       )}
 
@@ -252,7 +316,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollNav('left')}
-              className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-zinc-900/95 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700/80 shadow-xl flex items-center justify-center cursor-pointer transition-all backdrop-blur-md"
+              className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full glass glass-subtle text-zinc-300 hover:text-zinc-50 shadow-xl flex items-center justify-center cursor-pointer"
               aria-label="Scroll left"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -264,7 +328,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollNav('right')}
-              className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-zinc-900/95 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700/80 shadow-xl flex items-center justify-center cursor-pointer transition-all backdrop-blur-md"
+              className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full glass glass-subtle text-zinc-300 hover:text-zinc-50 shadow-xl flex items-center justify-center cursor-pointer"
               aria-label="Scroll right"
             >
               <ChevronRight className="w-4 h-4" />
@@ -276,16 +340,24 @@ export const App: React.FC = () => {
             onScroll={checkNavScroll}
             onWheel={handleNavWheel}
             aria-label="Master Categories"
-            className="w-full flex items-center justify-start gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 backdrop-blur-sm shadow-lg overflow-x-auto scroll-touch no-scrollbar min-w-0"
+            className="glass glass-liquid relative w-full flex items-center justify-start gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-2xl overflow-x-auto scroll-touch no-scrollbar min-w-0"
           >
+            <span
+              ref={indicatorRef}
+              aria-hidden="true"
+              className={`nav-indicator ${activeCategory === 'universal' ? 'bg-amber-400' : 'bg-zinc-100'}`}
+              style={{ opacity: 0 }}
+            />
+
             {/* 1. ⚡ Universal Converter (Flagship) */}
             <button
               type="button"
+              data-cat="universal"
               onClick={() => setActiveCategory('universal')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
+              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'universal'
-                  ? 'bg-amber-400 text-zinc-950 shadow-md font-bold'
-                  : 'text-zinc-300 hover:text-white hover:bg-zinc-800/40'
+                  ? 'text-zinc-950 font-bold'
+                  : 'text-zinc-300 hover:text-zinc-50 hover:bg-zinc-800/40'
               }`}
             >
               <Zap className={`w-4 h-4 shrink-0 ${activeCategory === 'universal' ? 'text-zinc-950 fill-zinc-950' : 'text-amber-400 fill-amber-400'}`} />
@@ -304,10 +376,11 @@ export const App: React.FC = () => {
             {/* 2. Documents & PDF */}
             <button
               type="button"
+              data-cat="documents"
               onClick={() => setActiveCategory('documents')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
+              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'documents'
-                  ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                  ? 'text-zinc-950 font-semibold'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
               }`}
             >
@@ -327,10 +400,11 @@ export const App: React.FC = () => {
             {/* 3. Images & Design */}
             <button
               type="button"
+              data-cat="images"
               onClick={() => setActiveCategory('images')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
+              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'images'
-                  ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                  ? 'text-zinc-950 font-semibold'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
               }`}
             >
@@ -350,10 +424,11 @@ export const App: React.FC = () => {
             {/* 4. Video & Audio */}
             <button
               type="button"
+              data-cat="media"
               onClick={() => setActiveCategory('media')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
+              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'media'
-                  ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                  ? 'text-zinc-950 font-semibold'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
               }`}
             >
@@ -373,10 +448,11 @@ export const App: React.FC = () => {
             {/* 5. Data & Archives */}
             <button
               type="button"
+              data-cat="data"
               onClick={() => setActiveCategory('data')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
+              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'data'
-                  ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                  ? 'text-zinc-950 font-semibold'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
               }`}
             >
@@ -396,10 +472,11 @@ export const App: React.FC = () => {
             {/* 6. Privacy & Security */}
             <button
               type="button"
+              data-cat="privacy"
               onClick={() => setActiveCategory('privacy')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
+              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'privacy'
-                  ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                  ? 'text-zinc-950 font-semibold'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
               }`}
             >
@@ -419,10 +496,11 @@ export const App: React.FC = () => {
             {/* 7. Workflows & Receipts */}
             <button
               type="button"
+              data-cat="workflows"
               onClick={() => setActiveCategory('workflows')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-all duration-150 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
+              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
                 activeCategory === 'workflows'
-                  ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                  ? 'text-zinc-950 font-semibold'
                   : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
               }`}
             >
@@ -445,7 +523,10 @@ export const App: React.FC = () => {
         <NativeToolsBanner />
 
         {/* Active Workspace View */}
-        <div className="rounded-2xl border border-zinc-800/80 bg-zinc-950/40 p-4 sm:p-6 md:p-8 backdrop-blur-sm shadow-xl w-full">
+        <div
+          className="cat-tint rounded-2xl border border-zinc-800/80 bg-zinc-950/40 p-4 sm:p-6 md:p-8 backdrop-blur-sm shadow-xl w-full"
+          style={{ ['--cat-tint' as string]: CATEGORY_TINTS[activeCategory] }}
+        >
           {/* ======================================================== */}
           {/* 0. ⚡ UNIVERSAL CONVERTER WORKSPACE (FLAGSHIP) */}
           {/* ======================================================== */}
@@ -875,6 +956,14 @@ export const App: React.FC = () => {
             <span>No logins</span>
             <span className="text-zinc-600">·</span>
             <span>100% Client-Side Sandbox</span>
+            {bytesSaved > 0 && (
+              <>
+                <span className="text-zinc-600">·</span>
+                <span className="text-accent" title="Space saved by tools on this device (stored only in this browser)">
+                  {formatBytes(bytesSaved, 1)} saved here
+                </span>
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-zinc-400">

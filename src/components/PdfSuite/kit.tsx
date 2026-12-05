@@ -2,13 +2,15 @@
  * Shared UI building blocks for the PDF Studio tools, in the app's zinc style.
  * Non-visual helpers (job runner, receipts, file helpers) live in jobKit.ts.
  */
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AlertCircle, CheckCircle2, Download, FileText, Lock, Package, ReceiptText, ShieldCheck, X } from 'lucide-react';
 import { DESKTOP_APP_URL, DESKTOP_ONLY_TOOLS, desktopOnly } from '../../engine/webLimits';
 import { Button } from '../ui/Button';
 import { Dropzone } from '../ui/Dropzone';
 import { downloadBlob, downloadZip, formatBytes } from '../../utils/fileUtils';
 import { PDF_ACCEPT, downloadReceipt, type Job } from './jobKit';
+import { SizeDelta } from '../ui/motion/SizeDelta';
+import { celebrate } from '../ui/motion/feedback';
 
 /* ------------------------------------------------------------------ layout */
 
@@ -168,19 +170,38 @@ export const ProgressBar: React.FC<{ ratio: number; label: string }> = ({ ratio,
   </div>
 );
 
+const celebratedRuns = new WeakSet<object>();
+
 /** Progress while running, the error if it failed, and downloads plus the receipt when done. */
 export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.ReactNode }> = ({ job, zipName = 'zeroegress-output.zip', children }) => {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const outputBytes = job.outputs.reduce((sum, o) => sum + o.blob.size, 0);
+
+  // One celebration per finished run, even if this card unmounts and comes back
+  // (outputs is a new array each run, so it identifies the run).
+  useEffect(() => {
+    if (job.busy || job.outputs.length === 0 || celebratedRuns.has(job.outputs)) return;
+    celebratedRuns.add(job.outputs);
+    const rect = cardRef.current?.getBoundingClientRect();
+    celebrate({
+      inputBytes: job.inputBytes,
+      outputBytes: job.outputs.reduce((sum, o) => sum + o.blob.size, 0),
+      origin: rect ? { x: rect.left + rect.width / 2, y: rect.top + 24 } : undefined,
+    });
+  }, [job.busy, job.outputs, job.inputBytes]);
+
   if (job.busy) return <ProgressBar ratio={job.progress} label={job.label} />;
   return (
     <>
       <ErrorNote message={job.error} />
       {job.outputs.length > 0 && (
-        <div className="p-4 rounded-xl border border-emerald-900/60 bg-emerald-950/20 space-y-3">
+        <div ref={cardRef} className="animate-flip-in p-4 rounded-xl border border-emerald-900/60 bg-emerald-950/20 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-2 text-emerald-300 text-xs font-medium">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               {job.outputs.length === 1 ? 'Your file is ready' : `${job.outputs.length} files are ready`}
             </p>
+            {job.inputBytes > 0 && <SizeDelta before={job.inputBytes} after={outputBytes} />}
             {job.receipt && (
               <span
                 className={`flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded border ${
@@ -199,8 +220,8 @@ export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.
           </div>
           {children}
           <ul className="space-y-1.5">
-            {job.outputs.map((o) => (
-              <li key={o.name} className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80">
+            {job.outputs.map((o, i) => (
+              <li key={o.name} style={{ animationDelay: `${120 + Math.min(i, 6) * 45}ms` }} className="animate-queue-in flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80">
                 <span className="text-xs text-zinc-200 truncate">{o.name}</span>
                 <span className="flex items-center gap-2 shrink-0">
                   <span className="text-[11px] font-mono text-zinc-500">{formatBytes(o.blob.size)}</span>

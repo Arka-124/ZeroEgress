@@ -1,3 +1,5 @@
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -32,6 +34,229 @@ html.dark {
   --color-zinc-50: #fafafa;
 }
 
+/* Light mode: the app is styled dark-first (see the zinc swap above). Coloured shades
+   swap too, so light text (text-sky-300) turns dark and dark tints (bg-sky-950/20) turn pale.
+   500-700 stay: they carry white text on solid buttons in both themes.
+   Generated from tailwindcss/theme.css. */
+html:not(.dark) {
+  --color-red-50: oklch(25.8% 0.092 26.042);
+  --color-red-100: oklch(39.6% 0.141 25.723);
+  --color-red-200: oklch(44.4% 0.177 26.899);
+  --color-red-300: oklch(50.5% 0.213 27.518);
+  --color-red-400: oklch(57.7% 0.245 27.325);
+  --color-red-800: oklch(88.5% 0.062 18.334);
+  --color-red-900: oklch(93.6% 0.032 17.717);
+  --color-red-950: oklch(97.1% 0.013 17.38);
+  --color-orange-50: oklch(26.6% 0.079 36.259);
+  --color-orange-100: oklch(40.8% 0.123 38.172);
+  --color-orange-200: oklch(47% 0.157 37.304);
+  --color-orange-300: oklch(55.3% 0.195 38.402);
+  --color-orange-400: oklch(64.6% 0.222 41.116);
+  --color-orange-800: oklch(90.1% 0.076 70.697);
+  --color-orange-900: oklch(95.4% 0.038 75.164);
+  --color-orange-950: oklch(98% 0.016 73.684);
+  --color-amber-50: oklch(27.9% 0.077 45.635);
+  --color-amber-100: oklch(41.4% 0.112 45.904);
+  --color-amber-200: oklch(47.3% 0.137 46.201);
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-400: oklch(66.6% 0.179 58.318);
+  --color-amber-800: oklch(92.4% 0.12 95.746);
+  --color-amber-900: oklch(96.2% 0.059 95.617);
+  --color-amber-950: oklch(98.7% 0.022 95.277);
+  --color-yellow-50: oklch(28.6% 0.066 53.813);
+  --color-yellow-100: oklch(42.1% 0.095 57.708);
+  --color-yellow-200: oklch(47.6% 0.114 61.907);
+  --color-yellow-300: oklch(55.4% 0.135 66.442);
+  --color-yellow-400: oklch(68.1% 0.162 75.834);
+  --color-yellow-800: oklch(94.5% 0.129 101.54);
+  --color-yellow-900: oklch(97.3% 0.071 103.193);
+  --color-yellow-950: oklch(98.7% 0.026 102.212);
+  --color-lime-50: oklch(27.4% 0.072 132.109);
+  --color-lime-100: oklch(40.5% 0.101 131.063);
+  --color-lime-200: oklch(45.3% 0.124 130.933);
+  --color-lime-300: oklch(53.2% 0.157 131.589);
+  --color-lime-400: oklch(64.8% 0.2 131.684);
+  --color-lime-800: oklch(93.8% 0.127 124.321);
+  --color-lime-900: oklch(96.7% 0.067 122.328);
+  --color-lime-950: oklch(98.6% 0.031 120.757);
+  --color-green-50: oklch(26.6% 0.065 152.934);
+  --color-green-100: oklch(39.3% 0.095 152.535);
+  --color-green-200: oklch(44.8% 0.119 151.328);
+  --color-green-300: oklch(52.7% 0.154 150.069);
+  --color-green-400: oklch(62.7% 0.194 149.214);
+  --color-green-800: oklch(92.5% 0.084 155.995);
+  --color-green-900: oklch(96.2% 0.044 156.743);
+  --color-green-950: oklch(98.2% 0.018 155.826);
+  --color-emerald-50: oklch(26.2% 0.051 172.552);
+  --color-emerald-100: oklch(37.8% 0.077 168.94);
+  --color-emerald-200: oklch(43.2% 0.095 166.913);
+  --color-emerald-300: oklch(50.8% 0.118 165.612);
+  --color-emerald-400: oklch(59.6% 0.145 163.225);
+  --color-emerald-800: oklch(90.5% 0.093 164.15);
+  --color-emerald-900: oklch(95% 0.052 163.051);
+  --color-emerald-950: oklch(97.9% 0.021 166.113);
+  --color-teal-50: oklch(27.7% 0.046 192.524);
+  --color-teal-100: oklch(38.6% 0.063 188.416);
+  --color-teal-200: oklch(43.7% 0.078 188.216);
+  --color-teal-300: oklch(51.1% 0.096 186.391);
+  --color-teal-400: oklch(60% 0.118 184.704);
+  --color-teal-800: oklch(91% 0.096 180.426);
+  --color-teal-900: oklch(95.3% 0.051 180.801);
+  --color-teal-950: oklch(98.4% 0.014 180.72);
+  --color-cyan-50: oklch(30.2% 0.056 229.695);
+  --color-cyan-100: oklch(39.8% 0.07 227.392);
+  --color-cyan-200: oklch(45% 0.085 224.283);
+  --color-cyan-300: oklch(52% 0.105 223.128);
+  --color-cyan-400: oklch(60.9% 0.126 221.723);
+  --color-cyan-800: oklch(91.7% 0.08 205.041);
+  --color-cyan-900: oklch(95.6% 0.045 203.388);
+  --color-cyan-950: oklch(98.4% 0.019 200.873);
+  --color-sky-50: oklch(29.3% 0.066 243.157);
+  --color-sky-100: oklch(39.1% 0.09 240.876);
+  --color-sky-200: oklch(44.3% 0.11 240.79);
+  --color-sky-300: oklch(50% 0.134 242.749);
+  --color-sky-400: oklch(58.8% 0.158 241.966);
+  --color-sky-800: oklch(90.1% 0.058 230.902);
+  --color-sky-900: oklch(95.1% 0.026 236.824);
+  --color-sky-950: oklch(97.7% 0.013 236.62);
+  --color-blue-50: oklch(28.2% 0.091 267.935);
+  --color-blue-100: oklch(37.9% 0.146 265.522);
+  --color-blue-200: oklch(42.4% 0.199 265.638);
+  --color-blue-300: oklch(48.8% 0.243 264.376);
+  --color-blue-400: oklch(54.6% 0.245 262.881);
+  --color-blue-800: oklch(88.2% 0.059 254.128);
+  --color-blue-900: oklch(93.2% 0.032 255.585);
+  --color-blue-950: oklch(97% 0.014 254.604);
+  --color-indigo-50: oklch(25.7% 0.09 281.288);
+  --color-indigo-100: oklch(35.9% 0.144 278.697);
+  --color-indigo-200: oklch(39.8% 0.195 277.366);
+  --color-indigo-300: oklch(45.7% 0.24 277.023);
+  --color-indigo-400: oklch(51.1% 0.262 276.966);
+  --color-indigo-800: oklch(87% 0.065 274.039);
+  --color-indigo-900: oklch(93% 0.034 272.788);
+  --color-indigo-950: oklch(96.2% 0.018 272.314);
+  --color-violet-50: oklch(28.3% 0.141 291.089);
+  --color-violet-100: oklch(38% 0.189 293.745);
+  --color-violet-200: oklch(43.2% 0.232 292.759);
+  --color-violet-300: oklch(49.1% 0.27 292.581);
+  --color-violet-400: oklch(54.1% 0.281 293.009);
+  --color-violet-800: oklch(89.4% 0.057 293.283);
+  --color-violet-900: oklch(94.3% 0.029 294.588);
+  --color-violet-950: oklch(96.9% 0.016 293.756);
+  --color-purple-50: oklch(29.1% 0.149 302.717);
+  --color-purple-100: oklch(38.1% 0.176 304.987);
+  --color-purple-200: oklch(43.8% 0.218 303.724);
+  --color-purple-300: oklch(49.6% 0.265 301.924);
+  --color-purple-400: oklch(55.8% 0.288 302.321);
+  --color-purple-800: oklch(90.2% 0.063 306.703);
+  --color-purple-900: oklch(94.6% 0.033 307.174);
+  --color-purple-950: oklch(97.7% 0.014 308.299);
+  --color-fuchsia-50: oklch(29.3% 0.136 325.661);
+  --color-fuchsia-100: oklch(40.1% 0.17 325.612);
+  --color-fuchsia-200: oklch(45.2% 0.211 324.591);
+  --color-fuchsia-300: oklch(51.8% 0.253 323.949);
+  --color-fuchsia-400: oklch(59.1% 0.293 322.896);
+  --color-fuchsia-800: oklch(90.3% 0.076 319.62);
+  --color-fuchsia-900: oklch(95.2% 0.037 318.852);
+  --color-fuchsia-950: oklch(97.7% 0.017 320.058);
+  --color-pink-50: oklch(28.4% 0.109 3.907);
+  --color-pink-100: oklch(40.8% 0.153 2.432);
+  --color-pink-200: oklch(45.9% 0.187 3.815);
+  --color-pink-300: oklch(52.5% 0.223 3.958);
+  --color-pink-400: oklch(59.2% 0.249 0.584);
+  --color-pink-800: oklch(89.9% 0.061 343.231);
+  --color-pink-900: oklch(94.8% 0.028 342.258);
+  --color-pink-950: oklch(97.1% 0.014 343.198);
+  --color-rose-50: oklch(27.1% 0.105 12.094);
+  --color-rose-100: oklch(41% 0.159 10.272);
+  --color-rose-200: oklch(45.5% 0.188 13.697);
+  --color-rose-300: oklch(51.4% 0.222 16.935);
+  --color-rose-400: oklch(58.6% 0.253 17.585);
+  --color-rose-800: oklch(89.2% 0.058 10.001);
+  --color-rose-900: oklch(94.1% 0.03 12.58);
+  --color-rose-950: oklch(96.9% 0.015 12.422);
+}
+
+/* ───────────────────────── Design tokens (Bundle 0) ─────────────────────────
+   One accent ("air-gap teal"), self-hosted type, shared motion and the glass
+   material. Fonts ship inside the bundle, so nothing is fetched from a CDN. */
+
+@theme {
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-glass: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Runtime colours: utilities like bg-accent/20 or text-accent follow the theme. */
+@theme inline {
+  --color-accent: var(--ze-accent);
+  --color-accent-strong: var(--ze-accent-strong);
+  --color-accent-soft: var(--ze-accent-soft);
+  --color-accent-contrast: var(--ze-accent-contrast);
+}
+
+:root {
+  /* Accent */
+  --ze-accent: #0d9488;
+  --ze-accent-strong: #0f766e;
+  --ze-accent-soft: rgb(13 148 136 / 0.12);
+  --ze-accent-contrast: #ffffff;
+
+  /* Motion */
+  --ze-dur-fast: 120ms;
+  --ze-dur-base: 200ms;
+  --ze-dur-slow: 380ms;
+  --ze-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ze-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Glass material */
+  --glass-blur: 22px;
+  --glass-sat: 180%;
+  --glass-tint: rgb(255 255 255 / 0.55);
+  --glass-tint-strong: rgb(255 255 255 / 0.78);
+  --glass-tint-subtle: rgb(255 255 255 / 0.32);
+  --glass-solid: #ffffff;
+  --glass-border: rgb(255 255 255 / 0.65);
+  --glass-hairline: rgb(15 23 42 / 0.08);
+  --glass-edge: rgb(255 255 255 / 0.95);
+  --glass-edge-low: rgb(255 255 255 / 0.25);
+  --glass-sheen: rgb(255 255 255 / 0.55);
+  --glass-inner: inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 -1px 0 rgb(15 23 42 / 0.04);
+  --glass-shadow: 0 10px 34px -6px rgb(15 23 42 / 0.16), 0 2px 6px -2px rgb(15 23 42 / 0.08);
+
+  /* Ambient backdrop blobs */
+  --ambient-a: rgb(20 184 166 / 0.28);
+  --ambient-b: rgb(99 102 241 / 0.22);
+  --ambient-c: rgb(245 158 11 / 0.16);
+}
+
+html.dark {
+  --ze-accent: #2dd4bf;
+  --ze-accent-strong: #5eead4;
+  --ze-accent-soft: rgb(45 212 191 / 0.14);
+  --ze-accent-contrast: #042f2e;
+
+  --glass-tint: rgb(24 24 27 / 0.42);
+  --glass-tint-strong: rgb(18 18 21 / 0.74);
+  --glass-tint-subtle: rgb(39 39 42 / 0.22);
+  --glass-solid: #18181b;
+  --glass-border: rgb(255 255 255 / 0.09);
+  --glass-hairline: rgb(255 255 255 / 0.06);
+  --glass-edge: rgb(255 255 255 / 0.22);
+  --glass-edge-low: rgb(255 255 255 / 0.04);
+  --glass-sheen: rgb(255 255 255 / 0.10);
+  --glass-inner: inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 1px rgb(255 255 255 / 0.015);
+  --glass-shadow: 0 14px 44px -8px rgb(0 0 0 / 0.6), 0 2px 8px -2px rgb(0 0 0 / 0.35);
+
+  --ambient-a: rgb(45 212 191 / 0.16);
+  --ambient-b: rgb(99 102 241 / 0.17);
+  --ambient-c: rgb(245 158 11 / 0.07);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -47,7 +272,8 @@ html.dark {
     width: 100%;
     max-width: 100vw;
     overflow-x: hidden;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background-color: var(--color-zinc-950);
@@ -98,4 +324,364 @@ html.dark {
 
 .animate-soft-pulse {
   animation: soft-pulse 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Keyboard focus uses the accent everywhere. */
+:focus-visible {
+  outline: 2px solid var(--ze-accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--ze-accent-soft);
+}
+
+.font-display {
+  letter-spacing: -0.025em;
+  font-feature-settings: "ss01", "cv11";
+}
+
+/* ───────────────────────────── Glass material ─────────────────────────────
+   .glass            frosted panel (every modern browser)
+   .glass-strong     more opaque, for text-heavy panels (modals)
+   .glass-subtle     lighter, for small chips and buttons
+   .glass-liquid     adds the lens warp; only active under html.ze-liquid (Chromium)
+   .glass-specular   light that follows the pointer (set by <GlassPanel specular>) */
+
+@layer components {
+  .glass {
+    --_tint: var(--glass-tint);
+    --_blur: var(--glass-blur);
+    position: relative;
+    isolation: isolate;
+    background-color: var(--_tint);
+    -webkit-backdrop-filter: blur(var(--_blur)) saturate(var(--glass-sat));
+    backdrop-filter: blur(var(--_blur)) saturate(var(--glass-sat));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-inner), var(--glass-shadow);
+    transition:
+      background-color var(--ze-dur-base) var(--ze-ease-out),
+      border-color var(--ze-dur-base) var(--ze-ease-out),
+      box-shadow var(--ze-dur-base) var(--ze-ease-out);
+  }
+
+  .glass-strong {
+    --_tint: var(--glass-tint-strong);
+  }
+
+  .glass-subtle {
+    --_tint: var(--glass-tint-subtle);
+    --_blur: 14px;
+    box-shadow: var(--glass-inner);
+  }
+
+  /* Bright top rim that fades down the sides, drawn as a 1px gradient border. */
+  .glass::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      180deg,
+      var(--glass-edge) 0%,
+      var(--glass-edge-low) 38%,
+      transparent 62%,
+      var(--glass-edge-low) 100%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+
+  /* Pointer-following sheen. Sits behind the content, above the tint. */
+  .glass-specular::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(
+      420px circle at var(--glass-x, 50%) var(--glass-y, -30%),
+      var(--glass-sheen),
+      transparent 60%
+    );
+    opacity: var(--glass-sheen-on, 0);
+    transition: opacity var(--ze-dur-slow) var(--ze-ease-out);
+    pointer-events: none;
+  }
+
+  .glass-specular:hover {
+    --glass-sheen-on: 1;
+  }
+}
+
+/* Liquid lens: Chromium can run an SVG filter on the backdrop. Elsewhere the
+   panel stays frosted (html.ze-liquid is only set where this works). */
+html.ze-liquid .glass-liquid {
+  -webkit-backdrop-filter: url(#ze-liquid-lens) blur(var(--_blur)) saturate(var(--glass-sat));
+  backdrop-filter: url(#ze-liquid-lens) blur(var(--_blur)) saturate(var(--glass-sat));
+}
+
+/* Glass inside glass: blur only once (stacked blur is costly and looks muddy). */
+.glass .glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: var(--glass-tint-subtle);
+}
+
+/* ───────────────────────────── Ambient backdrop ─────────────────────────── */
+
+.ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.ambient-blob {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 9999px;
+  will-change: transform;
+}
+
+.ambient-blob-a {
+  top: -32vmax;
+  left: -18vmax;
+  background: radial-gradient(closest-side, var(--ambient-a), transparent);
+  animation: ambient-drift-a 38s var(--ze-ease-out) infinite alternate;
+}
+
+.ambient-blob-b {
+  top: 8vmax;
+  right: -30vmax;
+  background: radial-gradient(closest-side, var(--ambient-b), transparent);
+  animation: ambient-drift-b 46s var(--ze-ease-out) infinite alternate;
+}
+
+.ambient-blob-c {
+  bottom: -40vmax;
+  left: 20vmax;
+  background: radial-gradient(closest-side, var(--ambient-c), transparent);
+  animation: ambient-drift-c 54s var(--ze-ease-out) infinite alternate;
+}
+
+/* Fine grain keeps large gradients from banding. */
+.ambient-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes ambient-drift-a {
+  to { transform: translate3d(14vmax, 10vmax, 0) scale(1.12); }
+}
+@keyframes ambient-drift-b {
+  to { transform: translate3d(-16vmax, 12vmax, 0) scale(0.9); }
+}
+@keyframes ambient-drift-c {
+  to { transform: translate3d(-12vmax, -14vmax, 0) scale(1.08); }
+}
+
+/* ─────────────────────── Accessibility & performance ────────────────────── */
+
+/* Less transparency or more contrast requested: solid panels, no blobs. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass,
+  html.ze-liquid .glass-liquid {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--glass-solid);
+    border-color: var(--color-zinc-700);
+  }
+  .glass-specular::after,
+  .ambient-backdrop {
+    display: none;
+  }
+}
+
+/* Reduced motion: blobs hold still, no sheen, near-instant transitions. */
+@media (prefers-reduced-motion: reduce) {
+  .ambient-blob {
+    animation: none;
+  }
+  .glass-specular::after {
+    display: none;
+  }
+  :root {
+    --ze-dur-fast: 1ms;
+    --ze-dur-base: 1ms;
+    --ze-dur-slow: 1ms;
+  }
+}
+
+/* Low-power devices (set in glassEnvironment.ts): lighter blur, still blobs. */
+html.ze-lite {
+  --glass-blur: 12px;
+  --glass-sat: 140%;
+}
+html.ze-lite .ambient-blob {
+  animation: none;
+}
+html.ze-lite .ambient-grain {
+  display: none;
+}
+
+/* No backdrop-filter support at all: fall back to an opaque panel. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background-color: var(--glass-solid);
+  }
+}
+
+/* ═══════════════════════════ Bundle 1: polish & motion ═══════════════════════════ */
+
+/* Hover lift for cards you can click. */
+.lift {
+  transition:
+    transform var(--ze-dur-base) var(--ze-ease-out),
+    box-shadow var(--ze-dur-base) var(--ze-ease-out),
+    background-color var(--ze-dur-base) var(--ze-ease-out),
+    border-color var(--ze-dur-base) var(--ze-ease-out);
+}
+@media (hover: hover) {
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px -14px rgb(0 0 0 / 0.45), 0 0 0 1px var(--ze-accent-soft);
+  }
+}
+.lift:active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: var(--ze-dur-fast);
+}
+
+/* Sliding pill behind the active category tab. */
+.nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 0.75rem;
+  pointer-events: none;
+  transition:
+    transform var(--ze-dur-slow) var(--ze-ease-spring),
+    width var(--ze-dur-slow) var(--ze-ease-spring),
+    height var(--ze-dur-slow) var(--ze-ease-out),
+    background-color var(--ze-dur-slow) var(--ze-ease-out);
+  box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+/* A faint glow at the top of the workspace in the active category's colour. */
+.cat-tint {
+  position: relative;
+  isolation: isolate;
+}
+.cat-tint::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(120% 60% at 50% 0%, var(--cat-tint, transparent), transparent 70%);
+  transition: background var(--ze-dur-slow) var(--ze-ease-out);
+  pointer-events: none;
+}
+
+/* Vault emblem in drop zones: the icon sits inside two slow dashed rings. */
+.vault {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.vault-ring {
+  position: absolute;
+  inset: -10px;
+  border-radius: 9999px;
+  border: 1px dashed color-mix(in oklab, var(--ze-accent) 45%, transparent);
+  animation: vault-spin 28s linear infinite;
+  transition: inset var(--ze-dur-slow) var(--ze-ease-spring), opacity var(--ze-dur-base);
+  opacity: 0.55;
+}
+.vault-ring-outer {
+  inset: -20px;
+  border-style: dotted;
+  animation-duration: 46s;
+  animation-direction: reverse;
+  opacity: 0.35;
+}
+.group:hover .vault-ring,
+.vault[data-active="true"] .vault-ring {
+  opacity: 0.9;
+  animation-duration: 9s;
+}
+.vault[data-active="true"] .vault-ring {
+  inset: -14px;
+}
+.vault[data-active="true"] .vault-ring-outer {
+  inset: -28px;
+  animation-duration: 14s;
+}
+@keyframes vault-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Queue rows slide in; finished rows flip their action area. */
+@keyframes queue-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.animate-queue-in {
+  animation: queue-in var(--ze-dur-slow) var(--ze-ease-out) both;
+}
+@keyframes flip-in {
+  from { opacity: 0; transform: perspective(600px) rotateX(-75deg); }
+  to { opacity: 1; transform: none; }
+}
+.animate-flip-in {
+  transform-origin: 50% 0%;
+  animation: flip-in 460ms var(--ze-ease-spring) both;
+}
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.8); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.animate-pop-in {
+  animation: pop-in var(--ze-dur-slow) var(--ze-ease-spring) both;
+}
+
+/* Theme switch: the new theme grows out of the toggle as a circle. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: theme-reveal 560ms var(--ze-ease-out);
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 0%)); }
+  to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 0%)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-ring,
+  .animate-queue-in,
+  .animate-flip-in,
+  .animate-pop-in {
+    animation: none;
+  }
+  .lift:hover {
+    transform: none;
+  }
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }

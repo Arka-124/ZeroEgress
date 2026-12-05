@@ -64,7 +64,7 @@ export const NativeToolsBanner: React.FC = () => {
         type="button"
         onClick={dismiss}
         aria-label="Dismiss FFmpeg notice"
-        className="p-1 rounded-md text-amber-300 hover:text-white hover:bg-amber-900/40 cursor-pointer"
+        className="p-1 rounded-md text-amber-300 hover:text-zinc-50 hover:bg-amber-900/40 cursor-pointer"
       >
         <X className="w-3.5 h-3.5" />
       </button>

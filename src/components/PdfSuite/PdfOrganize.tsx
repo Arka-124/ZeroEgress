@@ -173,7 +173,7 @@ export const PdfOrganize: React.FC<{ intent?: OrganizeIntent }> = ({ intent = 'o
               <Button size="sm" variant="outline" onClick={selectRange} disabled={!range.trim()}>
                 Select
               </Button>
-              <label className="text-xs text-zinc-300 hover:text-white cursor-pointer px-2 py-1.5 rounded-md border border-zinc-800 hover:border-zinc-700">
+              <label className="text-xs text-zinc-300 hover:text-zinc-50 cursor-pointer px-2 py-1.5 rounded-md border border-zinc-800 hover:border-zinc-700">
                 + Add PDF
                 <input type="file" accept=".pdf,application/pdf" multiple className="hidden" onChange={(e) => void addFiles(Array.from(e.target.files ?? []))} />
               </label>
@@ -219,7 +219,7 @@ export const PdfOrganize: React.FC<{ intent?: OrganizeIntent }> = ({ intent = 'o
                   <div className="absolute top-2 right-2 hidden group-hover:flex gap-1">
                     <button
                       type="button"
-                      className="p-1 rounded bg-zinc-900/90 border border-zinc-700 text-zinc-300 hover:text-white"
+                      className="p-1 rounded bg-zinc-900/90 border border-zinc-700 text-zinc-300 hover:text-zinc-50"
                       onClick={(e) => {
                         e.stopPropagation();
                         rotate([t.key], 90);

@@ -111,8 +111,8 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
   const entitlements = currentLicense?.payload?.entitlements || [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl p-6 sm:p-8 text-zinc-100 space-y-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/55 animate-in fade-in duration-150">
+      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto glass glass-strong rounded-2xl p-6 sm:p-8 text-zinc-100 space-y-6">
         {/* Header */}
         <div className="flex items-start justify-between border-b border-zinc-800/80 pb-4">
           <div className="flex items-center gap-3">
