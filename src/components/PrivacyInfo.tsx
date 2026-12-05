@@ -205,7 +205,7 @@ export const PrivacyInfo: React.FC<PrivacyInfoProps> = ({ isOpen, onClose }) => 
             </div>
             <div>
               <h3 className="text-sm font-semibold tracking-tight text-zinc-100 flex items-center gap-2">
-                <span>Air-Gap Diagnostic & Verification Dashboard</span>
+                <span>Network Audit & Verification Dashboard</span>
                 <Badge variant="success" dot size="sm">
                   100% Client-Side
                 </Badge>
@@ -241,7 +241,7 @@ export const PrivacyInfo: React.FC<PrivacyInfoProps> = ({ isOpen, onClose }) => 
               ) : (
                 <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
                   <WifiOff className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Offline Air-Gap Mode</span>
+                  <span>Offline Mode</span>
                 </span>
               )}
             </div>
@@ -271,7 +271,7 @@ export const PrivacyInfo: React.FC<PrivacyInfoProps> = ({ isOpen, onClose }) => 
             {/* Boundary Guarantee */}
             <div className="p-3.5 rounded-xl border border-zinc-800 bg-zinc-900/50 space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-zinc-400">Air-Gap Status</span>
+                <span className="text-[11px] text-zinc-400">Network Status</span>
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               </div>
               <p className="text-base font-bold text-emerald-400">Verified</p>

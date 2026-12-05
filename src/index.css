@@ -84,7 +84,7 @@ html.dark {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Subtle pulse for air-gap privacy indicator */
+/* Subtle pulse for the on-device privacy indicator */
 @keyframes soft-pulse {
   0%, 100% {
     opacity: 1;

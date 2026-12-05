@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert';
 
 describe('Modal Navigation & Trigger Mapping', () => {
-  it('Architecture, Air-Gap Diagnostics, and Licensing modals are distinct components', async () => {
+  it('Architecture, Network Audit, and Licensing modals are distinct components', async () => {
     const fs = await import('node:fs/promises');
     
     // Check ArchitectureModal exists and has technical blueprint content
@@ -10,12 +10,12 @@ describe('Modal Navigation & Trigger Mapping', () => {
     const archContent = await fs.readFile(archPath, 'utf-8');
     assert.ok(archContent.includes('System Architecture & Technical Blueprint'));
     assert.ok(archContent.includes('Engine Topology'));
-    assert.ok(archContent.includes('Air-Gap Security Model'));
+    assert.ok(archContent.includes('Offline Security Model'));
 
     // Check PrivacyInfo exists and has diagnostic audit content
     const privPath = new URL('../src/components/PrivacyInfo.tsx', import.meta.url);
     const privContent = await fs.readFile(privPath, 'utf-8');
-    assert.ok(privContent.includes('Air-Gap Diagnostic & Verification Dashboard'));
+    assert.ok(privContent.includes('Network Audit & Verification Dashboard'));
     assert.ok(privContent.includes('Real-Time Egress Traffic Monitor'));
 
     // Check LicenseModal exists and has Ed25519 cryptographic licensing content

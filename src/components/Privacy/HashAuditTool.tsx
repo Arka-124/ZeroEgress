@@ -138,7 +138,7 @@ export const HashAuditTool: React.FC = () => {
         color: rgb(0.06, 0.72, 0.51), // Emerald
       });
 
-      page.drawText('CRYPTOGRAPHIC INTEGRITY CERTIFICATE · 100% AIR-GAPPED VERIFICATION', {
+      page.drawText('CRYPTOGRAPHIC INTEGRITY CERTIFICATE · COMPUTED ON THIS DEVICE', {
         x: 55,
         y: y - 28,
         size: 7.5,
@@ -231,7 +231,7 @@ export const HashAuditTool: React.FC = () => {
         y -= 25;
       }
 
-      // Air-Gap Guarantee
+      // Local-processing guarantee
       page.drawRectangle({
         x: 40,
         y: y - 45,
@@ -242,7 +242,7 @@ export const HashAuditTool: React.FC = () => {
         borderWidth: 1,
       });
 
-      page.drawText('AIR-GAP CLIENT VERIFICATION ATTESTATION', {
+      page.drawText('LOCAL PROCESSING ATTESTATION', {
         x: 50,
         y: y - 14,
         size: 8,

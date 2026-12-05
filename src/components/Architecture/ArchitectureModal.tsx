@@ -102,7 +102,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Air-Gap Security Model</span>
+            <span>Offline Security Model</span>
           </button>
 
           <button
@@ -249,7 +249,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
           </div>
         )}
 
-        {/* TAB 2: Air-Gap Security Model */}
+        {/* TAB 2: Offline Security Model */}
         {activeTab === 'security' && (
           <div className="space-y-4 animate-in fade-in duration-150">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
@@ -271,7 +271,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
                   <span>Cache-First Service Worker</span>
                 </div>
                 <p className="text-zinc-400 text-[11px] leading-relaxed">
-                  WebAssembly binaries, Web Workers, and application scripts are precached upon first visit. Once loaded, the application operates indefinitely in complete air-gap without an internet connection.
+                  WebAssembly binaries, Web Workers, and application scripts are precached upon first visit. Once loaded, the application operates indefinitely fully offline without an internet connection.
                 </p>
               </div>
 

@@ -29,7 +29,7 @@ export const CaptureTools: React.FC = () => {
   // ===================== HTML TO PDF STATE =====================
   const [htmlFile, setHtmlFile] = useState<File | null>(null);
   const [htmlCode, setHtmlCode] = useState(
-    '<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    body { font-family: system-ui, sans-serif; padding: 24px; color: #1e293b; }\n    h1 { color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }\n    .badge { background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 6px; font-weight: bold; }\n  </style>\n</head>\n<body>\n  <h1>ZeroEgress HTML Document</h1>\n  <p><span class="badge">Air-Gapped</span> Client-side rendered document.</p>\n  <p>Render any HTML markup or static template and save as a clean PDF.</p>\n</body>\n</html>'
+    '<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    body { font-family: system-ui, sans-serif; padding: 24px; color: #1e293b; }\n    h1 { color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }\n    .badge { background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 6px; font-weight: bold; }\n  </style>\n</head>\n<body>\n  <h1>ZeroEgress HTML Document</h1>\n  <p><span class="badge">On-device</span> Client-side rendered document.</p>\n  <p>Render any HTML markup or static template and save as a clean PDF.</p>\n</body>\n</html>'
   );
   const [htmlDocTitle, setHtmlDocTitle] = useState('HTML_Export');
   const [isGeneratingHtmlPdf, setIsGeneratingHtmlPdf] = useState(false);

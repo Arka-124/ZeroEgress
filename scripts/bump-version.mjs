@@ -150,7 +150,7 @@ if (fs.existsSync(path.join(ROOT, 'package-lock.json'))) {
   }
 }
 
-// 7. Sync ../ZeroEgress-Portal/src/data/releases.ts and rootPublicKey.json if sibling repo exists
+// 7. Sync ../ZeroEgress-Portal/src/data/releases.ts if sibling repo exists
 {
   const portalReleasesPath = path.resolve(ROOT, '..', 'ZeroEgress-Portal', 'src', 'data', 'releases.ts');
   if (fs.existsSync(portalReleasesPath)) {
@@ -166,18 +166,6 @@ if (fs.existsSync(path.join(ROOT, 'package-lock.json'))) {
     }
   }
 
-  const appPubKeyPath = path.join(ROOT, 'src', 'engine', 'license', 'rootPublicKey.json');
-  const portalPubKeyPath = path.resolve(ROOT, '..', 'ZeroEgress-Portal', 'src', 'utils', 'rootPublicKey.json');
-  if (fs.existsSync(appPubKeyPath) && fs.existsSync(path.dirname(portalPubKeyPath))) {
-    const pubKeyContent = fs.readFileSync(appPubKeyPath, 'utf8');
-    const prevPortalKey = fs.existsSync(portalPubKeyPath) ? fs.readFileSync(portalPubKeyPath, 'utf8') : '';
-    if (pubKeyContent !== prevPortalKey) {
-      if (!dryRun) {
-        fs.writeFileSync(portalPubKeyPath, pubKeyContent, 'utf8');
-      }
-      updatedFiles.push('../ZeroEgress-Portal/src/utils/rootPublicKey.json');
-    }
-  }
 }
 
 console.log(

@@ -131,7 +131,7 @@ export const FormatPicker: React.FC<FormatPickerProps> = ({
         <div
           role="dialog"
           aria-label="Format Selector"
-          className="absolute z-50 right-0 sm:left-0 sm:right-auto mt-2 w-[340px] sm:w-[430px] h-[270px] rounded-xl border border-zinc-800 bg-[#121214] shadow-2xl backdrop-blur-md flex overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+          className="absolute z-50 right-0 mt-2 w-[340px] sm:w-[430px] h-[270px] rounded-xl border border-zinc-800 bg-[#121214] shadow-2xl backdrop-blur-md flex overflow-hidden animate-in fade-in zoom-in-95 duration-100"
         >
           {/* Left Column: Category Selector (~140px wide) - ONLY compatible categories */}
           <div className="w-[130px] sm:w-[145px] shrink-0 border-r border-zinc-800/80 bg-zinc-950/70 overflow-y-auto no-scrollbar py-1">

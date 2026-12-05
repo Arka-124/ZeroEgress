@@ -78,7 +78,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
     clearStoredLicense();
     setCurrentLicense(null);
     setKeyInput('');
-    setNotification('License deactivated. App running in standard Air-Gap mode.');
+    setNotification('License deactivated. App running in standard offline mode.');
     onLicenseChanged?.();
   };
 
@@ -295,7 +295,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
                 <span>Corporate Compliance Audit Certification</span>
               </h3>
               <p className="text-[11px] text-zinc-400">
-                Export cryptographic proof of zero telemetry, air-gap validation, and license integrity.
+                Export cryptographic proof of zero telemetry, the network audit, and license integrity.
               </p>
             </div>
             <div className="flex items-center gap-2">

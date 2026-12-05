@@ -297,7 +297,7 @@ export const App: React.FC = () => {
                     : 'bg-zinc-800 text-amber-400'
                 }`}
               >
-                200+
+                114 formats
               </span>
             </button>
 
@@ -892,10 +892,10 @@ export const App: React.FC = () => {
               type="button"
               onClick={() => setIsPrivacyOpen(true)}
               className="hover:text-emerald-300 transition-colors flex items-center gap-1 cursor-pointer"
-              title="View air-gap network audit & memory diagnostics"
+              title="View the network audit and memory diagnostics"
             >
               <Shield className="w-3 h-3 text-emerald-400" />
-              <span>Air-Gap Diagnostics</span>
+              <span>Network Audit</span>
             </button>
             <span className="text-zinc-700">|</span>
             <button

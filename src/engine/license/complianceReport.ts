@@ -85,7 +85,7 @@ export function downloadComplianceReportHtml(report: ComplianceAuditReport): voi
     <div class="header">
       <div>
         <div class="title">ZeroEgress Corporate Compliance Audit</div>
-        <div style="font-size: 12px; color: #a1a1aa; margin-top: 4px;">Air-Gapped Cryptographic Attestation</div>
+        <div style="font-size: 12px; color: #a1a1aa; margin-top: 4px;">Local-Processing Cryptographic Attestation</div>
       </div>
       <div class="badge ${report.licenseStatus === 'valid' ? 'badge-valid' : 'badge-invalid'}">
         ${report.licenseStatus.toUpperCase()}
@@ -101,7 +101,7 @@ export function downloadComplianceReportHtml(report: ComplianceAuditReport): voi
       <div class="row"><span class="label">Expiration</span><span class="val">${report.licenseDetails?.expiresAt || 'Perpetual'}</span></div>
     </div>
 
-    <div class="section-title">Cryptographic Air-Gap Attestation</div>
+    <div class="section-title">Local-Processing Attestation</div>
     <div class="grid">
       <div class="row"><span class="label">Verification Algorithm</span><span class="val">${report.cryptography.algorithm}</span></div>
       <div class="row"><span class="label">Offline Signature Valid</span><span class="val" style="color: ${report.cryptography.signatureVerifiedOffline ? '#34d399' : '#f87171'}">${report.cryptography.signatureVerifiedOffline ? 'YES (Confirmed)' : 'FAILED'}</span></div>
@@ -117,7 +117,7 @@ export function downloadComplianceReportHtml(report: ComplianceAuditReport): voi
     </ul>
 
     <div class="footer">
-      Generated automatically by ZeroEgress Air-Gapped Client Runtime · Cryptographically signed via Ed25519 Root CA · Zero External Data Egress
+      Generated automatically by ZeroEgress client runtime · Cryptographically signed via Ed25519 Root CA · Zero External Data Egress
     </div>
   </div>
 </body>

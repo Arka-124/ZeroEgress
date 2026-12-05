@@ -104,7 +104,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'ZeroEgress - Air-Gapped Utility Suite',
+        name: 'ZeroEgress - Private PDF & File Tools',
         short_name: 'ZeroEgress',
         description: '100% Client-Side Private File Utilities: Image Converter, PDF Tools, and more.',
         theme_color: '#09090b',
@@ -120,6 +120,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2,wasm,gz}'],
+        // The link-preview card is for social sites, not for offline use.
+        globIgnores: ['og-image.png'],
         maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
         clientsClaim: true,
         skipWaiting: true,

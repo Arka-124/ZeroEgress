@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Moon, Sun, Wifi, WifiOff, FileCode2, Layers, Key } from 'lucide-react';
+import { ShieldCheck, Moon, Sun, Wifi, WifiOff, FileCode2, Layers, Key, MonitorDown } from 'lucide-react';
+import { DESKTOP_APP_URL, webLimitsApply } from '../engine/webLimits.ts';
 import { getStoredLicense } from '../engine/license/licenseVerifier.ts';
 import type { LicenseVerificationResult } from '../engine/license/types.ts';
 import { APP_VERSION } from '../version.ts';
@@ -71,14 +72,14 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onOpenPrivacyInfo}
             className="group flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-800 bg-zinc-900/60 hover:bg-zinc-900 hover:border-zinc-700 transition-all cursor-pointer"
-            title="Click to view air-gapped security details"
+            title="How ZeroEgress keeps your files on your device"
           >
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
             </span>
-            <span className="text-[11px] font-mono text-zinc-300 group-hover:text-zinc-100 tracking-tight">
-              Air-Gapped: 100% Client-Side (Zero Server Uploads)
+            <span className="whitespace-nowrap text-[11px] font-mono text-zinc-300 group-hover:text-zinc-100 tracking-tight">
+              <span className="hidden xl:inline">100% on your device · </span>Files never uploaded
             </span>
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 group-hover:text-emerald-300 transition-colors" />
           </button>
@@ -107,6 +108,20 @@ export const Header: React.FC<HeaderProps> = ({
               </>
             )}
           </div>
+
+          {/* Web only: the desktop app has the pro tools and no limits. */}
+          {webLimitsApply() && (
+            <a
+              href={DESKTOP_APP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border border-amber-800/70 bg-amber-950/30 hover:bg-amber-950/60 text-amber-200 hover:text-amber-100 transition-colors"
+              title="Free desktop app: OCR, verified redaction, Compare, Workflows and no file size limits"
+            >
+              <MonitorDown className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden sm:inline whitespace-nowrap font-mono text-[11px]">Desktop app</span>
+            </a>
+          )}
 
           {/* Offline Compliance & Ed25519 Attestation Button */}
           <button
