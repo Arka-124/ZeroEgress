@@ -8,16 +8,52 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
-## [Unreleased]
-### Changed
-- **The web app keeps the everyday tools; the pro tools are in the desktop app.** In the browser, OCR, Scan to PDF, Verified Redaction, Compare, Summarize, PDF/A, Repair, Grayscale, PDF to PowerPoint, PDF to EPUB, Workflows, processing receipts, Vector Tracing & SVGO, Font Converter, CAD & Camera RAW, Screen & Page Capture, Watch Folders, the hash audit, and 7z/RAR/ISO/DMG archives show a **Desktop app** badge; opening one explains what it does and links to the download. The Universal Converter locks the same conversions. Merge, split, compress, convert to and from PDF, edit, sign, forms, protect, unlock, image/audio/video conversion and metadata stripping stay on the web. The list is `DESKTOP_ONLY_TOOLS` in `src/engine/webLimits.ts`; the desktop app runs everything.
+## [4.0] - 2026-12-05 (Major)
+**A redesign.** ZeroEgress now has a liquid-glass look, is quicker to drive from the keyboard, shows its privacy claims as they happen, and has workflows that are easier to build. Every file still stays on your device.
 
-- **Clearer wording.** "Air-gapped" is gone: the app says what is true, that your files never leave your device (the desktop app's only request is the optional update check). "Air-Gap Diagnostics" is now **Network Audit**. The header links to the desktop app, the converter badge shows the real count (114 formats), and link previews use a proper image card.
-- **Released under the MIT License.**
+### Highlights
+- **Liquid glass design.** Every surface is redesigned in translucent glass that reacts to the pointer, over a slowly drifting backdrop that takes its colour from the image you drop in.
+- **"I want to…" goals.** Pick what you are trying to do ("make it smaller", "fit an upload form", "share it safely") instead of hunting for the right tool.
+- **Form-ready photos and documents.** One click resizes, crops and compresses photos, signatures and PDFs to the exact size and KB limits of Indian exam, government-portal and passport/visa forms.
+- **Visual workflow builder.** Recipes are now a row of connected cards you can drag to reorder, and you can describe one in plain English ("merge, number the pages, then protect"), share it as a link, and undo any change.
+- **Privacy you can see.** A live network tripwire in the header, File X-Ray leak scores with one-click cleaning, receipt slips for every job and a panic wipe (Esc Esc).
+
+### New
+- **Command palette** (Ctrl/Cmd+K or /): jump to any tool, setting or action.
+- **Smart drop**: drop a file anywhere and get the tools that fit it; drops and pastes go to the tool on screen.
+- **Quick Look** (Space) to preview a file, a **shortcut sheet** (hold ?), and **Alt+1–7** to switch categories.
+- **Favourites, recents and Pro mode** for tools, plus a short first-run tour.
+- **Form-ready** presets for SSC, UPSC, IBPS/SBI, NEET/JEE (NTA), visas and passports, and government portals. Every limit can be edited, and a size bar shows where the result falls in the allowed range.
+- **Before/after slider** to compare an image result with the original (Form-ready and image conversions).
+- **Next-step suggestions** after every job: one click opens the result in a tool that fits it, e.g. JPG → PDF.
+- **Plain-English recipe bar** in Workflows, which shows the steps it understood and highlights the words it did not.
+- **Recipe links**: share a workflow as a link (passwords are never included). On the web the link shows what the recipe does; the desktop app opens it straight into the builder.
+- **Undo timeline** in Workflows and the PDF page grid: Ctrl+Z / Ctrl+Y, or click any earlier step to jump back.
+- **Output naming rules**: one template ({name}, {date}, {time}, {n}, {ext}) with lowercase, dashes and plain-letter options, applied to every download, including files inside ZIPs.
+- **PDF page grid with keyboard control**: pages are cards you move with h/j/k/l or the arrows. J/K move a page, r rotates, x deletes, y duplicates, o adds a blank page and u undoes; reordering is animated.
+- **Live network tripwire** with a request log, proof the page sends nothing while it works.
+- **File X-Ray**: a leak score for hidden data in images, PDFs, Office files and video, with one-click clean and a re-scan to confirm.
+- **Receipt slips** with a verified stamp for every job, a **shredder animation** after verified redaction, and optional **self-destructing results** with a countdown and Keep.
+- **Panic wipe** (press Esc twice) clears every file from the page at once.
+- **Little rewards**: confetti for big size savings, haptics, an optional chime and an on-device "saved here" total.
+
+### Improved
+- Light and dark themes with a teal accent, and a circular reveal when you switch themes.
+- The Geist and Geist Mono fonts are bundled with the app; nothing loads from a CDN.
+- Category pill that slides, a workspace glow for each category, cards that lift, springier buttons.
+- Drop zones with a dot field, ripples as you drag over them, and an animated vault emblem.
+- Converter queue: rows slide in, progress rings, results flip in, and before/after size changes are shown.
+- Respects reduced-motion, reduced-transparency and high-contrast settings, and falls back to plain panels on low-power devices and browsers without backdrop blur.
+- **The web app keeps the everyday tools; the pro tools are in the desktop app.** OCR, Scan to PDF, Verified Redaction, Compare, Summarize, PDF/A, Repair, Grayscale, PDF to PowerPoint/EPUB, Workflows, receipts, Vector Tracing & SVGO, Font Converter, CAD & Camera RAW, Screen & Page Capture, Watch Folders, the hash audit and 7z/RAR/ISO/DMG archives carry a **Desktop app** badge on the web. Merge, split, compress, convert, edit, sign, forms, protect, unlock, media conversion and metadata stripping stay on the web.
+- Clearer wording: no more "air-gapped". The app says what is true: your files never leave your device. "Air-Gap Diagnostics" is now **Network Audit**.
+- Released under the **MIT License**.
 
 ### Fixed
-- The Universal Converter's format menu no longer runs off the right edge of the screen.
-- macOS builds now include the signed `.app.tar.gz` update bundle, so Mac installs of 3.10 and later receive automatic updates (3.10.0 shipped update files for Windows and Linux only).
+- In light mode, text in some colours (sky, emerald and others) was hard to read on white.
+- PDF metadata reports showed pdf-lib as the creator.
+- The Remove button in Verified Redaction did nothing.
+- The Universal Converter's format menu could run off the right edge of the screen.
+- macOS builds include the signed update bundle, so Mac installs receive automatic updates.
 
 ---
 
