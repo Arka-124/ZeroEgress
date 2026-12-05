@@ -17,6 +17,15 @@ describe('Network Auditor & Air-Gap Egress Verification', () => {
     assert.strictEqual(isLocalUrl('https://evil.com/?ref=zero-egress.vercel.app', base), false);
   });
 
+  it("counts the desktop app's own IPC bridge as local, only inside the desktop app", () => {
+    const desktop = 'http://tauri.localhost/';
+    assert.strictEqual(isLocalUrl('http://ipc.localhost/plugin%3Aupdater%7Ccheck', desktop, true), true);
+    assert.strictEqual(isLocalUrl('ipc://localhost/get_system_capabilities', 'tauri://localhost/', true), true);
+    assert.strictEqual(isLocalUrl('http://asset.localhost/C%3A/file.png', desktop, true), true);
+    assert.strictEqual(isLocalUrl('https://evil.com/ipc.localhost', desktop, true), false);
+    assert.strictEqual(isLocalUrl('http://ipc.localhost/x', 'https://zero-egress.vercel.app/', false), false);
+  });
+
   it('reports 100% air-gapped status with zero external egress initially', () => {
     const report = networkAuditor.getReport();
     assert.strictEqual(report.externalEgressCount, 0, 'No external egress calls made');

@@ -41,6 +41,10 @@ function webCspPlugin(): Plugin {
     name: 'zeroegress-web-csp',
     apply: 'build',
     transformIndexHtml(html) {
+      // The desktop build gets its policy from tauri.conf.json instead. That one also
+      // allows the app's own IPC bridge (ipc: / http://ipc.localhost), which this
+      // stricter web policy would refuse. Tauri sets TAURI_ENV_PLATFORM for its builds.
+      if (process.env.TAURI_ENV_PLATFORM) return html;
       return html.replace(
         '<head>',
         `<head>

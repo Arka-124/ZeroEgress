@@ -216,9 +216,9 @@ html:not(.dark) {
   /* Glass material */
   --glass-blur: 22px;
   --glass-sat: 180%;
-  --glass-tint: rgb(255 255 255 / 0.55);
-  --glass-tint-strong: rgb(255 255 255 / 0.78);
-  --glass-tint-subtle: rgb(255 255 255 / 0.32);
+  --glass-tint: rgb(255 255 255 / 0.72);
+  --glass-tint-strong: rgb(255 255 255 / 0.98);
+  --glass-tint-subtle: rgb(255 255 255 / 0.5);
   --glass-solid: #ffffff;
   --glass-border: rgb(255 255 255 / 0.65);
   --glass-hairline: rgb(15 23 42 / 0.08);
@@ -240,9 +240,9 @@ html.dark {
   --ze-accent-soft: rgb(45 212 191 / 0.14);
   --ze-accent-contrast: #042f2e;
 
-  --glass-tint: rgb(24 24 27 / 0.42);
-  --glass-tint-strong: rgb(18 18 21 / 0.74);
-  --glass-tint-subtle: rgb(39 39 42 / 0.22);
+  --glass-tint: rgb(24 24 27 / 0.62);
+  --glass-tint-strong: rgb(20 20 23 / 0.98);
+  --glass-tint-subtle: rgb(39 39 42 / 0.4);
   --glass-solid: #18181b;
   --glass-border: rgb(255 255 255 / 0.09);
   --glass-hairline: rgb(255 255 255 / 0.06);
@@ -343,7 +343,8 @@ html.dark {
 
 /* ───────────────────────────── Glass material ─────────────────────────────
    .glass            frosted panel (every modern browser)
-   .glass-strong     more opaque, for text-heavy panels (modals)
+   .glass-strong     near-opaque, for anything that floats over content (menus,
+                     popovers, dialogs, toasts): text on it must always be readable
    .glass-subtle     lighter, for small chips and buttons
    .glass-liquid     adds the lens warp; only active under html.ze-liquid (Chromium)
    .glass-specular   light that follows the pointer (set by <GlassPanel specular>) */
@@ -425,8 +426,10 @@ html.ze-liquid .glass-liquid {
   backdrop-filter: url(#ze-liquid-lens) blur(var(--_blur)) saturate(var(--glass-sat));
 }
 
-/* Glass inside glass: blur only once (stacked blur is costly and looks muddy). */
-.glass .glass {
+/* Glass inside glass: blur only once (stacked blur is costly and looks muddy).
+   Floating panels are left alone: a popover inside the header cannot blur the page
+   behind it (the header is its backdrop), so it relies on its near-opaque tint. */
+.glass .glass:not(.glass-strong) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background-color: var(--glass-tint-subtle);

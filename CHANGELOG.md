@@ -8,6 +8,13 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [4.2] - 2026-12-06 (Minor)
+### Fixed
+- **Menus, popovers and dialogs are readable again.** Floating panels (the network tripwire, "I want to" menus, the command palette, dialogs, toasts, the tour) were nearly transparent when they opened inside another glass surface, so the page showed through the text. They are now near-solid in both themes, and the glass everywhere else has more body.
+- **The desktop app's network tripwire no longer reports false alarms.** The web build's security policy also ended up in the desktop app and refused the app's own bridge to its Rust side (`ipc.localhost`), which the tripwire then counted as data sent out and a blocked request. Nothing ever left the device. The desktop app now uses its own policy, which allows that bridge, and the tripwire counts the app's own addresses as local loads. The web app's policy and tripwire are unchanged.
+
+---
+
 ## [4.1] - 2026-12-06 (Minor)
 ### Fixed
 - **The desktop app now shows the version you installed.** Since 3.8 the web app's offline service worker also registered inside the Windows desktop app and kept serving the files it cached first, so an updated install still showed the old version (and, from 3.8 or 3.9, the old version without the updater). The desktop app no longer registers a service worker, removes any it finds, and on Windows clears the leftover one before the window opens. If you installed 3.8 or 3.9, install 4.1 once by hand; from 3.10 on it arrives as a normal update.

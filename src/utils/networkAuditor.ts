@@ -1,3 +1,4 @@
+import { isTauriEnvironment } from '../engine/platform.ts';
 /**
  * ZeroEgress Network Traffic & Egress Auditor
  * Monitors network activity in real-time across fetch, XMLHttpRequest,
@@ -66,9 +67,24 @@ function estimatePayloadSize(body: unknown): number {
   return 0;
 }
 
-export function isLocalUrl(rawUrl: string, baseHref?: string): boolean {
+/**
+ * The desktop app's own bridge to its Rust side and its bundled files: Tauri's ipc:, asset:
+ * and tauri: schemes, served as http://ipc.localhost etc. on Windows. They never leave the
+ * machine, so inside the desktop app they count as local loads, not data sent out.
+ */
+export function isDesktopAppBridge(rawUrl: string): boolean {
+  try {
+    const u = new URL(rawUrl);
+    return ['ipc:', 'asset:', 'tauri:'].includes(u.protocol) || ['ipc.localhost', 'asset.localhost', 'tauri.localhost'].includes(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function isLocalUrl(rawUrl: string, baseHref?: string, desktop: boolean = isTauriEnvironment()): boolean {
   if (!rawUrl) return true;
   if (rawUrl.startsWith('blob:') || rawUrl.startsWith('data:')) return true;
+  if (desktop && isDesktopAppBridge(rawUrl)) return true;
 
   const base = baseHref || (typeof window !== 'undefined' ? window.location.href : 'http://localhost');
   try {
@@ -134,6 +150,7 @@ class NetworkAuditor {
     document.addEventListener('securitypolicyviolation', (e) => {
       // Only network refusals (not, say, a blocked eval) belong in the network log.
       if (!/^(https?|wss?):/i.test(e.blockedURI)) return;
+      if (isTauriEnvironment() && isDesktopAppBridge(e.blockedURI)) return;
       this.blockedCount++;
       this.log('blocked', e.blockedURI || e.violatedDirective, true, 0);
       this.notify();
