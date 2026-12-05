@@ -8,7 +8,7 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
-## [Unreleased]
+## [3.10] - 2026-12-05 (Minor)
 ### Added
 - **Desktop app updates itself.** Shortly after launch and every 6 hours it checks GitHub for a newer published release, downloads it in the background, and offers **Restart and update**. Updates are signed: a download whose signature does not match the public key built into the app is refused. Architecture → Updates shows the status, has **Check now**, and can turn automatic checks off. This is the desktop app's only network request; it sends no files or settings. Installs of 3.9 and earlier have no updater, so they need one manual install of the next release.
 
