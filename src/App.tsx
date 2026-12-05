@@ -36,6 +36,7 @@ import { LicenseModal } from './components/License/LicenseModal';
 import { ArchitectureModal } from './components/Architecture/ArchitectureModal';
 import { NativeToolsBanner } from './components/NativeToolsStatus';
 import { WebLimitNotice } from './components/WebLimits';
+import { UpdateNotice } from './components/DesktopUpdates';
 import { limitIntake } from './engine/webLimits';
 
 // Lazy-load heavier utilities to keep initial bundle small & fast
@@ -847,6 +848,7 @@ export const App: React.FC = () => {
       </main>
 
       <WebLimitNotice />
+      <UpdateNotice />
 
       {/* Utilitarian Footer */}
       <footer className="border-t border-zinc-900 bg-zinc-950/90 py-6 text-xs text-zinc-400 transition-colors">

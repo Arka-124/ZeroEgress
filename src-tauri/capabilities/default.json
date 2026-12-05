@@ -1,13 +1,17 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "ZeroEgress strict air-gapped capabilities (zero network egress allowed)",
-  "windows": ["main"],
+  "description": "ZeroEgress capabilities: no network access from the web view; the only outbound request is the Rust-side signed update check",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
     "core:window:allow-set-title",
     "core:window:allow-set-size",
-    "core:event:default"
+    "core:event:default",
+    "updater:default",
+    "process:allow-restart"
   ]
 }

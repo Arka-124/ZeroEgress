@@ -78,10 +78,29 @@ jobs:
             echo "No Apple certificate configured: ad-hoc signing."
           fi
 
+      # Self-update: with the updater signing key configured, also build the signed update
+      # bundles and latest.json that installed apps download. Without it the installers still
+      # build, but installed apps will not find this release as an update.
+      - name: Configure updater signing
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            jq '.bundle.createUpdaterArtifacts = true' src-tauri/tauri.ffmpeg.conf.json > conf.tmp
+            mv conf.tmp src-tauri/tauri.ffmpeg.conf.json
+            echo "Building signed update bundles."
+          else
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not set: this release will not reach installed apps as an automatic update."
+          fi
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
+          updaterJsonPreferNsis: true
           tagName: v__VERSION__
           releaseName: 'ZeroEgress v__VERSION__'
           releaseBody: 'Automated Tauri v2 desktop release with SHA256SUMS.txt verification manifest.'

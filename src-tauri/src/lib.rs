@@ -533,6 +533,11 @@ fn system_capabilities() -> SystemCapabilities {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Signed self-updates: the app fetches only GitHub's latest.json and the signed
+        // installer it names, and refuses any download whose signature does not match the
+        // public key in tauri.conf.json. The frontend decides when to check (and can be told not to).
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             execute_native_conversion,
             compute_hash_native,

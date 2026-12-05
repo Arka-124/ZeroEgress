@@ -21,6 +21,7 @@ import { Badge } from '../ui/Badge';
 import { engine } from '../../engine';
 import { isTauriEnvironment } from '../../engine/adapters/desktopAdapter';
 import { NativeToolsPanel } from '../NativeToolsStatus';
+import { UpdatePanel } from '../DesktopUpdates';
 
 export interface ArchitectureModalProps {
   isOpen: boolean;
@@ -164,6 +165,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
               </div>
 
               <NativeToolsPanel />
+              <UpdatePanel />
 
               {/* Layer 3: Execution Runtime Subsystems */}
               <div className="p-3.5 rounded-xl border border-zinc-800 bg-zinc-900/40 space-y-2">
