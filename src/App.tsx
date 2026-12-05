@@ -9,6 +9,7 @@ import {
   Shield,
   ShieldAlert,
   ScanSearch,
+  FileBadge2,
   UploadCloud,
   Code2,
   Key,
@@ -43,6 +44,14 @@ import { isProMode, isTourDone, PREFS_EVENT, setProMode, setTourDone, getSelfDes
 import { clearPending } from './navigation/intake.ts';
 import { urlRegistry } from './utils/urlRegistry';
 import { Toaster } from './components/ui/toast/Toaster';
+import { GoalBar } from './components/Navigator/GoalBar';
+import { clearTint } from './components/ui/glass/ambientTint';
+import { readRecipeFromHash } from './engine/workflow/recipeLink';
+import { deliverRecipe } from './navigation/recipeInbox';
+import { RecipeLinkCard } from './components/Workflows/RecipeLinkCard';
+import { NamingRulesDialog } from './components/Navigator/NamingRulesDialog';
+import type { Recipe } from './engine/workflow/workflow';
+import { desktopOnly } from './engine/webLimits';
 import { toast } from './components/ui/toast/toast';
 import { isSoundEnabled, setSoundEnabled } from './components/ui/motion/feedback.ts';
 import { Header } from './components/Header';
@@ -63,6 +72,7 @@ const VideoGifFrames = React.lazy(() => import('./components/MediaTools/VideoGif
 const ArchiveTools = React.lazy(() => import('./components/ArchiveTools/ArchiveTools'));
 const SpreadsheetConverter = React.lazy(() => import('./components/SpreadsheetConverter/SpreadsheetConverter'));
 const VectorFontTools = React.lazy(() => import('./components/VectorFontTools/VectorFontTools'));
+const FormReady = React.lazy(() => import('./components/FormReady/FormReady.tsx'));
 const FileXray = React.lazy(() => import('./components/Privacy/FileXray.tsx'));
 const ImageWatermark = React.lazy(() => import('./components/ImageConverter/ImageWatermark'));
 const PdfRedact = React.lazy(() =>
@@ -83,7 +93,7 @@ export type MasterCategory = 'universal' | 'documents' | 'images' | 'media' | 'd
 // Sub-tools for each category
 export type DocumentsSubTool = 'studio' | 'ebooks';
 export type WorkflowsSubTool = 'builder' | 'verify';
-export type ImagesSubTool = 'watermark' | 'vector_svgo' | 'font' | 'cad_raw';
+export type ImagesSubTool = 'form' | 'watermark' | 'vector_svgo' | 'font' | 'cad_raw';
 export type MediaSubTool = 'gif_frames' | 'trimmer' | 'capture';
 export type DataSubTool = 'archives' | 'table_viewer' | 'structured' | 'watch_folders';
 export type PrivacySubTool = 'xray' | 'metadata' | 'redact' | 'hash_audit';
@@ -123,7 +133,7 @@ export const App: React.FC = () => {
   // Active sub-tool state for each pillar
   const [docSubTool, setDocSubTool] = useState<DocumentsSubTool>('studio');
   const [workflowSubTool, setWorkflowSubTool] = useState<WorkflowsSubTool>('builder');
-  const [imgSubTool, setImgSubTool] = useState<ImagesSubTool>('watermark');
+  const [imgSubTool, setImgSubTool] = useState<ImagesSubTool>('form');
   const [mediaSubTool, setMediaSubTool] = useState<MediaSubTool>('gif_frames');
   const [dataSubTool, setDataSubTool] = useState<DataSubTool>('archives');
   const [privacySubTool, setPrivacySubTool] = useState<PrivacySubTool>('xray');
@@ -389,6 +399,7 @@ export const App: React.FC = () => {
   const panicWipe = useCallback(() => {
     urlRegistry.revokeAll();
     clearPending();
+    clearTint();
     setPaletteOpen(false);
     setPaletteFiles(null);
     setSmartDrop(null);
@@ -397,6 +408,8 @@ export const App: React.FC = () => {
     setIsPrivacyOpen(false);
     setIsArchitectureOpen(false);
     setIsLicenseOpen(false);
+    setNamingOpen(false);
+    setLinkedRecipe(null);
     setWorkspaceKey((k) => k + 1); // remounting every tool drops its files, previews and results
     setSweepId(Date.now());
     toast('Wiped. Every file, preview and result on this page is gone.', 'ok');
@@ -419,6 +432,33 @@ export const App: React.FC = () => {
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [panicWipe]);
+
+  // Recipe links (#recipe=…): open the workflow, or show what it does on the web.
+  const [linkedRecipe, setLinkedRecipe] = useState<Recipe | null>(null);
+  const [namingOpen, setNamingOpen] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      let recipe: Recipe | null = null;
+      try {
+        recipe = readRecipeFromHash(window.location.hash);
+      } catch (err) {
+        toast(err instanceof Error ? err.message : 'This recipe link could not be read.');
+      }
+      if (!window.location.hash.includes('recipe=')) return;
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      if (!recipe) return;
+      if (desktopOnly('workflows')) {
+        setLinkedRecipe(recipe);
+      } else {
+        deliverRecipe(recipe);
+        setActiveCategory('workflows');
+        setWorkflowSubTool('builder');
+      }
+    };
+    check();
+    window.addEventListener('hashchange', check);
+    return () => window.removeEventListener('hashchange', check);
+  }, []);
 
   // First visit: a three-step tour once the app has loaded.
   useEffect(() => {
@@ -452,6 +492,7 @@ export const App: React.FC = () => {
         toast(n ? `Results now wipe themselves ${n} min after they are made` : 'Self-destruct is off. Results stay until you leave', 'info');
       },
     },
+    { id: 'naming', title: 'Output file names and batch rules…', keywords: 'rename naming template pattern date lowercase batch download name', run: () => setNamingOpen(true) },
     { id: 'panic', title: 'Wipe every file from this page now', hint: 'Esc Esc', keywords: 'panic clear wipe forget erase destroy reset', run: panicWipe },
     { id: 'shortcuts', title: 'Keyboard shortcuts', hint: '?', keywords: 'keys help hotkeys', run: () => setShortcutsOpen(true) },
     { id: 'audit', title: 'Open the network audit', keywords: 'privacy egress requests proof', run: () => setIsPrivacyOpen(true) },
@@ -522,6 +563,8 @@ export const App: React.FC = () => {
       <Toaster />
       {sweepId > 0 && <div key={sweepId} className="panic-sweep" aria-hidden="true" onAnimationEnd={() => setSweepId(0)} />}
       {tourOpen && <FirstRunTour onClose={() => setTourOpen(false)} />}
+      {namingOpen && <NamingRulesDialog onClose={() => setNamingOpen(false)} />}
+      {linkedRecipe && <RecipeLinkCard recipe={linkedRecipe} onClose={() => setLinkedRecipe(null)} />}
 
       {/* Main Container */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-6 sm:py-8 space-y-6 sm:space-y-8">
@@ -736,6 +779,8 @@ export const App: React.FC = () => {
           </nav>
         </div>
 
+        <GoalBar />
+
         <NativeToolsBanner />
 
         {/* Active Workspace View */}
@@ -812,6 +857,20 @@ export const App: React.FC = () => {
               <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800/80 w-full sm:w-auto">
                 <button
                   type="button"
+                  onClick={() => setImgSubTool('form')}
+                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                    imgSubTool === 'form'
+                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <FileBadge2 className="w-3.5 h-3.5 text-teal-400" />
+                  <span>Form-ready</span>
+                  <span className="text-[10px] font-mono opacity-70">Exam · visa · portal</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setImgSubTool('watermark')}
                   className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
                     imgSubTool === 'watermark'
@@ -870,6 +929,11 @@ export const App: React.FC = () => {
               </div>
 
               {/* Sub-tool Views */}
+              {imgSubTool === 'form' && (
+                <React.Suspense fallback={<LoadingSpinner label="Loading Form-ready..." />}>
+                  <FormReady />
+                </React.Suspense>
+              )}
               {imgSubTool === 'watermark' && (
                 <React.Suspense fallback={<LoadingSpinner label="Loading Image Watermark Studio..." />}>
                   <ImageWatermark />

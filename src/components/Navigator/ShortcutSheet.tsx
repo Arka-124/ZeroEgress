@@ -29,12 +29,25 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
     ],
   },
   {
+    title: 'PDF page grid',
+    keys: [
+      ['h j k l', 'Move between pages'],
+      ['Space', 'Select the page'],
+      ['r  /  R', 'Rotate right / left'],
+      ['x', 'Delete'],
+      ['y  /  o', 'Duplicate / blank page'],
+      ['J  /  K', 'Move the page later / earlier'],
+      ['u  /  U', 'Undo / redo'],
+    ],
+  },
+  {
     title: 'Pickers',
     keys: [
       ['↑ ↓', 'Move'],
       ['↵', 'Open'],
       ['1 – 9', 'Pick an action in smart drop'],
       ['Alt S', 'Favourite a tool in search'],
+      [`${MOD} Z`, 'Undo in workflows and the page grid'],
     ],
   },
 ];

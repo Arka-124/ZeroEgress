@@ -5,6 +5,7 @@ import { WebLimitsHint } from '../WebLimits.tsx';
 import { DotField } from './motion/DotField.tsx';
 import { VaultEmblem } from './motion/VaultEmblem.tsx';
 import { registerReceiver } from '../../navigation/intake.ts';
+import { tintFromFiles } from './glass/ambientTint';
 
 export interface DropzoneProps {
   onFilesSelected: (files: File[]) => void;
@@ -51,7 +52,10 @@ export const Dropzone: React.FC<DropzoneProps> = ({
 
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const filesArray = limitIntake(Array.from(e.dataTransfer.files));
-      if (filesArray.length > 0) onFilesSelected(filesArray);
+      if (filesArray.length > 0) {
+        void tintFromFiles(filesArray);
+        onFilesSelected(filesArray);
+      }
     }
   };
 
@@ -59,6 +63,7 @@ export const Dropzone: React.FC<DropzoneProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const filesArray = Array.from(e.target.files);
+      void tintFromFiles(filesArray);
       onFilesSelected(filesArray);
       e.target.value = ''; // Reset input to allow selecting the same file again
     }
@@ -85,7 +90,10 @@ export const Dropzone: React.FC<DropzoneProps> = ({
       if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length > 0) {
         e.preventDefault(); // handled here: the app-wide paste handler leaves it alone
         const filesArray = limitIntake(Array.from(e.clipboardData.files));
-        if (filesArray.length > 0) onFilesSelected(filesArray);
+        if (filesArray.length > 0) {
+          void tintFromFiles(filesArray);
+          onFilesSelected(filesArray);
+        }
       }
     };
 

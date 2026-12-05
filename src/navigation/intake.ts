@@ -8,6 +8,8 @@
  * and fall back to the current receiver if nothing new mounts in time.
  */
 
+import { tintFromFiles } from '../components/ui/glass/ambientTint';
+
 type Receiver = (files: File[]) => void;
 
 const receivers: { id: number; fn: Receiver }[] = [];
@@ -39,6 +41,7 @@ export function hasReceiver(): boolean {
 export function deliverToCurrent(files: File[]): boolean {
   const top = receivers[receivers.length - 1];
   if (!top || files.length === 0) return false;
+  void tintFromFiles(files);
   top.fn(files);
   return true;
 }

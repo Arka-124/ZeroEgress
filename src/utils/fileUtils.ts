@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { urlRegistry } from './urlRegistry.ts';
+import { applyNaming, isDefaultNaming, loadNaming } from './naming.ts';
 
 /**
  * Format raw byte size into human readable string (e.g. 1.2 MB)
@@ -30,11 +31,31 @@ export function replaceExtension(filename: string, newExt: string): string {
 /**
  * Trigger download of a Blob in the browser
  */
-export function downloadBlob(blob: Blob, filename: string): void {
+let downloadCount = 0;
+
+function saveRaw(blob: Blob, filename: string): void {
   const url = urlRegistry.create(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => urlRegistry.revoke(url), 1000);
+}
+
+/** Applies the person's naming rules (Settings → Output names) to a download name. */
+export function outputName(filename: string): string {
+  const rules = loadNaming();
+  if (isDefaultNaming(rules)) return filename;
+  return applyNaming(filename, rules, { n: ++downloadCount, now: new Date() });
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = urlRegistry.create(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = outputName(filename);
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -49,11 +70,17 @@ export async function downloadZip(
   zipFilename: string = 'zeroegress-archive.zip'
 ): Promise<void> {
   const zip = new JSZip();
+  // Entries follow the naming rules; the archive keeps the name the tool chose.
+  const seen = new Set<string>();
   files.forEach((f) => {
-    zip.file(f.name, f.blob);
+    const base = outputName(f.name);
+    let name = base;
+    for (let i = 2; seen.has(name.toLowerCase()); i++) name = base.replace(/(\.[^.]+)?$/, `-${i}$1`);
+    seen.add(name.toLowerCase());
+    zip.file(name, f.blob);
   });
   const zipContent = await zip.generateAsync({ type: 'blob' });
-  downloadBlob(zipContent, zipFilename);
+  saveRaw(zipContent, zipFilename);
 }
 
 /**

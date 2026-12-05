@@ -14,6 +14,7 @@ import { celebrate } from '../ui/motion/feedback';
 import { quickLookRef } from '../../navigation/quickLook';
 import { TillSlip } from '../ui/motion/TillSlip';
 import { SelfDestructTimer } from '../Privacy/SelfDestruct';
+import { NextSteps } from '../Navigator/NextSteps';
 
 /* ------------------------------------------------------------------ layout */
 
@@ -282,6 +283,7 @@ export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.
               </Button>
             )}
           </div>
+          <NextSteps files={job.outputs.map((o) => new File([o.blob], o.name, { type: o.blob.type }))} excludeTitle={job.receipt?.tool} />
           {showSlip && job.receipt && <TillSlip receipt={job.receipt} />}
         </div>
       )}

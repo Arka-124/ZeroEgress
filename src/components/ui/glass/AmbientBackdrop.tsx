@@ -11,6 +11,7 @@ export const AmbientBackdrop: React.FC = () => (
     <div className="ambient-blob ambient-blob-a" />
     <div className="ambient-blob ambient-blob-b" />
     <div className="ambient-blob ambient-blob-c" />
+    <div className="ambient-blob ambient-blob-tint" />
     <div className="ambient-grain" />
   </div>
 );

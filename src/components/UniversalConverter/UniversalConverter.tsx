@@ -38,6 +38,8 @@ import { FormatPicker } from './FormatPicker';
 import { limitIntake, WEB_LIMITS } from '../../engine/webLimits';
 import { WebLimitsHint } from '../WebLimits';
 import { SelfDestructTimer } from '../Privacy/SelfDestruct';
+import { BeforeAfter } from '../ui/motion/BeforeAfter';
+import { NextSteps } from '../Navigator/NextSteps';
 
 interface QueueItem {
   id: string;
@@ -71,6 +73,7 @@ const CATEGORY_FILE_ICONS: Record<FormatCategory, React.ReactNode> = {
 
 export const UniversalConverter: React.FC = () => {
   const [queue, setQueue] = useState<QueueItem[]>([]);
+  const [compareId, setCompareId] = useState<string | null>(null);
   const [isProcessingAll, setIsProcessingAll] = useState(false);
   const [batchProgress, setBatchProgress] = useState(0);
   const [isPackagingZip, setIsPackagingZip] = useState(false);
@@ -438,7 +441,7 @@ export const UniversalConverter: React.FC = () => {
                 data-queue-id={item.id}
                 ref={quickLookRef(item.resultBlob ?? item.file, item.resultBlob ? item.resultFileName : item.file.name)}
                 style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
-                className="animate-queue-in p-3.5 sm:p-4 rounded-xl border border-zinc-800/90 bg-zinc-950/70 hover:border-zinc-700/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-md"
+                className="animate-queue-in p-3.5 sm:p-4 rounded-xl border border-zinc-800/90 bg-zinc-950/70 hover:border-zinc-700/80 transition-colors flex flex-col md:flex-row md:flex-wrap md:items-center justify-between gap-3 shadow-md"
               >
                 {/* File Details */}
                 <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -512,6 +515,11 @@ export const UniversalConverter: React.FC = () => {
                       >
                         {item.isZip ? 'Download ZIP' : 'Download'}
                       </Button>
+                      {item.resultBlob.type.startsWith('image/') && item.file.type.startsWith('image/') && (
+                        <Button variant="ghost" size="sm" aria-pressed={compareId === item.id} onClick={() => setCompareId((c) => (c === item.id ? null : item.id))}>
+                          {compareId === item.id ? 'Hide compare' : 'Compare'}
+                        </Button>
+                      )}
                       <SelfDestructTimer run={item.resultBlob} what="This result" onExpire={() => setQueue((q) => q.filter((i) => i.id !== item.id))} />
                     </div>
                   )}
@@ -537,6 +545,17 @@ export const UniversalConverter: React.FC = () => {
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
+                {item.status === 'completed' && item.resultBlob && (
+                  <div className="w-full md:basis-full space-y-2.5 pt-1">
+                    {compareId === item.id && item.resultBlob.type.startsWith('image/') && item.file.type.startsWith('image/') && (
+                      <BeforeAfter before={item.file} after={item.resultBlob} className="animate-flip-in max-w-2xl" />
+                    )}
+                    <NextSteps
+                      files={[new File([item.resultBlob], item.resultFileName || item.file.name, { type: item.resultBlob.type })]}
+                      exclude={['universal']}
+                    />
+                  </div>
+                )}
               </div>
             ))}
           </div>

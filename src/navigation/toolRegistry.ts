@@ -45,6 +45,7 @@ const STATIC_TOOLS: ToolDef[] = [
   { id: 'universal', title: 'Universal Converter', description: 'Convert between 114 formats.', category: 'universal', group: 'Convert', accepts: 'any', keywords: 'convert format change heic webp avif mp4 mp3 wav docx png jpg' },
   { id: 'documents:studio', title: 'PDF Studio', description: 'All 36 PDF tools.', category: 'documents', sub: 'studio', group: 'Documents & PDF', accepts: ['pdf'], keywords: 'pdf tools' },
   { id: 'documents:ebooks', title: 'Word, Markdown & eBooks', description: 'DOCX, Markdown and EPUB to PDF and back.', category: 'documents', sub: 'ebooks', group: 'Documents & PDF', accepts: ['doc', 'html', 'text', 'ebook'], keywords: 'docx markdown epub mobi ebook word' },
+  { id: 'images:form', title: 'Form-ready photo & document', description: 'Exact size and KB limit for exams, visas and portals.', category: 'images', sub: 'form', group: 'Images & Design', accepts: ['image', 'pdf'], keywords: 'ssc upsc ibps neet jee passport visa photo signature resize kb compress form exam government portal thumb' },
   { id: 'images:watermark', title: 'Image watermark', description: 'Stamp text or a logo on images.', category: 'images', sub: 'watermark', group: 'Images & Design', accepts: ['image'], keywords: 'stamp logo brand photo' },
   { id: 'images:vector_svgo', title: 'Vector tracing & SVG optimizer', description: 'Trace bitmaps to SVG, shrink SVGs.', category: 'images', sub: 'vector_svgo', group: 'Images & Design', accepts: ['image', 'svg'], desktop: 'vector', keywords: 'svg trace potrace svgo vector' },
   { id: 'images:font', title: 'Font converter', description: 'TTF, OTF, WOFF and WOFF2.', category: 'images', sub: 'font', group: 'Images & Design', accepts: ['font'], desktop: 'fonts', keywords: 'ttf otf woff woff2 typeface' },
@@ -142,8 +143,8 @@ export function openTool(tool: ToolDef, files?: File[]): void {
 
 /** Best first, per file kind. Tools not listed follow in registry order. */
 const PRIORITY: Partial<Record<FileKind, string[]>> = {
-  pdf: ['pdf:compress', 'pdf:merge', 'pdf:split', 'pdf:organize', 'pdf:pdf-to-word', 'pdf:sign', 'pdf:protect', 'privacy:xray', 'privacy:metadata', 'pdf:pdf-to-jpg', 'pdf:edit'],
-  image: ['universal', 'pdf:jpg-to-pdf', 'privacy:xray', 'privacy:metadata', 'images:watermark', 'images:vector_svgo'],
+  pdf: ['pdf:compress', 'pdf:merge', 'pdf:split', 'pdf:organize', 'pdf:pdf-to-word', 'pdf:sign', 'pdf:protect', 'images:form', 'privacy:xray', 'privacy:metadata', 'pdf:pdf-to-jpg', 'pdf:edit'],
+  image: ['universal', 'images:form', 'pdf:jpg-to-pdf', 'privacy:xray', 'privacy:metadata', 'images:watermark', 'images:vector_svgo'],
   svg: ['images:vector_svgo', 'universal'],
   video: ['universal', 'media:gif_frames', 'media:trimmer', 'privacy:xray'],
   audio: ['universal', 'media:trimmer'],

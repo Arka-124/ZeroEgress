@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
-import { ArrowDown, ArrowUp, Copy, Download, Plus, Save, Trash2, Upload, Workflow as WorkflowIcon } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Copy, Download, Link2, Plus, Save, Sparkles, Trash2, Upload, Workflow as WorkflowIcon } from 'lucide-react';
 import { Button } from '../ui/Button';
 import {
   BUILT_IN_RECIPES,
-  STEPS,
   STEP_INDEX,
   exportRecipe,
   importRecipe,
@@ -19,6 +18,13 @@ import { getErrorMessage } from '../../utils/errorUtils';
 import { Drop, ErrorNote, FileChip, JobStatus, Panel, RunButton, ToolHeader, inputClass } from '../PdfSuite/kit';
 import { bytesOf, step, useJob } from '../PdfSuite/jobKit';
 import { ParamForm } from './ParamForm';
+import { RecipeCanvas } from './RecipeCanvas';
+import { UndoTimeline } from '../ui/UndoTimeline';
+import { useHistory } from '../../utils/useHistory';
+import { parseRecipeText } from '../../engine/workflow/recipeParser';
+import { recipeLink } from '../../engine/workflow/recipeLink';
+import { INCOMING_RECIPE_EVENT, clearRecipe, peekRecipe } from '../../navigation/recipeInbox';
+import { toast } from '../ui/toast/toast';
 
 const blank = (): Recipe => ({ id: `recipe-${Date.now().toString(36)}`, name: 'My workflow', description: '', steps: [] });
 const defaults = (stepId: string): Record<string, ParamValue> => Object.fromEntries((STEP_INDEX.get(stepId)?.params ?? []).map((p) => [p.key, p.default]));
@@ -29,8 +35,12 @@ const defaults = (stepId: string): Record<string, ParamValue> => Object.fromEntr
  */
 export const Workflows: React.FC = () => {
   const [saved, setSaved] = useState<Recipe[]>(() => loadSavedRecipes());
-  const [recipe, setRecipe] = useState<Recipe>(() => structuredClone(BUILT_IN_RECIPES[0]));
-  const [dirty, setDirty] = useState(false);
+  const history = useHistory<Recipe>(() => structuredClone(peekRecipe() ?? BUILT_IN_RECIPES[0]), 'Opened');
+  const recipe = history.value;
+  const [dirty, setDirty] = useState(() => !!peekRecipe());
+  const [selected, setSelected] = useState<number | null>(null);
+  const [words, setWords] = useState('');
+  const parsed = useMemo(() => (words.trim() ? parseRecipeText(words) : null), [words]);
   const [files, setFiles] = useState<File[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,14 +49,16 @@ export const Workflows: React.FC = () => {
   const isBuiltIn = BUILT_IN_RECIPES.some((r) => r.id === recipe.id);
   const isSaved = saved.some((r) => r.id === recipe.id);
 
-  const edit = (change: (r: Recipe) => Recipe) => {
-    setRecipe((r) => change(structuredClone(r)));
+  const edit = (change: (r: Recipe) => Recipe, label: string, coalesce = false) => {
+    history.set((r) => change(structuredClone(r)), label, coalesce);
     setDirty(true);
     setMessage(null);
   };
+  const setRecipe = (change: (r: Recipe) => Recipe) => history.set(change, 'Saved', true);
 
-  const open = (r: Recipe) => {
-    setRecipe(structuredClone(r));
+  const open = (r: Recipe, label = 'Opened') => {
+    history.reset(structuredClone(r), label);
+    setSelected(null);
     setDirty(false);
     setError(null);
     setMessage(null);
@@ -90,6 +102,59 @@ export const Workflows: React.FC = () => {
     }
   };
 
+  // A recipe link opened this screen: show it once mounted, then forget it.
+  useEffect(() => {
+    if (peekRecipe()) {
+      clearRecipe();
+      toast('Recipe from the link is ready. Check the steps, then save or run it.', 'ok');
+    }
+    const onIncoming = () => {
+      const r = peekRecipe();
+      if (!r) return;
+      clearRecipe();
+      open(r, 'From link');
+      setDirty(true);
+    };
+    window.addEventListener(INCOMING_RECIPE_EVENT, onIncoming);
+    return () => window.removeEventListener(INCOMING_RECIPE_EVENT, onIncoming);
+    // Mount-time listener: open() only uses stable setters.
+  }, []);
+
+  // Ctrl/⌘+Z and Ctrl/⌘+Shift+Z (or Ctrl+Y) walk the timeline, except while typing.
+  const { undo, redo } = history;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) undo();
+      else if ((k === 'z' && e.shiftKey) || k === 'y') redo();
+      else return;
+      e.preventDefault();
+      setDirty(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undo, redo]);
+
+  const copyLink = async () => {
+    try {
+      const link = recipeLink(validateRecipe(recipe), `${location.origin}${location.pathname}`);
+      await navigator.clipboard.writeText(link);
+      toast('Recipe link copied. Passwords are never included.', 'ok');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  };
+
+  const buildFromWords = () => {
+    if (!parsed?.steps.length) return;
+    open({ id: `recipe-${Date.now().toString(36)}`, name: parsed.name, description: words.trim().slice(0, 300), steps: parsed.steps }, 'From words');
+    setDirty(true);
+    setWords('');
+  };
+
   // Protect and Unlock cannot run without a password; the archive password is optional.
   const needsPassword = recipe.steps.some((s) => (s.step === 'pdf.protect' || s.step === 'pdf.unlock') && !s.params.password);
 
@@ -124,6 +189,46 @@ export const Workflows: React.FC = () => {
         badge="batch · offline"
         description="Chain tools into a recipe — for example OCR → compress → number pages → protect — and run it on a whole batch of files at once. Save recipes, share them as JSON, and get a receipt for every run."
       />
+
+      <div className="glass rounded-2xl p-3 space-y-2.5">
+        <form
+          className="flex flex-col sm:flex-row gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            buildFromWords();
+          }}
+        >
+          <label className="relative flex-1">
+            <span className="sr-only">Describe the workflow in words</span>
+            <Sparkles className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
+            <input
+              value={words}
+              onChange={(e) => setWords(e.target.value)}
+              placeholder="Say it in words: merge, add page numbers bottom right, watermark draft, then protect"
+              className={`${inputClass} pl-9 py-2.5 text-sm`}
+            />
+          </label>
+          <Button type="submit" variant="primary" disabled={!parsed?.steps.length}>
+            Build it
+          </Button>
+        </form>
+        {parsed && (
+          <div className="flex flex-wrap items-center gap-1.5" aria-live="polite">
+            {parsed.steps.map((st, i) => (
+              <span key={`${st.step}-${i}`} className="animate-pop-in inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] text-zinc-100" style={{ animationDelay: `${i * 40}ms` }}>
+                <span className="font-mono text-[10px] text-zinc-400">{i + 1}</span>
+                {STEP_INDEX.get(st.step)?.label}
+              </span>
+            ))}
+            {parsed.unknown.map((u) => (
+              <span key={u} className="inline-flex items-center rounded-full border border-amber-900/60 px-2 py-0.5 text-[11px] text-amber-300/90 line-through decoration-amber-500/50" title="Not understood, so it will be left out">
+                {u}
+              </span>
+            ))}
+            {!parsed.steps.length && <span className="text-[11px] text-zinc-500">Try words like merge, compress, OCR, page numbers, watermark, protect, resize, rename, zip.</span>}
+          </div>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-4">
         <div className="space-y-3">
@@ -176,77 +281,78 @@ export const Workflows: React.FC = () => {
         <div className="space-y-4 min-w-0">
           <Panel>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <input value={recipe.name} onChange={(e) => edit((r) => ({ ...r, name: e.target.value }))} className={`${inputClass} text-sm font-semibold`} aria-label="Workflow name" />
+              <input value={recipe.name} onChange={(e) => edit((r) => ({ ...r, name: e.target.value }), 'Rename', true)} className={`${inputClass} text-sm font-semibold`} aria-label="Workflow name" />
               <input
                 value={recipe.description ?? ''}
-                onChange={(e) => edit((r) => ({ ...r, description: e.target.value }))}
+                onChange={(e) => edit((r) => ({ ...r, description: e.target.value }), 'Describe', true)}
                 placeholder="What it is for"
                 className={inputClass}
                 aria-label="Description"
               />
             </div>
-            <ol className="space-y-2">
-              {recipe.steps.map((s, i) => {
-                const def = STEP_INDEX.get(s.step);
-                return (
-                  <li key={i} className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-semibold text-zinc-200">
-                          <span className="font-mono text-zinc-500 mr-1.5">{i + 1}.</span>
-                          {def?.label ?? s.step}
-                          {def?.browserOnly && <span className="ml-2 text-[9px] font-mono text-zinc-500">app only</span>}
-                        </p>
-                        <p className="text-[11px] text-zinc-500">{def?.description}</p>
-                      </div>
-                      <span className="flex gap-0.5 shrink-0">
-                        <button
-                          type="button"
-                          disabled={i === 0}
-                          onClick={() => edit((r) => ({ ...r, steps: r.steps.map((x, j) => (j === i - 1 ? r.steps[i] : j === i ? r.steps[i - 1] : x)) }))}
-                          className="p-1 text-zinc-500 hover:text-zinc-200 disabled:opacity-30"
-                          aria-label="Move up"
-                        >
-                          <ArrowUp className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={i === recipe.steps.length - 1}
-                          onClick={() => edit((r) => ({ ...r, steps: r.steps.map((x, j) => (j === i + 1 ? r.steps[i] : j === i ? r.steps[i + 1] : x)) }))}
-                          className="p-1 text-zinc-500 hover:text-zinc-200 disabled:opacity-30"
-                          aria-label="Move down"
-                        >
-                          <ArrowDown className="w-3.5 h-3.5" />
-                        </button>
-                        <button type="button" onClick={() => edit((r) => ({ ...r, steps: r.steps.filter((_, j) => j !== i) }))} className="p-1 text-zinc-500 hover:text-red-300" aria-label="Remove step">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </span>
-                    </div>
-                    {def && (
-                      <ParamForm
-                        params={def.params}
-                        values={s.params}
-                        onChange={(key, value) => edit((r) => ({ ...r, steps: r.steps.map((x, j) => (j === i ? { ...x, params: { ...x.params, [key]: value } } : x)) }))}
-                      />
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-            <select
-              value=""
-              onChange={(e) => e.target.value && edit((r) => ({ ...r, steps: [...r.steps, { step: e.target.value, params: defaults(e.target.value) }] }))}
-              className={inputClass}
-              aria-label="Add a step"
-            >
-              <option value="">+ Add a step…</option>
-              {STEPS.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.label} — {d.description}
-                </option>
-              ))}
-            </select>
+            <RecipeCanvas
+              steps={recipe.steps}
+              selected={selected}
+              running={job.busy}
+              activeLabel={job.label}
+              onSelect={setSelected}
+              onMove={(from, to) => {
+                edit((r) => {
+                  const steps = [...r.steps];
+                  const [item] = steps.splice(from, 1);
+                  steps.splice(to, 0, item);
+                  return { ...r, steps };
+                }, `Move ${STEP_INDEX.get(recipe.steps[from].step)?.label ?? 'step'}`);
+                setSelected(to);
+              }}
+              onRemove={(i) => {
+                edit((r) => ({ ...r, steps: r.steps.filter((_, j) => j !== i) }), `Remove ${STEP_INDEX.get(recipe.steps[i].step)?.label ?? 'step'}`);
+                setSelected(null);
+              }}
+              onAdd={(id) => {
+                edit((r) => ({ ...r, steps: [...r.steps, { step: id, params: defaults(id) }] }), `Add ${STEP_INDEX.get(id)?.label ?? 'step'}`);
+                setSelected(recipe.steps.length);
+              }}
+            />
+            {selected !== null && recipe.steps[selected] && (() => {
+              const s = recipe.steps[selected];
+              const def = STEP_INDEX.get(s.step);
+              return (
+                <div className="animate-flip-in rounded-xl border border-accent/30 bg-zinc-900/50 p-3 space-y-2">
+                  <p className="text-xs font-semibold text-zinc-200">
+                    <span className="font-mono text-zinc-500 mr-1.5">{selected + 1}.</span>
+                    {def?.label ?? s.step}
+                    {def?.browserOnly && <span className="ml-2 text-[9px] font-mono text-zinc-500">app only</span>}
+                  </p>
+                  <p className="text-[11px] text-zinc-500">{def?.description}</p>
+                  {def && (
+                    <ParamForm
+                      params={def.params}
+                      values={s.params}
+                      onChange={(key, value) =>
+                        edit((r) => ({ ...r, steps: r.steps.map((x, j) => (j === selected ? { ...x, params: { ...x.params, [key]: value } } : x)) }), `Edit ${def.label}`, true)
+                      }
+                    />
+                  )}
+                </div>
+              );
+            })()}
+            <UndoTimeline
+              entries={history.entries}
+              index={history.index}
+              onJump={(i) => {
+                history.jump(i);
+                setDirty(true);
+              }}
+              onUndo={() => {
+                history.undo();
+                setDirty(true);
+              }}
+              onRedo={() => {
+                history.redo();
+                setDirty(true);
+              }}
+            />
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={persist} disabled={!dirty && isSaved}>
                 <Save className="w-3.5 h-3.5" />
@@ -265,6 +371,10 @@ export const Workflows: React.FC = () => {
               >
                 <Download className="w-3.5 h-3.5" />
                 Export
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => void copyLink()} disabled={!recipe.steps.length} title="A link that opens this recipe in ZeroEgress. The steps live in the part after #, which browsers never send to a server.">
+                <Link2 className="w-3.5 h-3.5" />
+                Copy link
               </Button>
               <Button size="sm" variant="ghost" onClick={() => open({ ...recipe, id: `recipe-${Date.now().toString(36)}`, name: `${recipe.name} (copy)` })}>
                 <Copy className="w-3.5 h-3.5" />

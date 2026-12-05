@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CopyPlus, FilePlus2, LayoutGrid, RotateCcw, RotateCw, Scissors, Trash2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import type { OrganizedPage } from '../../engine/pdf/pdfPageOps';
@@ -6,6 +6,8 @@ import { parsePageRange } from '../../utils/fileUtils';
 import { Drop, JobStatus, RunButton, ToolHeader, inputClass } from './kit';
 import { baseName, bytesOf, step, toBlob, useJob } from './jobKit';
 import { openPreviewDoc, renderPreviews } from './pageImages';
+import { useHistory } from '../../utils/useHistory';
+import { UndoTimeline } from '../ui/UndoTimeline';
 
 interface Tile extends OrganizedPage {
   key: string;
@@ -27,7 +29,13 @@ const nextKey = () => `t${++keySeq}`;
 
 export const PdfOrganize: React.FC<{ intent?: OrganizeIntent }> = ({ intent = 'organize' }) => {
   const [sources, setSources] = useState<File[]>([]);
-  const [tiles, setTiles] = useState<Tile[]>([]);
+  const tileHistory = useHistory<Tile[]>(() => [], 'Opened');
+  const tiles = tileHistory.value;
+  /** Every change to the page list goes through here, so it lands on the undo timeline. */
+  const setTiles = (change: (cur: Tile[]) => Tile[], label: string) => tileHistory.set(change, label);
+  const [cursor, setCursor] = useState(0);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const rects = useRef(new Map<string, DOMRect>());
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [range, setRange] = useState('');
@@ -54,7 +62,10 @@ export const PdfOrganize: React.FC<{ intent?: OrganizeIntent }> = ({ intent = 'o
         const fileIndex = index++;
         const doc = await openPreviewDoc(await bytesOf(file));
         setSources((cur) => [...cur, file]);
-        setTiles((cur) => [...cur, ...Array.from({ length: doc.numPages }, (_, i) => ({ key: nextKey(), file: fileIndex, page: i + 1, rotate: 0 as const }))]);
+        const added: Tile[] = Array.from({ length: doc.numPages }, (_, i) => ({ key: nextKey(), file: fileIndex, page: i + 1, rotate: 0 as const }));
+        // The first PDF is the starting point of the timeline; later ones are steps on it.
+        if (fileIndex === 0) tileHistory.reset(added, `Opened ${file.name}`);
+        else setTiles((cur) => [...cur, ...added], `Add ${file.name}`);
         await renderPreviews(doc, 150, {
           signal: cancel.current,
           onPage: (p) => setThumbs((cur) => ({ ...cur, [`${fileIndex}:${p.page}`]: p.url })),
@@ -77,23 +88,24 @@ export const PdfOrganize: React.FC<{ intent?: OrganizeIntent }> = ({ intent = 'o
     });
   };
 
+  const pages = (n: number) => `${n} page${n === 1 ? '' : 's'}`;
   const rotate = (keys: string[], by: 90 | 270) =>
-    setTiles((cur) => cur.map((t) => (keys.includes(t.key) ? { ...t, rotate: (((t.rotate + by) % 360) as Tile['rotate']) } : t)));
+    setTiles((cur) => cur.map((t) => (keys.includes(t.key) ? { ...t, rotate: (((t.rotate + by) % 360) as Tile['rotate']) } : t)), `Rotate ${pages(keys.length)} ${by === 90 ? 'right' : 'left'}`);
   const remove = (keys: string[]) => {
-    setTiles((cur) => cur.filter((t) => !keys.includes(t.key)));
+    setTiles((cur) => cur.filter((t) => !keys.includes(t.key)), `Delete ${pages(keys.length)}`);
     setSelected(new Set());
   };
   const keepOnly = (keys: string[]) => {
-    setTiles((cur) => cur.filter((t) => keys.includes(t.key)));
+    setTiles((cur) => cur.filter((t) => keys.includes(t.key)), `Keep ${pages(keys.length)}`);
     setSelected(new Set());
   };
   const insertBlankAfter = (key: string | null) =>
     setTiles((cur) => {
       const at = key ? cur.findIndex((t) => t.key === key) + 1 : cur.length;
       return [...cur.slice(0, at), { key: nextKey(), file: null, page: 0, rotate: 0 }, ...cur.slice(at)];
-    });
+    }, 'Blank page');
   const duplicate = (keys: string[]) =>
-    setTiles((cur) => cur.flatMap((t) => (keys.includes(t.key) ? [t, { ...t, key: nextKey() }] : [t])));
+    setTiles((cur) => cur.flatMap((t) => (keys.includes(t.key) ? [t, { ...t, key: nextKey() }] : [t])), `Duplicate ${pages(keys.length)}`);
   const move = (from: string, to: string) =>
     setTiles((cur) => {
       const a = cur.findIndex((t) => t.key === from);
@@ -103,7 +115,102 @@ export const PdfOrganize: React.FC<{ intent?: OrganizeIntent }> = ({ intent = 'o
       const [item] = next.splice(a, 1);
       next.splice(b, 0, item);
       return next;
+    }, 'Move page');
+
+  // FLIP: pages glide to their new place after a move, delete or undo.
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const next = new Map<string, DOMRect>();
+    grid.querySelectorAll<HTMLElement>('[data-tile]').forEach((el) => {
+      const key = el.dataset.tile!;
+      const now = el.getBoundingClientRect();
+      next.set(key, now);
+      const before = rects.current.get(key);
+      if (!before || reduce) return;
+      const dx = before.left - now.left;
+      const dy = before.top - now.top;
+      if (!dx && !dy) return;
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     });
+    rects.current = next;
+  }, [tiles]);
+
+  /** Columns in the grid right now, for j/k (up/down) moves. */
+  const columns = () => {
+    const g = gridRef.current;
+    return g ? Math.max(1, getComputedStyle(g).gridTemplateColumns.split(' ').length) : 1;
+  };
+  const at = Math.min(cursor, Math.max(0, tiles.length - 1));
+  const targets = () => (selected.size ? [...selected] : tiles[at] ? [tiles[at].key] : []);
+  const shift = (delta: number) => {
+    const t = tiles[at];
+    const to = Math.max(0, Math.min(tiles.length - 1, at + delta));
+    if (!t || to === at) return;
+    move(t.key, tiles[to].key);
+    setCursor(to);
+  };
+
+  const onGridKey = (e: React.KeyboardEvent) => {
+    if (e.target !== e.currentTarget && !(e.target as HTMLElement).dataset.tile) return;
+    keyboardMode.current = true;
+    const k = e.key;
+    const cols = columns();
+    const go = (i: number, extend: boolean) => {
+      const next = Math.max(0, Math.min(tiles.length - 1, i));
+      setCursor(next);
+      if (extend && tiles[next]) setSelected((cur) => new Set([...cur, tiles[at].key, tiles[next].key]));
+    };
+    const mod = e.ctrlKey || e.metaKey;
+    let handled = true;
+    if (mod && k.toLowerCase() === 'z') e.shiftKey ? tileHistory.redo() : tileHistory.undo();
+    else if (mod && k.toLowerCase() === 'y') tileHistory.redo();
+    else if (mod) handled = false;
+    else if (k === 'h' || k === 'ArrowLeft') e.altKey ? shift(-1) : go(at - 1, e.shiftKey);
+    else if (k === 'l' || k === 'ArrowRight') e.altKey ? shift(1) : go(at + 1, e.shiftKey);
+    else if (k === 'k' || k === 'ArrowUp') e.altKey ? shift(-cols) : go(at - cols, e.shiftKey);
+    else if (k === 'j' || k === 'ArrowDown') e.altKey ? shift(cols) : go(at + cols, e.shiftKey);
+    else if (k === 'K' || k === 'H') shift(-1);
+    else if (k === 'J' || k === 'L') shift(1);
+    else if (k === 'g' || k === 'Home') go(0, false);
+    else if (k === 'G' || k === 'End') go(tiles.length - 1, false);
+    else if (k === ' ' || k === 'v') tiles[at] && toggle(tiles[at].key, true);
+    else if (k === 'r') rotate(targets(), 90);
+    else if (k === 'R') rotate(targets(), 270);
+    else if (k === 'x' || k === 'd' || k === 'Delete' || k === 'Backspace') {
+      const n = targets().length;
+      remove(targets());
+      setCursor((c) => Math.max(0, Math.min(c, tiles.length - 1 - n)));
+    } else if (k === 'y') duplicate(targets());
+    else if (k === 'o') insertBlankAfter(tiles[at]?.key ?? null);
+    else if (k === 'u') tileHistory.undo();
+    else if (k === 'U') tileHistory.redo();
+    else if (k === 'Escape') setSelected(new Set());
+    else handled = false;
+    if (handled) e.preventDefault();
+  };
+
+  // While the grid is driven from the keyboard, keep focus on the cursor card, even when
+  // the focused card was just deleted or moved (the browser would drop focus to <body>).
+  const keyboardMode = useRef(false);
+  useEffect(() => {
+    const g = gridRef.current;
+    if (!g || !keyboardMode.current) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && !g.contains(active)) {
+      keyboardMode.current = false;
+      return;
+    }
+    g.querySelector<HTMLElement>(`[data-index="${at}"]`)?.focus({ preventScroll: false });
+  }, [at, tiles]);
+  useEffect(() => {
+    const off = (e: PointerEvent) => {
+      if (!gridRef.current?.contains(e.target as Node)) keyboardMode.current = false;
+    };
+    window.addEventListener('pointerdown', off);
+    return () => window.removeEventListener('pointerdown', off);
+  }, []);
 
   const selectRange = () => {
     const nums = parsePageRange(range, tiles.length);
@@ -180,15 +287,30 @@ export const PdfOrganize: React.FC<{ intent?: OrganizeIntent }> = ({ intent = 'o
             </span>
           </div>
 
-          <p className="text-[11px] text-zinc-500">Click to select, Ctrl/Shift-click to select several, drag to reorder.</p>
+          <UndoTimeline entries={tileHistory.entries} index={tileHistory.index} onJump={tileHistory.jump} onUndo={tileHistory.undo} onRedo={tileHistory.redo} />
 
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 gap-3">
+          <p className="text-[11px] text-zinc-500">
+            Click to select, Ctrl/Shift-click for several, drag to reorder. Keys:{' '}
+            <kbd className="font-mono text-zinc-400">h j k l</kbd> move · <kbd className="font-mono text-zinc-400">space</kbd> select ·{' '}
+            <kbd className="font-mono text-zinc-400">r</kbd>/<kbd className="font-mono text-zinc-400">R</kbd> rotate · <kbd className="font-mono text-zinc-400">x</kbd> delete ·{' '}
+            <kbd className="font-mono text-zinc-400">y</kbd> duplicate · <kbd className="font-mono text-zinc-400">o</kbd> blank · <kbd className="font-mono text-zinc-400">J</kbd>/<kbd className="font-mono text-zinc-400">K</kbd> move page ·{' '}
+            <kbd className="font-mono text-zinc-400">u</kbd> undo
+          </p>
+
+          <div ref={gridRef} onKeyDown={onGridKey} role="grid" aria-label="Pages" className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 gap-3">
             {tiles.map((t, i) => {
               const url = t.file === null ? null : thumbs[`${t.file}:${t.page}`];
               const isSel = selected.has(t.key);
               return (
                 <div
                   key={t.key}
+                  data-tile={t.key}
+                  data-index={i}
+                  role="gridcell"
+                  tabIndex={i === at ? 0 : -1}
+                  aria-selected={isSel}
+                  aria-label={`Page ${i + 1}${t.file === null ? ', blank' : ''}${t.rotate ? `, rotated ${t.rotate}°` : ''}`}
+                  onFocus={() => setCursor(i)}
                   draggable
                   onDragStart={() => (dragKey.current = t.key)}
                   onDragOver={(e) => e.preventDefault()}
@@ -198,10 +320,13 @@ export const PdfOrganize: React.FC<{ intent?: OrganizeIntent }> = ({ intent = 'o
                     if (dragKey.current) move(dragKey.current, t.key);
                     dragKey.current = null;
                   }}
-                  onClick={(e) => toggle(t.key, e.ctrlKey || e.metaKey || e.shiftKey)}
-                  className={`group relative rounded-lg border p-1.5 cursor-pointer select-none transition-colors ${
-                    isSel ? 'border-emerald-500 bg-emerald-950/30' : 'border-zinc-800 bg-zinc-900/40 hover:border-zinc-600'
-                  }`}
+                  onClick={(e) => {
+                    setCursor(i);
+                    toggle(t.key, e.ctrlKey || e.metaKey || e.shiftKey);
+                  }}
+                  className={`page-card group relative rounded-xl border p-1.5 cursor-pointer select-none outline-none ${
+                    isSel ? 'border-accent bg-accent-soft' : 'border-zinc-800 bg-zinc-900/50 hover:border-zinc-600'
+                  } ${i === at ? 'page-card-cursor' : ''}`}
                 >
                   <div className="aspect-[3/4] flex items-center justify-center overflow-hidden rounded bg-zinc-950">
                     {t.file === null ? (
