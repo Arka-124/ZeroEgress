@@ -35,7 +35,7 @@ import { PrivacyInfo } from './components/PrivacyInfo';
 import { LicenseModal } from './components/License/LicenseModal';
 import { ArchitectureModal } from './components/Architecture/ArchitectureModal';
 import { NativeToolsBanner } from './components/NativeToolsStatus';
-import { WebLimitNotice } from './components/WebLimits';
+import { DesktopGate, DesktopOnlyBadge, WebLimitNotice } from './components/WebLimits';
 import { UpdateNotice } from './components/DesktopUpdates';
 import { limitIntake } from './engine/webLimits';
 
@@ -428,6 +428,7 @@ export const App: React.FC = () => {
             >
               <Workflow className="w-4 h-4 shrink-0 text-violet-400" />
               <span>Workflows</span>
+              <DesktopOnlyBadge tool="workflows" />
               <span
                 className={`hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
                   activeCategory === 'workflows'
@@ -535,6 +536,7 @@ export const App: React.FC = () => {
                 >
                   <Compass className="w-3.5 h-3.5 text-rose-400" />
                   <span>Vector Tracing & SVGO</span>
+                  <DesktopOnlyBadge tool="vector" />
                   <span className="text-[10px] font-mono opacity-70">Potrace / Minify</span>
                 </button>
 
@@ -549,6 +551,7 @@ export const App: React.FC = () => {
                 >
                   <Type className="w-3.5 h-3.5 text-sky-400" />
                   <span>Font Converter</span>
+                  <DesktopOnlyBadge tool="fonts" />
                   <span className="text-[10px] font-mono opacity-70">WOFF2 / TTF / OTF</span>
                 </button>
                 <button
@@ -562,6 +565,7 @@ export const App: React.FC = () => {
                 >
                   <DraftingCompass className="w-3.5 h-3.5 text-amber-400" />
                   <span>CAD & Camera RAW</span>
+                  <DesktopOnlyBadge tool="cad-raw" />
                   <span className="text-[10px] font-mono opacity-70">DXF / CR2 / NEF / ARW</span>
                 </button>
               </div>
@@ -574,17 +578,17 @@ export const App: React.FC = () => {
               )}
               {imgSubTool === 'vector_svgo' && (
                 <React.Suspense fallback={<LoadingSpinner label="Loading Vector Tracing & SVGO Studio..." />}>
-                  <VectorFontTools initialTab="vector" filterTabs={['vector', 'svgo']} />
+                  <DesktopGate tool="vector"><VectorFontTools initialTab="vector" filterTabs={['vector', 'svgo']} /></DesktopGate>
                 </React.Suspense>
               )}
               {imgSubTool === 'font' && (
                 <React.Suspense fallback={<LoadingSpinner label="Loading Font Converter..." />}>
-                  <VectorFontTools initialTab="font" filterTabs={['font']} />
+                  <DesktopGate tool="fonts"><VectorFontTools initialTab="font" filterTabs={['font']} /></DesktopGate>
                 </React.Suspense>
               )}
               {imgSubTool === 'cad_raw' && (
                 <React.Suspense fallback={<LoadingSpinner label="Loading CAD & Camera RAW Studio..." />}>
-                  <CadRawTools />
+                  <DesktopGate tool="cad-raw"><CadRawTools /></DesktopGate>
                 </React.Suspense>
               )}
             </div>
@@ -635,6 +639,7 @@ export const App: React.FC = () => {
                 >
                   <MonitorUp className="w-3.5 h-3.5 text-sky-400" />
                   <span>Screen & Page Capture</span>
+                  <DesktopOnlyBadge tool="capture" />
                   <span className="text-[10px] font-mono opacity-70">Screenshot / HTML → PDF</span>
                 </button>
               </div>
@@ -652,7 +657,7 @@ export const App: React.FC = () => {
               )}
               {mediaSubTool === 'capture' && (
                 <React.Suspense fallback={<LoadingSpinner label="Loading Screen & Page Capture..." />}>
-                  <CaptureTools />
+                  <DesktopGate tool="capture"><CaptureTools /></DesktopGate>
                 </React.Suspense>
               )}
             </div>
@@ -717,6 +722,7 @@ export const App: React.FC = () => {
                 >
                   <FolderSync className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Watch Folders</span>
+                  <DesktopOnlyBadge tool="watch-folders" />
                   <span className="text-[10px] font-mono opacity-70">Desktop automation</span>
                 </button>
               </div>
@@ -735,7 +741,7 @@ export const App: React.FC = () => {
               {dataSubTool === 'structured' && <DataTools />}
               {dataSubTool === 'watch_folders' && (
                 <React.Suspense fallback={<LoadingSpinner label="Loading Watch Folders..." />}>
-                  <WatchFolders onOpenLicense={() => setIsLicenseOpen(true)} />
+                  <DesktopGate tool="watch-folders"><WatchFolders onOpenLicense={() => setIsLicenseOpen(true)} /></DesktopGate>
                 </React.Suspense>
               )}
             </div>
@@ -773,6 +779,7 @@ export const App: React.FC = () => {
                 >
                   <Eraser className="w-3.5 h-3.5 text-rose-400" />
                   <span>Verified Redaction</span>
+                  <DesktopOnlyBadge tool="redact" />
                   <span className="text-[10px] font-mono opacity-70">Words + personal data</span>
                 </button>
 
@@ -787,6 +794,7 @@ export const App: React.FC = () => {
                 >
                   <Hash className="w-3.5 h-3.5 text-sky-400" />
                   <span>Cryptographic Hash Audit</span>
+                  <DesktopOnlyBadge tool="hash-audit" />
                   <span className="text-[10px] font-mono opacity-70">Chain of Custody</span>
                 </button>
               </div>
@@ -795,12 +803,12 @@ export const App: React.FC = () => {
               {privacySubTool === 'metadata' && <MetadataScrubber />}
               {privacySubTool === 'redact' && (
                 <React.Suspense fallback={<LoadingSpinner label="Loading Verified Redaction..." />}>
-                  <PdfRedact />
+                  <DesktopGate tool="redact"><PdfRedact /></DesktopGate>
                 </React.Suspense>
               )}
               {privacySubTool === 'hash_audit' && (
                 <React.Suspense fallback={<LoadingSpinner label="Loading Forensic Hash Auditor..." />}>
-                  <HashAuditTool />
+                  <DesktopGate tool="hash-audit"><HashAuditTool /></DesktopGate>
                 </React.Suspense>
               )}
             </div>
@@ -823,6 +831,7 @@ export const App: React.FC = () => {
                 >
                   <Workflow className="w-3.5 h-3.5 text-violet-400" />
                   <span>Workflow Builder</span>
+                  <DesktopOnlyBadge tool="workflows" />
                   <span className="text-[10px] font-mono opacity-70">Chain tools · batch</span>
                 </button>
                 <button
@@ -836,11 +845,16 @@ export const App: React.FC = () => {
                 >
                   <ReceiptText className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Verify a Receipt</span>
+                  <DesktopOnlyBadge tool="receipts" />
                   <span className="text-[10px] font-mono opacity-70">SHA-256 proof</span>
                 </button>
               </div>
               <React.Suspense fallback={<LoadingSpinner label="Loading Workflows..." />}>
-                {workflowSubTool === 'builder' ? <Workflows /> : <ReceiptVerifier />}
+                {workflowSubTool === 'builder' ? (
+                  <DesktopGate tool="workflows"><Workflows /></DesktopGate>
+                ) : (
+                  <DesktopGate tool="receipts"><ReceiptVerifier /></DesktopGate>
+                )}
               </React.Suspense>
             </div>
           )}

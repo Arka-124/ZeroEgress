@@ -112,3 +112,42 @@ describe('Video scaling', () => {
     assert.deepEqual(codecArgs('mp4').slice(0, 2), ['-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2']);
   });
 });
+
+describe('desktop-only tools', async () => {
+  const { DESKTOP_ONLY_TOOLS, desktopOnly, desktopOnlyConversion, desktopOnlyFormatError } = await import('../src/engine/webLimits.ts');
+
+  it('reserves the pro tools for the desktop app in the browser', () => {
+    for (const tool of ['ocr', 'redact', 'workflows', 'watch-folders', 'compare', 'receipts'] as const) {
+      assert.equal(desktopOnly(tool), true, tool);
+    }
+    assert.ok(!('html-to-pdf' in DESKTOP_ONLY_TOOLS), 'HTML/Markdown to PDF stays on the web');
+  });
+
+  it('keeps everyday conversions on the web', () => {
+    for (const [file, target] of [
+      ['a.pdf', 'docx'], ['a.pdf', 'jpg'], ['a.pdf', 'txt'], ['a.docx', 'pdf'], ['a.md', 'pdf'], ['a.png', 'webp'],
+      ['a.mp4', 'mp3'], ['a.zip', 'tar.gz'], ['a.png', 'zip'], ['a.tar.gz', 'zip'], ['a.svg', 'png'],
+    ]) {
+      assert.equal(desktopOnlyConversion(file, target), null, `${file} -> ${target}`);
+    }
+  });
+
+  it('routes the gated conversions to their desktop tool', () => {
+    assert.equal(desktopOnlyConversion('a.7z', 'zip'), 'archives-pro');
+    assert.equal(desktopOnlyConversion('a.zip', '7z'), 'archives-pro');
+    assert.equal(desktopOnlyConversion('disk.iso', 'tar'), 'archives-pro');
+    assert.equal(desktopOnlyConversion('photo.CR2', 'jpg'), 'cad-raw');
+    assert.equal(desktopOnlyConversion('plan.dxf', 'svg'), 'cad-raw');
+    assert.equal(desktopOnlyConversion('font.ttf', 'woff2'), 'fonts');
+    assert.equal(desktopOnlyConversion('logo.png', 'svg'), 'vector');
+    assert.equal(desktopOnlyConversion('logo.svg', 'svg'), 'vector');
+    assert.equal(desktopOnlyConversion('deck.pdf', 'PPTX'), 'pdf-to-ppt');
+    assert.equal(desktopOnlyConversion('book.pdf', 'epub'), 'pdf-to-epub');
+  });
+
+  it('explains a gated job with a link to the desktop app', () => {
+    const msg = desktopOnlyFormatError('a.rar', 'zip');
+    assert.ok(msg?.includes('7-Zip, RAR & disk images') && msg.includes(DESKTOP_APP_URL), msg ?? '');
+    assert.equal(desktopOnlyFormatError('a.pdf', 'docx'), null);
+  });
+});

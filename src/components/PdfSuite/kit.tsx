@@ -3,7 +3,8 @@
  * Non-visual helpers (job runner, receipts, file helpers) live in jobKit.ts.
  */
 import React from 'react';
-import { AlertCircle, CheckCircle2, Download, FileText, Package, ReceiptText, ShieldCheck, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, FileText, Lock, Package, ReceiptText, ShieldCheck, X } from 'lucide-react';
+import { DESKTOP_APP_URL, DESKTOP_ONLY_TOOLS, desktopOnly } from '../../engine/webLimits';
 import { Button } from '../ui/Button';
 import { Dropzone } from '../ui/Dropzone';
 import { downloadBlob, downloadZip, formatBytes } from '../../utils/fileUtils';
@@ -218,7 +219,19 @@ export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.
                 Download all (ZIP)
               </Button>
             )}
-            {job.receipt && (
+            {job.receipt && desktopOnly('receipts') && (
+              <a
+                href={DESKTOP_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={DESKTOP_ONLY_TOOLS.receipts.pitch}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-dashed border-amber-900/60 text-xs text-amber-300/80 hover:text-amber-200"
+              >
+                <Lock className="w-3 h-3" />
+                Processing receipt: desktop app
+              </a>
+            )}
+            {job.receipt && !desktopOnly('receipts') && (
               <Button
                 size="sm"
                 variant="outline"

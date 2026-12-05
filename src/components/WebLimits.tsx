@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { MonitorDown, X } from 'lucide-react';
+import { Check, Lock, MonitorDown, X } from 'lucide-react';
 import {
   DESKTOP_APP_URL,
+  DESKTOP_ONLY_TOOLS,
+  desktopOnly,
+  type DesktopOnlyTool,
   WEB_LIMIT_EVENT,
   WEB_LIMITS,
   describeWebLimitReport,
@@ -93,3 +96,65 @@ export const WebLimitsHint: React.FC<{ video?: boolean; className?: string }> = 
     </p>
   );
 };
+
+/** Small "Desktop app" pill for cards and tabs of desktop-only tools. Nothing in the desktop app. */
+export const DesktopOnlyBadge: React.FC<{ tool: DesktopOnlyTool; className?: string }> = ({ tool, className = '' }) => {
+  if (!desktopOnly(tool)) return null;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-amber-950/60 border border-amber-800/60 text-amber-300 whitespace-nowrap ${className}`}
+      title="Available in the desktop app"
+    >
+      <Lock className="w-2.5 h-2.5" />
+      Desktop app
+    </span>
+  );
+};
+
+const DESKTOP_PERKS = [
+  'Every tool, including OCR, verified redaction, Compare, Workflows and Watch Folders',
+  'No file size, file count or video resolution limits',
+  'Native FFmpeg with GPU encoding, included in the installer',
+  'Still 100% offline: your files never leave the computer',
+];
+
+/** Shown in place of a desktop-only tool in the browser. */
+export const DesktopOnlyScreen: React.FC<{ tool: DesktopOnlyTool }> = ({ tool }) => {
+  const { title, pitch } = DESKTOP_ONLY_TOOLS[tool];
+  return (
+    <div className="max-w-2xl mx-auto my-6 p-6 sm:p-8 rounded-2xl border border-amber-900/60 bg-gradient-to-b from-amber-950/20 to-zinc-950 text-center space-y-5">
+      <div className="mx-auto w-12 h-12 rounded-xl bg-amber-950/60 border border-amber-800/60 flex items-center justify-center">
+        <MonitorDown className="w-6 h-6 text-amber-300" />
+      </div>
+      <div className="space-y-2">
+        <p className="text-[10px] font-mono uppercase tracking-wider text-amber-400">Desktop app</p>
+        <h2 className="text-xl font-semibold text-zinc-100">{title}</h2>
+        <p className="text-sm text-zinc-400 leading-relaxed">{pitch}</p>
+      </div>
+      <ul className="text-left text-xs text-zinc-300 space-y-1.5 max-w-md mx-auto">
+        {DESKTOP_PERKS.map((perk) => (
+          <li key={perk} className="flex gap-2">
+            <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+            <span>{perk}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-col items-center gap-2">
+        <a
+          href={DESKTOP_APP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-sm font-semibold"
+        >
+          <MonitorDown className="w-4 h-4" />
+          Get the free desktop app
+        </a>
+        <p className="text-[11px] text-zinc-500">Windows, macOS and Linux. Free, no account.</p>
+      </div>
+    </div>
+  );
+};
+
+/** Renders `children`, or the desktop-only screen when the tool is reserved for the desktop app. */
+export const DesktopGate: React.FC<{ tool: DesktopOnlyTool; children: React.ReactNode }> = ({ tool, children }) =>
+  desktopOnly(tool) ? <DesktopOnlyScreen tool={tool} /> : <>{children}</>;

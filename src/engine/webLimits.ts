@@ -129,3 +129,77 @@ export function installWebIntakeGuard(target: Window = window): () => void {
   target.addEventListener('change', onChange, true);
   return () => target.removeEventListener('change', onChange, true);
 }
+
+/* ------------------------------------------------------------ desktop-only tools */
+
+/**
+ * Tools the web app shows but does not run: opening one explains what it does and links to the
+ * desktop app. Everyday jobs (merge, split, compress, convert, sign, protect…) stay on the web;
+ * heavy, repeated or professional work is what the desktop app is for. To move a tool back to
+ * the web, delete its entry here.
+ */
+export const DESKTOP_ONLY_TOOLS = {
+  ocr: { title: 'OCR PDF', pitch: 'Turn scanned documents into searchable, selectable PDFs, with per-page confidence and the text as a .txt. No page or file size limit.' },
+  scan: { title: 'Scan to PDF', pitch: 'Clean up camera scans (flatten, de-shadow, sharpen) and make them searchable in one go.' },
+  redact: { title: 'Verified Redaction', pitch: 'Remove names, emails, card and ID numbers from the page content itself, then prove none is left. Sensitive files stay in a local app.' },
+  compare: { title: 'Compare PDF', pitch: 'See every word and every visual change between two versions, with a report you can share.' },
+  summarize: { title: 'Summarize', pitch: 'Key points, keywords and a personal-data warning for long documents, worked out offline with no AI service.' },
+  pdfa: { title: 'PDF to PDF/A', pitch: 'Archival PDF/A-1b, 2b and 3b with an honest preflight of what still blocks conformance.' },
+  repair: { title: 'Repair PDF', pitch: 'Recover damaged or truncated PDFs that other readers refuse to open.' },
+  workflows: { title: 'Workflows', pitch: 'Chain up to 22 steps (PDF, image, OCR, redaction, archives…) into recipes and run them on whole batches.' },
+  receipts: { title: 'Processing receipts', pitch: 'A record of every job: SHA-256 of each input and output, the settings, and the network audit. Prove later that a file is exactly what a job produced.' },
+  'pdf-to-ppt': { title: 'PDF to PowerPoint', pitch: 'One slide per page, with the page text kept in the speaker notes.' },
+  'pdf-to-epub': { title: 'PDF to EPUB & text', pitch: 'Reflowable e-books, or the text as HTML, Markdown or plain text.' },
+  grayscale: { title: 'Grayscale PDF', pitch: 'Convert colour pages to black and white for printing.' },
+  vector: { title: 'Vector Tracing & SVGO', pitch: 'Trace bitmaps into clean SVG and optimise SVG files for the web.' },
+  fonts: { title: 'Font Converter', pitch: 'Convert TTF, OTF, WOFF and WOFF2, with font details and a live specimen.' },
+  'cad-raw': { title: 'CAD & Camera RAW', pitch: 'Open DXF drawings and camera RAW photos (CR2, NEF, ARW, DNG…) at full resolution.' },
+  capture: { title: 'Screen & Page Capture', pitch: 'Capture full web pages and screens as PNG or PDF with the browser already on your computer.' },
+  'watch-folders': { title: 'Watch Folders', pitch: 'Drop files into a folder and they convert themselves: images to WebP, metadata stripped, audio to MP3.' },
+  'hash-audit': { title: 'Cryptographic Hash Audit', pitch: 'SHA-256, SHA-512, SHA-1 and MD5 fingerprints of a file, with a chain-of-custody certificate as PDF or JSON.' },
+  'archives-pro': { title: '7-Zip, RAR & disk images', pitch: 'Open 7z, RAR, ISO, DMG, CAB and other archives, and create 7z. The web app handles ZIP and TAR.' },
+} as const satisfies Record<string, { title: string; pitch: string }>;
+
+export type DesktopOnlyTool = keyof typeof DESKTOP_ONLY_TOOLS;
+
+/** True when this tool is reserved for the desktop app and we are in the browser. */
+export function desktopOnly(tool: DesktopOnlyTool): boolean {
+  return webLimitsApply() && tool in DESKTOP_ONLY_TOOLS;
+}
+
+/** Archive formats only the desktop app opens or writes (ZIP, TAR and gzip/bzip2/xz stay on the web). */
+export const DESKTOP_ONLY_ARCHIVES: readonly string[] = ['7z', 'rar', 'iso', 'dmg', 'cab', 'arj', 'lzh', 'cpio', 'rpm', 'deb', 'wim'];
+
+const RAW_SOURCES = ['cr2', 'cr3', 'nef', 'arw', 'dng', 'raf', 'orf', 'rw2', 'pef', 'srw'];
+const FONT_FORMATS = ['ttf', 'otf', 'woff', 'woff2'];
+const RASTER_SOURCES = ['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif', 'bmp', 'ico', 'tiff', 'tif', 'heic', 'heif', 'psd'];
+
+function sourceExtension(fileName: string): string {
+  const lower = fileName.toLowerCase();
+  return lower.includes('.') ? lower.slice(lower.lastIndexOf('.') + 1) : '';
+}
+
+/**
+ * The desktop-only tool a Universal Converter job belongs to, so the converter cannot run in
+ * the browser what the tool grid reserves for the desktop app. Null when it may run here.
+ */
+export function desktopOnlyConversion(fileName: string, target: string): DesktopOnlyTool | null {
+  if (!webLimitsApply()) return null;
+  const src = sourceExtension(fileName);
+  const t = target.toLowerCase() === 'jpeg' ? 'jpg' : target.toLowerCase();
+  if (DESKTOP_ONLY_ARCHIVES.includes(src) || DESKTOP_ONLY_ARCHIVES.includes(t)) return 'archives-pro';
+  if (RAW_SOURCES.includes(src) || src === 'dxf') return 'cad-raw';
+  if (FONT_FORMATS.includes(src) && FONT_FORMATS.includes(t)) return 'fonts';
+  if ((RASTER_SOURCES.includes(src) || src === 'svg') && t === 'svg') return 'vector';
+  if (src === 'pdf' && t === 'pptx') return 'pdf-to-ppt';
+  if (src === 'pdf' && t === 'epub') return 'pdf-to-epub';
+  return null;
+}
+
+/** The converter's error for a desktop-only job in the browser, or null when it may run. */
+export function desktopOnlyFormatError(fileName: string, target: string): string | null {
+  const tool = desktopOnlyConversion(fileName, target);
+  if (!tool) return null;
+  const src = sourceExtension(fileName) || '?';
+  return `.${src} to .${target.toLowerCase()} uses ${DESKTOP_ONLY_TOOLS[tool].title}, which is in the free desktop app (${DESKTOP_APP_URL}).`;
+}

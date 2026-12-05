@@ -9,6 +9,9 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 ---
 
 ## [Unreleased]
+### Changed
+- **The web app keeps the everyday tools; the pro tools are in the desktop app.** In the browser, OCR, Scan to PDF, Verified Redaction, Compare, Summarize, PDF/A, Repair, Grayscale, PDF to PowerPoint, PDF to EPUB, Workflows, processing receipts, Vector Tracing & SVGO, Font Converter, CAD & Camera RAW, Screen & Page Capture, Watch Folders, the hash audit, and 7z/RAR/ISO/DMG archives show a **Desktop app** badge; opening one explains what it does and links to the download. The Universal Converter locks the same conversions. Merge, split, compress, convert to and from PDF, edit, sign, forms, protect, unlock, image/audio/video conversion and metadata stripping stay on the web. The list is `DESKTOP_ONLY_TOOLS` in `src/engine/webLimits.ts`; the desktop app runs everything.
+
 ### Fixed
 - macOS builds now include the signed `.app.tar.gz` update bundle, so Mac installs of 3.10 and later receive automatic updates (3.10.0 shipped update files for Windows and Linux only).
 

@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Lock } from 'lucide-react';
+import { DESKTOP_APP_URL, DESKTOP_ONLY_TOOLS, desktopOnlyConversion } from '../../engine/webLimits';
 import {
   ChevronDown,
   ChevronRight,
@@ -173,6 +175,23 @@ export const FormatPicker: React.FC<FormatPickerProps> = ({
             <div className="flex-1 overflow-y-auto p-2 grid grid-cols-3 gap-1.5 content-start">
               {formatsForCategory.map((fmt) => {
                 const isSelected = selectedFormat.toUpperCase() === fmt.toUpperCase();
+                const lockedTool = desktopOnlyConversion(fileName, fmt);
+
+                if (lockedTool) {
+                  return (
+                    <a
+                      key={fmt}
+                      href={DESKTOP_APP_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={`${DESKTOP_ONLY_TOOLS[lockedTool].title} is in the free desktop app`}
+                      className="py-2 px-2 text-center text-xs font-semibold rounded-lg border border-dashed border-amber-900/60 bg-amber-950/20 text-amber-300/70 hover:text-amber-200 font-mono inline-flex items-center justify-center gap-1"
+                    >
+                      <Lock className="w-2.5 h-2.5" />
+                      {fmt}
+                    </a>
+                  );
+                }
 
                 return (
                   <button
