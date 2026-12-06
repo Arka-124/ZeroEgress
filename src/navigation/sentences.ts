@@ -73,23 +73,3 @@ export const SENTENCE_VERBS: SentenceVerb[] = [
     ],
   },
 ];
-
-export type HomeView = 'sentence' | 'grid';
-const VIEW_KEY = 'zeroegress-home-view';
-
-/** The sentence is the default; the grid is remembered once chosen. */
-export function getHomeView(): HomeView {
-  try {
-    return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'sentence';
-  } catch {
-    return 'sentence';
-  }
-}
-
-export function setHomeView(view: HomeView): void {
-  try {
-    localStorage.setItem(VIEW_KEY, view);
-  } catch {
-    /* storage blocked: the choice just won't persist */
-  }
-}
