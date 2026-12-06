@@ -281,7 +281,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
               {/* Memory Safety */}
               <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/40 space-y-2">
                 <div className="flex items-center gap-2 text-zinc-100 font-semibold">
-                  <Zap className="w-4 h-4 text-amber-400" />
+                  <Zap className="w-4 h-4 text-zinc-100" />
                   <span>Deterministic Blob Revocation</span>
                 </div>
                 <p className="text-zinc-400 text-[11px] leading-relaxed">
@@ -384,7 +384,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
                     </td>
                     <td className="p-3 text-zinc-400">Tauri v2 OS Filesystem Hook</td>
                     <td className="p-3">Automated Watch Pipeline</td>
-                    <td className="p-3 text-amber-400">Native Background Daemon</td>
+                    <td className="p-3 text-zinc-100">Native Background Daemon</td>
                     <td className="p-3 text-zinc-400">OS Filesystem Direct</td>
                   </tr>
                 </tbody>
@@ -400,7 +400,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
                   <span>OffscreenCanvas: {hasOffscreenCanvas ? 'Supported' : 'Fallback'}</span>
                 </span>
                 <span className="flex items-center gap-1">
-                  <CheckCircle2 className={`w-3.5 h-3.5 ${hasSharedArrayBuffer ? 'text-emerald-400' : 'text-amber-400'}`} />
+                  <CheckCircle2 className={`w-3.5 h-3.5 ${hasSharedArrayBuffer ? 'text-emerald-400' : 'text-zinc-100'}`} />
                   <span>SharedArrayBuffer: {hasSharedArrayBuffer ? 'Isolated' : 'Standard'}</span>
                 </span>
                 <span className="flex items-center gap-1">

@@ -209,7 +209,7 @@ export const EbookTools: React.FC = () => {
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <FileCode className="w-3.5 h-3.5 text-amber-400" />
+            <FileCode className="w-3.5 h-3.5 text-zinc-100" />
             <span>Word DOCX Tools</span>
           </button>
         </div>

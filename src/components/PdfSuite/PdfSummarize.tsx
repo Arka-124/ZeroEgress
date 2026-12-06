@@ -69,7 +69,7 @@ export const PdfSummarize: React.FC = () => {
   return (
     <div className="space-y-5">
       <ToolHeader
-        icon={<Sparkles className="w-5 h-5 text-yellow-300" />}
+        icon={<Sparkles className="w-5 h-5 text-zinc-200" />}
         title="Summarize"
         badge="offline"
         description="Get the key points of a long PDF or document in seconds: the most representative sentences, keywords, reading time, and a check for personal data — computed on this device, no AI service involved."
@@ -131,7 +131,7 @@ export const PdfSummarize: React.FC = () => {
                   ))}
                 </div>
               )}
-              <p className={`text-xs flex items-start gap-2 pt-1 ${result.pii.length ? 'text-amber-300' : 'text-zinc-400'}`}>
+              <p className={`text-xs flex items-start gap-2 pt-1 ${result.pii.length ? 'text-zinc-200' : 'text-zinc-400'}`}>
                 <UserSearch className="w-4 h-4 shrink-0" />
                 {result.pii.length
                   ? `Contains personal data: ${result.pii.map(([t, n]) => `${n} × ${PII_LABELS[t]}`).join(', ')}. Use Redact PDF before sharing.`

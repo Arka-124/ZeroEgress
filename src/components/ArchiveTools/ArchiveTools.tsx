@@ -159,7 +159,7 @@ export const ArchiveTools: React.FC = () => {
 
   // File icon helper for inspection
   const getFileIcon = (name: string, isDir: boolean) => {
-    if (isDir) return <FolderOpen className="w-4 h-4 text-amber-400 shrink-0" />;
+    if (isDir) return <FolderOpen className="w-4 h-4 text-zinc-100 shrink-0" />;
     const lower = name.toLowerCase();
     if (lower.match(/\.(png|jpg|jpeg|webp|gif|svg|bmp)$/)) {
       return <FileImage className="w-4 h-4 text-emerald-400 shrink-0" />;
@@ -188,9 +188,9 @@ export const ArchiveTools: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-5">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-zinc-100 flex items-center gap-2.5">
-            <Archive className="w-6 h-6 text-amber-400" />
+            <Archive className="w-6 h-6 text-zinc-100" />
             <span>Universal Archive Suite</span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/80 border border-amber-800 text-amber-400 font-semibold">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-950/80 border border-zinc-800 text-zinc-100 font-semibold">
               fflate Engine
             </span>
           </h2>
@@ -419,7 +419,7 @@ export const ArchiveTools: React.FC = () => {
                     size="md"
                     onClick={handleExecuteCreate}
                     loading={isArchiving}
-                    icon={<Archive className="w-4 h-4 text-amber-400" />}
+                    icon={<Archive className="w-4 h-4 text-zinc-100" />}
                   >
                     {isArchiving ? `Packaging Archive (${archiveProgress}%)` : 'Create & Download Archive'}
                   </Button>
@@ -491,7 +491,7 @@ export const ArchiveTools: React.FC = () => {
               {/* Archive Overview Header Card */}
               <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-lg bg-amber-950/40 border border-amber-800/80 flex items-center justify-center text-amber-400 shrink-0">
+                  <div className="w-11 h-11 rounded-lg bg-zinc-950/40 border border-zinc-800/80 flex items-center justify-center text-zinc-100 shrink-0">
                     <FolderArchive className="w-6 h-6" />
                   </div>
                   <div>
@@ -574,7 +574,7 @@ export const ArchiveTools: React.FC = () => {
                           {getFileIcon(entry.name, entry.isDir)}
                           <span
                             className={`font-mono truncate ${
-                              entry.isDir ? 'text-amber-300 font-semibold' : 'text-zinc-200'
+                              entry.isDir ? 'text-zinc-200 font-semibold' : 'text-zinc-200'
                             }`}
                             title={entry.path}
                           >

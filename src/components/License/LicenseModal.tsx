@@ -120,7 +120,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
         <div className="flex items-start justify-between border-b border-zinc-800/80 pb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-zinc-800/80 border border-zinc-700/80 flex items-center justify-center text-zinc-100">
-              <Key className="w-5 h-5 text-amber-400" />
+              <Key className="w-5 h-5 text-zinc-100" />
             </div>
             <div>
               <h2 className="text-lg font-bold tracking-tight flex items-center gap-2">
@@ -147,7 +147,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
             {activeStatus === 'valid' ? (
               <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
             ) : activeStatus === 'expired' ? (
-              <Clock className="w-5 h-5 text-amber-400 shrink-0" />
+              <Clock className="w-5 h-5 text-zinc-100 shrink-0" />
             ) : activeStatus === 'invalid_signature' ? (
               <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
             ) : (
@@ -161,7 +161,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
                     activeStatus === 'valid'
                       ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                       : activeStatus === 'expired'
-                      ? 'bg-amber-950 text-amber-300 border border-amber-800'
+                      ? 'bg-zinc-950 text-zinc-200 border border-zinc-800'
                       : activeStatus === 'invalid_signature'
                       ? 'bg-rose-950 text-rose-300 border border-rose-800'
                       : 'bg-zinc-800 text-zinc-300'
@@ -262,7 +262,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({
 
           {notification && (
             <div className="p-2.5 rounded-lg border border-zinc-800 bg-zinc-950/70 text-xs font-mono text-zinc-300 flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-zinc-100 shrink-0" />
               <span>{notification}</span>
             </div>
           )}

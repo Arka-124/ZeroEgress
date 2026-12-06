@@ -34,7 +34,7 @@ export const PdfRepairTool: React.FC = () => {
   return (
     <div className="space-y-5">
       <ToolHeader
-        icon={<Wrench className="w-5 h-5 text-orange-400" />}
+        icon={<Wrench className="w-5 h-5 text-zinc-100" />}
         title="Repair PDF"
         description="Recover damaged or truncated PDFs. The pages are copied into a fresh file with a new cross-reference table; if the structure is too broken, pages are re-drawn from what can still be rendered."
       />

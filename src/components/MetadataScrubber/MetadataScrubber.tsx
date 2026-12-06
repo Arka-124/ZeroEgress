@@ -354,7 +354,7 @@ export const MetadataScrubber: React.FC = () => {
                               <MapPin className="w-3 h-3" /> GPS Detected
                             </span>
                           ) : tagCount > 0 ? (
-                            <span className="text-amber-400">{tagCount} tags</span>
+                            <span className="text-zinc-100">{tagCount} tags</span>
                           ) : (
                             <span className="text-emerald-400">Clean</span>
                           )}
@@ -559,7 +559,7 @@ export const MetadataScrubber: React.FC = () => {
                       {selectedItem.report.timestamp && (
                         <div className="p-3 rounded-xl border border-zinc-800 bg-zinc-950/60 space-y-1">
                           <span className="font-semibold text-zinc-300 flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                            <Calendar className="w-3.5 h-3.5 text-zinc-100" />
                             Embedded Timestamp
                           </span>
                           <p className="font-mono text-[11px] text-zinc-300">

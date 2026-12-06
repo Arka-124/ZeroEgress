@@ -418,7 +418,7 @@ export const DataTools: React.FC = () => {
                     className="flex items-center gap-1 px-2 py-1 rounded hover:bg-zinc-800/80 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
                     title="Load sample dataset"
                   >
-                    <Sparkles className="w-3 h-3 text-amber-400" />
+                    <Sparkles className="w-3 h-3 text-zinc-100" />
                     <span>Sample</span>
                   </button>
 
@@ -631,7 +631,7 @@ export const DataTools: React.FC = () => {
                 </span>
                 <span className="flex items-center gap-1.5">
                   {isConverting ? (
-                    <span className="text-amber-400">Converting...</span>
+                    <span className="text-zinc-100">Converting...</span>
                   ) : conversionDurationMs !== null ? (
                     <span className="text-emerald-400">Converted in {conversionDurationMs}ms</span>
                   ) : null}
@@ -686,7 +686,7 @@ export const DataTools: React.FC = () => {
                   <span>Computed Cryptographic Digests</span>
                 </h4>
                 {isHashing && (
-                  <span className="text-xs font-mono text-amber-400 animate-pulse">
+                  <span className="text-xs font-mono text-zinc-100 animate-pulse">
                     Computing hashes in Web Worker...
                   </span>
                 )}

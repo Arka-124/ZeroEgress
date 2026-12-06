@@ -376,7 +376,7 @@ export const HashAuditTool: React.FC = () => {
               </p>
             </div>
             {isHashing ? (
-              <span className="text-xs font-mono text-amber-400 animate-pulse">
+              <span className="text-xs font-mono text-zinc-100 animate-pulse">
                 Computing digests in Web Worker...
               </span>
             ) : (

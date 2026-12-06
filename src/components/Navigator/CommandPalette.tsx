@@ -219,11 +219,11 @@ export const CommandPalette: React.FC<{
                             e.stopPropagation();
                             toggleFavourite(row.tool.id);
                           }}
-                          className="p-1 rounded-md text-zinc-500 hover:text-amber-300 cursor-pointer"
+                          className="p-1 rounded-md text-zinc-500 hover:text-zinc-200 cursor-pointer"
                           aria-label={favs.includes(row.tool.id) ? `Remove ${row.tool.title} from favourites` : `Add ${row.tool.title} to favourites`}
                           title="Favourite (Alt+S)"
                         >
-                          <Star className={`w-3.5 h-3.5 ${favs.includes(row.tool.id) ? 'fill-amber-300 text-amber-300' : ''}`} />
+                          <Star className={`w-3.5 h-3.5 ${favs.includes(row.tool.id) ? 'fill-zinc-100 text-zinc-200' : ''}`} />
                         </button>
                       </>
                     ) : (

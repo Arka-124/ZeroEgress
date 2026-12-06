@@ -57,9 +57,9 @@ export const WebLimitNotice: React.FC = () => {
   return (
     <div
       role="alert"
-      className="fixed bottom-4 right-4 left-4 sm:left-auto z-[60] sm:max-w-md p-4 rounded-xl border border-amber-800/70 bg-zinc-950/95 backdrop-blur shadow-2xl text-xs text-zinc-300 flex items-start gap-3"
+      className="fixed bottom-4 right-4 left-4 sm:left-auto z-[60] sm:max-w-md p-4 rounded-xl border border-zinc-800/70 bg-zinc-950/95 backdrop-blur shadow-2xl text-xs text-zinc-300 flex items-start gap-3"
     >
-      <MonitorDown className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+      <MonitorDown className="w-5 h-5 text-zinc-100 shrink-0 mt-0.5" />
       <div className="flex-1 space-y-1.5">
         <p className="font-semibold text-zinc-100">Some files were not added</p>
         {lines.map((line) => (
@@ -68,7 +68,7 @@ export const WebLimitNotice: React.FC = () => {
         <p className="text-zinc-400">
           The desktop app has no size, count or resolution limits and converts video with native FFmpeg, which is included.
         </p>
-        <DesktopLink className="inline-block font-semibold text-amber-300">Get the desktop app</DesktopLink>
+        <DesktopLink className="inline-block font-semibold text-zinc-200">Get the desktop app</DesktopLink>
       </div>
       <button
         type="button"

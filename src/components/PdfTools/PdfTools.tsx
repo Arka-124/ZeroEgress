@@ -561,7 +561,7 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                <ScanText className="w-3.5 h-3.5 text-amber-400" />
+                <ScanText className="w-3.5 h-3.5 text-zinc-100" />
                 <span>On-Device OCR</span>
               </button>
             )}

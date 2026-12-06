@@ -30,7 +30,7 @@ export interface FormatPickerProps {
 }
 
 const CATEGORY_ICONS: Record<FormatCategory, React.ReactNode> = {
-  Archive: <Archive className="w-3.5 h-3.5 text-amber-400" />,
+  Archive: <Archive className="w-3.5 h-3.5 text-zinc-100" />,
   Audio: <Music className="w-3.5 h-3.5 text-cyan-400" />,
   Video: <Video className="w-3.5 h-3.5 text-purple-400" />,
   Document: <FileText className="w-3.5 h-3.5 text-blue-400" />,
@@ -39,7 +39,7 @@ const CATEGORY_ICONS: Record<FormatCategory, React.ReactNode> = {
   Vector: <Compass className="w-3.5 h-3.5 text-rose-400" />,
   Font: <Type className="w-3.5 h-3.5 text-sky-400" />,
   Ebook: <BookOpen className="w-3.5 h-3.5 text-indigo-400" />,
-  Presentation: <Presentation className="w-3.5 h-3.5 text-orange-400" />,
+  Presentation: <Presentation className="w-3.5 h-3.5 text-zinc-100" />,
 };
 
 export const FormatPicker: React.FC<FormatPickerProps> = ({
@@ -185,7 +185,7 @@ export const FormatPicker: React.FC<FormatPickerProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       title={`${DESKTOP_ONLY_TOOLS[lockedTool].title} is in the free desktop app`}
-                      className="py-2 px-2 text-center text-xs font-semibold rounded-lg border border-dashed border-amber-900/60 bg-amber-950/20 text-amber-300/70 hover:text-amber-200 font-mono inline-flex items-center justify-center gap-1"
+                      className="py-2 px-2 text-center text-xs font-semibold rounded-lg border border-dashed border-zinc-900/60 bg-zinc-950/20 text-zinc-200/70 hover:text-zinc-200 font-mono inline-flex items-center justify-center gap-1"
                     >
                       <Lock className="w-2.5 h-2.5" />
                       {fmt}

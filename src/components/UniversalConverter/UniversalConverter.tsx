@@ -64,7 +64,7 @@ interface QueueItem {
 }
 
 const CATEGORY_FILE_ICONS: Record<FormatCategory, React.ReactNode> = {
-  Archive: <Archive className="w-5 h-5 text-amber-400" />,
+  Archive: <Archive className="w-5 h-5 text-zinc-100" />,
   Audio: <Music className="w-5 h-5 text-cyan-400" />,
   Video: <Video className="w-5 h-5 text-purple-400" />,
   Document: <FileText className="w-5 h-5 text-blue-400" />,
@@ -73,7 +73,7 @@ const CATEGORY_FILE_ICONS: Record<FormatCategory, React.ReactNode> = {
   Vector: <Compass className="w-5 h-5 text-rose-400" />,
   Font: <Type className="w-5 h-5 text-sky-400" />,
   Ebook: <BookOpen className="w-5 h-5 text-indigo-400" />,
-  Presentation: <Presentation className="w-5 h-5 text-orange-400" />,
+  Presentation: <Presentation className="w-5 h-5 text-zinc-100" />,
 };
 
 export const UniversalConverter: React.FC = () => {
@@ -318,9 +318,9 @@ export const UniversalConverter: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-5">
         <div>
           <h2 className="text-xl font-bold text-zinc-100 flex items-center gap-2">
-            <Zap className="w-5 h-5 text-amber-400 fill-amber-400" />
+            <Zap className="w-5 h-5 text-zinc-100 fill-zinc-100" />
             <span>Universal Converter</span>
-            <span className="pro-only text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/60 border border-amber-800/80 text-amber-300">
+            <span className="pro-only text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-950/60 border border-zinc-800/80 text-zinc-200">
               Inter-Type Cross-Converter
             </span>
           </h2>
@@ -424,7 +424,7 @@ export const UniversalConverter: React.FC = () => {
                   className="px-2.5 py-1.5 rounded-lg border border-zinc-800 bg-zinc-900 text-[11px] font-mono text-zinc-300 hover:text-zinc-50 hover:bg-zinc-800 transition-colors cursor-pointer"
                   title={`Apply ${queue[0].targetFormat} to all ${firstCategory} files`}
                 >
-                  Apply <span className="text-amber-400 font-bold uppercase">{queue[0].targetFormat}</span> to all
+                  Apply <span className="text-zinc-100 font-bold uppercase">{queue[0].targetFormat}</span> to all
                 </button>
               )}
 
@@ -434,7 +434,7 @@ export const UniversalConverter: React.FC = () => {
                   size="sm"
                   onClick={handleDownloadAllAsZip}
                   loading={isPackagingZip}
-                  icon={<Archive className="w-3.5 h-3.5 text-amber-400" />}
+                  icon={<Archive className="w-3.5 h-3.5 text-zinc-100" />}
                 >
                   Download All as ZIP
                 </Button>

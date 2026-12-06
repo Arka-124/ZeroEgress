@@ -195,13 +195,13 @@ export const PdfCompressor: React.FC = () => {
                   onClick={() => setPreset('quality')}
                   className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                     preset === 'quality'
-                      ? 'border-amber-500 bg-amber-950/30 ring-1 ring-amber-500/50'
+                      ? 'border-zinc-500 bg-zinc-950/30 ring-1 ring-zinc-500/50'
                       : 'border-zinc-800 bg-zinc-950/60 hover:border-zinc-700'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-bold text-zinc-100 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                      <Sparkles className="w-3.5 h-3.5 text-zinc-100" />
                       High Quality
                     </span>
                     <Badge variant="warning" size="sm">
