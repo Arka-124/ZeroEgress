@@ -44,6 +44,8 @@ import { isProMode, isTourDone, PREFS_EVENT, setProMode, setTourDone, getSelfDes
 import { clearPending } from './navigation/intake.ts';
 import { urlRegistry } from './utils/urlRegistry';
 import { Toaster } from './components/ui/toast/Toaster';
+import { WindowProgressLine } from './components/ui/WindowProgressLine';
+import { isTauriEnvironment } from './engine/platform';
 import { GoalBar } from './components/Navigator/GoalBar';
 import { clearTint } from './components/ui/glass/ambientTint';
 import { readRecipeFromHash } from './engine/workflow/recipeLink';
@@ -562,6 +564,7 @@ export const App: React.FC = () => {
       <QuickLook />
       <ShortcutSheet open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <Toaster />
+      {isTauriEnvironment() && <WindowProgressLine />}
       {sweepId > 0 && <div key={sweepId} className="panic-sweep" aria-hidden="true" onAnimationEnd={() => setSweepId(0)} />}
       {tourOpen && <FirstRunTour onClose={() => setTourOpen(false)} />}
       {namingOpen && <NamingRulesDialog onClose={() => setNamingOpen(false)} />}

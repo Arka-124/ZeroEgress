@@ -17,6 +17,7 @@ import { Button } from '../ui/Button';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { encryptPdf, decryptPdf } from '../../engine/pdf/pdfPowerTools';
+import { useWindowProgress } from '../../utils/useWindowProgress';
 
 export const PdfSecurity: React.FC = () => {
   const [mode, setMode] = useState<'encrypt' | 'decrypt'>('encrypt');
@@ -32,6 +33,7 @@ export const PdfSecurity: React.FC = () => {
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
+  useWindowProgress(isProcessing, progress);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 

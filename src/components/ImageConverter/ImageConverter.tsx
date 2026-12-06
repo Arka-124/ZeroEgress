@@ -17,6 +17,7 @@ import { engine } from '../../engine';
 import type { ImageTargetFormat, ImageConvertTask, TaskResultSuccess } from '../../engine/types';
 import { formatBytes, downloadBlob, downloadZip } from '../../utils/fileUtils';
 import { urlRegistry } from '../../utils/urlRegistry';
+import { useWindowProgress } from '../../utils/useWindowProgress';
 
 interface ImageItem {
   id: string;
@@ -36,6 +37,8 @@ interface ImageItem {
 
 export const ImageConverter: React.FC = () => {
   const [items, setItems] = useState<ImageItem[]>([]);
+  const converting = items.filter((i) => i.status === 'converting');
+  useWindowProgress(converting.length > 0, converting.reduce((sum, i) => sum + i.progress, 0) / Math.max(1, converting.length) / 100);
   const [targetFormat, setTargetFormat] = useState<ImageTargetFormat>('image/webp');
   const [quality, setQuality] = useState<number>(85);
   const [enableResize, setEnableResize] = useState<boolean>(false);

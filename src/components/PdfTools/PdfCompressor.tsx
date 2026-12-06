@@ -22,6 +22,7 @@ import {
   type PdfCompressionPreset,
   type PdfCompressionResult,
 } from '../../engine/pdf/pdfCompressor';
+import { useWindowProgress } from '../../utils/useWindowProgress';
 
 export const PdfCompressor: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -29,6 +30,7 @@ export const PdfCompressor: React.FC = () => {
   const [stripMetadata, setStripMetadata] = useState(true);
   const [isCompressing, setIsCompressing] = useState(false);
   const [progress, setProgress] = useState(0);
+  useWindowProgress(isCompressing, progress / 100);
   const [result, setResult] = useState<PdfCompressionResult | null>(null);
   const [errorAlert, setErrorAlert] = useState<string | null>(null);
 

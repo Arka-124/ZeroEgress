@@ -22,6 +22,7 @@ import { urlRegistry } from '../../utils/urlRegistry';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { isTauriEnvironment } from '../../engine/platform';
 import { WebLimitsHint } from '../WebLimits';
+import { useWindowProgress } from '../../utils/useWindowProgress';
 
 type MediaCategory = 'audio' | 'video';
 
@@ -62,6 +63,7 @@ export const MediaTools: React.FC<MediaToolsProps> = ({ isTrimmerMode = false })
   const [isEngineReady, setIsEngineReady] = useState(() => !!engine.isMediaEngineLoaded?.());
   const [isConverting, setIsConverting] = useState(false);
   const [progressRatio, setProgressRatio] = useState<number>(0);
+  useWindowProgress(isConverting, progressRatio);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

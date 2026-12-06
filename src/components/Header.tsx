@@ -8,6 +8,10 @@ import { GlassPanel } from './ui/glass/GlassPanel.tsx';
 import { isSoundEnabled, setSoundEnabled } from './ui/motion/feedback.ts';
 import { PREFS_EVENT } from '../navigation/prefs.ts';
 import { EgressTripwire } from './Privacy/EgressTripwire.tsx';
+import { WindowControls } from './Navigator/WindowControls.tsx';
+
+/** In the desktop app the header is the title bar: these areas drag the window (double-click maximises). */
+const DRAG = { 'data-tauri-drag-region': true } as const;
 
 export interface HeaderProps {
   onOpenPrivacyInfo?: () => void;
@@ -71,31 +75,35 @@ export const Header: React.FC<HeaderProps> = ({
       as="header"
       liquid
       specular
-      className="sticky top-0 z-40 w-full !border-x-0 !border-t-0 !rounded-none"
+      className="app-titlebar sticky top-0 z-40 w-full !border-x-0 !border-t-0 !rounded-none flex items-stretch"
+      {...DRAG}
     >
-      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 h-14 flex items-center justify-between gap-4">
+      <div className="app-titlebar-inner flex-1 min-w-0 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 h-14 flex items-center justify-between gap-4" {...DRAG}>
         {/* Left: Brand Identity */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3" {...DRAG}>
           <div className="w-8 h-8 rounded-lg bg-accent-soft border border-accent/30 flex items-center justify-center shadow-[0_0_18px_-4px_var(--ze-accent)]">
             <Layers className="w-4 h-4 text-accent" />
           </div>
-          <div className="flex items-center gap-2">
-            <span className="font-display text-sm font-semibold tracking-tight text-zinc-100">
+          <div className="flex items-center gap-2" {...DRAG}>
+            <span className="font-display text-sm font-semibold tracking-tight text-zinc-100" {...DRAG}>
               ZeroEgress
             </span>
-            <span className="pro-only text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400">
-              v-{APP_VERSION}
-            </span>
+            {/* The version matters for desktop updates; the website always runs the latest. */}
+            {!webLimitsApply() && (
+              <span className="pro-only shrink-0 whitespace-nowrap text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400" {...DRAG}>
+                v-{APP_VERSION}
+              </span>
+            )}
           </div>
         </div>
 
         {/* Center: live egress badge + tripwire log */}
-        <div className="hidden sm:flex items-center">
+        <div className="hidden sm:flex items-center" {...DRAG}>
           <EgressTripwire onOpenAudit={onOpenPrivacyInfo} />
         </div>
 
         {/* Right: Actions, License & Theme Toggle */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" {...DRAG}>
           {/* Search every tool (Ctrl/⌘+K) */}
           <button
             type="button"
@@ -126,7 +134,8 @@ export const Header: React.FC<HeaderProps> = ({
             Pro
           </button>
 
-          {/* Offline / Online Network Indicator */}
+          {/* Offline / Online Network Indicator (the website's offline cache; the desktop app is always offline-ready) */}
+          {webLimitsApply() && (
           <div
             className="flex items-center gap-1.5 px-2 py-1 rounded border border-zinc-800/80 bg-zinc-900/40 text-[11px] font-mono text-zinc-400"
             title={
@@ -147,6 +156,7 @@ export const Header: React.FC<HeaderProps> = ({
               </>
             )}
           </div>
+          )}
 
           {/* Web only: the desktop app has the pro tools and no limits. */}
           {webLimitsApply() && (
@@ -220,6 +230,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         </div>
       </div>
+      <WindowControls />
     </GlassPanel>
   );
 };

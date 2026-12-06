@@ -863,3 +863,74 @@ html:not(.ze-pro) .pro-only {
 .page-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgb(0 0 0 / 0.7); }
 .page-card-cursor { box-shadow: 0 0 0 2px var(--ze-accent), 0 10px 22px -12px rgb(0 0 0 / 0.7); }
 .page-card:focus-visible { box-shadow: 0 0 0 2px var(--ze-accent), 0 0 0 5px var(--ze-accent-soft); }
+
+/* ─────────────────────────── Desktop window frame ───────────────────────────
+   The desktop app hides the system title bar (see src-tauri/src/lib.rs and
+   src/engine/windowChrome.ts): the glass header is the title bar. */
+
+/* Windows: minimise / maximise / close, flush with the top-right corner. */
+.window-controls {
+  display: flex;
+  align-items: stretch;
+  flex-shrink: 0;
+}
+.window-control {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  color: var(--color-zinc-300);
+  background: transparent;
+  cursor: default;
+  transition: background-color 120ms var(--ze-ease-out), color 120ms var(--ze-ease-out);
+}
+.window-control:hover { background: rgb(255 255 255 / 0.08); color: var(--color-zinc-50); }
+.window-control:active { background: rgb(255 255 255 / 0.05); }
+html:not(.dark) .window-control:hover { background: rgb(15 23 42 / 0.07); }
+html:not(.dark) .window-control:active { background: rgb(15 23 42 / 0.04); }
+.window-control-close:hover,
+html:not(.dark) .window-control-close:hover { background: #c42b1c; color: #fff; }
+.window-control-close:active,
+html:not(.dark) .window-control-close:active { background: #b3271a; color: #fff; }
+.window-control:focus-visible { outline: 2px solid var(--ze-accent); outline-offset: -2px; }
+
+/* The window buttons take the far right, so the header keeps its content closer to the edges. */
+html.ze-chrome-windows .app-titlebar-inner { max-width: none; padding-left: 1rem; padding-right: 0.75rem; }
+
+/* macOS: room for the traffic lights, which sit inside the header. */
+html.ze-chrome-mac .app-titlebar { padding-left: 72px; }
+
+/* Windows 11: the window is see-through and Windows draws Mica (a soft tint of the
+   wallpaper) behind it. The page drops its solid background so Mica shows between the
+   glass panels; the colour fields stay, lighter, so the app keeps its own character. */
+html.ze-mica,
+html.ze-mica body { background: transparent !important; }
+html.ze-mica .ambient-backdrop { opacity: 0.55; }
+
+/* Like native apps, the frame calms down while you are using another window. */
+.app-titlebar-inner,
+.window-controls { transition: opacity var(--ze-dur-base) var(--ze-ease-out); }
+html.ze-window-blurred .app-titlebar-inner,
+html.ze-window-blurred .window-controls { opacity: 0.6; }
+
+/* Job progress along the very top edge of the window (desktop app). */
+.window-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms var(--ze-ease-out);
+}
+.window-progress-on { opacity: 1; }
+.window-progress > span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--ze-accent) 55%, transparent), var(--ze-accent));
+  box-shadow: 0 0 10px var(--ze-accent);
+  transition: transform 300ms var(--ze-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .window-progress > span { transition: none; }
+}

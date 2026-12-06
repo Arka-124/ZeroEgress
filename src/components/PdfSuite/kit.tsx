@@ -15,6 +15,7 @@ import { quickLookRef } from '../../navigation/quickLook';
 import { TillSlip } from '../ui/motion/TillSlip';
 import { SelfDestructTimer } from '../Privacy/SelfDestruct';
 import { NextSteps } from '../Navigator/NextSteps';
+import { useWindowProgress } from '../../utils/useWindowProgress';
 
 /* ------------------------------------------------------------------ layout */
 
@@ -162,7 +163,9 @@ export const ErrorNote: React.FC<{ message: string | null }> = ({ message }) =>
     </div>
   ) : null;
 
-export const ProgressBar: React.FC<{ ratio: number; label: string }> = ({ ratio, label }) => (
+export const ProgressBar: React.FC<{ ratio: number; label: string }> = ({ ratio, label }) => {
+  useWindowProgress(true, ratio);
+  return (
   <div className="space-y-2" aria-live="polite">
     <div className="flex justify-between gap-3 text-xs font-mono text-zinc-400">
       <span className="truncate">{label}</span>
@@ -172,7 +175,8 @@ export const ProgressBar: React.FC<{ ratio: number; label: string }> = ({ ratio,
       <div className="h-full bg-emerald-500 transition-all duration-150" style={{ width: `${Math.round(ratio * 100)}%` }} />
     </div>
   </div>
-);
+  );
+};
 
 const celebratedRuns = new WeakSet<object>();
 

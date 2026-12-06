@@ -547,6 +547,47 @@ fn remove_stale_service_workers(app: &tauri::App) {
     let _ = app;
 }
 
+/// The window frame matches the app instead of the system's coloured title bar:
+/// - Windows: no system title bar; the app's glass header is the title bar and draws its
+///   own minimise / maximise / close buttons. Windows 11 keeps rounded corners and the
+///   shadow, and gets Mica (a soft tint of the wallpaper) behind the glass.
+/// - macOS: the title bar is see-through and the traffic lights sit inside the header.
+/// - Linux: unchanged; some window managers cannot move or resize a frameless window.
+/// The page reads `window.__ZE_CHROME__` to know which header to draw.
+#[cfg(windows)]
+fn with_app_chrome<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
+    builder: tauri::WebviewWindowBuilder<'a, R, M>,
+) -> tauri::WebviewWindowBuilder<'a, R, M> {
+    let builder = builder.decorations(false).shadow(true);
+    // Mica needs Windows 11 (build 22000); on Windows 10 the window stays opaque.
+    if windows_version::OsVersion::current().build >= 22000 {
+        builder
+            .transparent(true)
+            .effects(tauri::window::EffectsBuilder::new().effect(tauri::window::Effect::Mica).build())
+            .initialization_script("window.__ZE_CHROME__ = { kind: 'windows', mica: true };")
+    } else {
+        builder.initialization_script("window.__ZE_CHROME__ = { kind: 'windows', mica: false };")
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn with_app_chrome<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
+    builder: tauri::WebviewWindowBuilder<'a, R, M>,
+) -> tauri::WebviewWindowBuilder<'a, R, M> {
+    builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(18.0, 22.0))
+        .initialization_script("window.__ZE_CHROME__ = { kind: 'mac', mica: false };")
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn with_app_chrome<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
+    builder: tauri::WebviewWindowBuilder<'a, R, M>,
+) -> tauri::WebviewWindowBuilder<'a, R, M> {
+    builder
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -559,7 +600,8 @@ pub fn run() {
             remove_stale_service_workers(app);
             // The window is declared with "create": false so it opens only after the clean-up.
             if let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main") {
-                tauri::WebviewWindowBuilder::from_config(app.handle(), config)?.build()?;
+                let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), config)?;
+                with_app_chrome(builder).build()?;
             }
             Ok(())
         })

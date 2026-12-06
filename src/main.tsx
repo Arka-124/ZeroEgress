@@ -7,9 +7,12 @@ import { installGlassEnvironment } from './components/ui/glass/glassEnvironment.
 import { applyProMode } from './navigation/prefs.ts';
 import { installWebIntakeGuard, webLimitsApply } from './engine/webLimits.ts';
 import { isTauriEnvironment } from './engine/platform.ts';
+import { installWindowChrome } from './engine/windowChrome.ts';
 
 // Decide how much of the glass material this device runs (lens warp, lite mode).
 installGlassEnvironment();
+// Desktop app only: frame classes (custom title bar, Mica) and a window theme that follows the app's.
+installWindowChrome();
 applyProMode();
 
 // Offline caching is for the web app only. The desktop app ships its files inside the

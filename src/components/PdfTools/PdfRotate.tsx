@@ -15,6 +15,7 @@ import { Badge } from '../ui/Badge';
 import { formatBytes, downloadBlob, parsePageRange } from '../../utils/fileUtils';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { rotatePdfPages } from '../../engine/pdf/pdfPowerTools';
+import { useWindowProgress } from '../../utils/useWindowProgress';
 
 export const PdfRotate: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -24,6 +25,7 @@ export const PdfRotate: React.FC = () => {
   const [customRange, setCustomRange] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
+  useWindowProgress(isProcessing, progress);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 

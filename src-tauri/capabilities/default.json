@@ -10,6 +10,12 @@
     "core:window:allow-start-dragging",
     "core:window:allow-set-title",
     "core:window:allow-set-size",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-set-theme",
+    "core:window:allow-set-progress-bar",
+    "core:window:allow-is-maximized",
     "core:event:default",
     "updater:default",
     "process:allow-restart"

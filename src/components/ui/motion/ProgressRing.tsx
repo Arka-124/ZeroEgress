@@ -1,8 +1,10 @@
 import React from 'react';
+import { useWindowProgress } from '../../../utils/useWindowProgress';
 
 /** Compact circular progress (0–100) with the number in the middle. */
 export const ProgressRing: React.FC<{ value: number; size?: number; className?: string }> = ({ value, size = 30, className = '' }) => {
   const pct = Math.max(0, Math.min(100, Math.round(value)));
+  useWindowProgress(pct < 100, pct / 100);
   const stroke = 3;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;

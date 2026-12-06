@@ -8,6 +8,22 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [4.3] - 2026-12-06 (Minor)
+### Added
+- **The desktop window matches the app.** On Windows the coloured system title bar is gone: the glass header is the title bar. Drag the window by it, double-click to maximise, and use minimise, maximise and close in the top-right corner (close turns red on hover, as in Windows). Windows 11 keeps its rounded corners and shadow. On macOS the traffic lights sit inside the glass header; Linux keeps its usual title bar.
+- **Mica on Windows 11.** The window lets Windows draw a soft tint of your wallpaper behind the glass, and calms down when you switch to another window. Windows 10 gets the same title bar on a solid window.
+- **The window follows the theme.** Switching between light and dark switches the window frame and Mica too.
+- **Job progress on the window.** While a job runs, a thin teal line fills along the top edge of the window and the taskbar button shows the progress, so you can follow it with the app in the background or minimised.
+
+### Changed
+- The website no longer shows a version number in its header (it always runs the latest). The desktop app still shows it in Pro mode.
+- The desktop app no longer shows the website's "PWA Ready" indicator.
+
+### Known limitation
+- Hovering over the maximise button no longer opens Windows 11's Snap Layouts menu. Win+arrow keys and dragging the window to a screen edge still snap.
+
+---
+
 ## [4.2] - 2026-12-06 (Minor)
 ### Fixed
 - **Menus, popovers and dialogs are readable again.** Floating panels (the network tripwire, "I want to" menus, the command palette, dialogs, toasts, the tour) were nearly transparent when they opened inside another glass surface, so the page showed through the text. They are now near-solid in both themes, and the glass everywhere else has more body.
