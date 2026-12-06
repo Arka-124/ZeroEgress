@@ -694,7 +694,7 @@ export const App: React.FC = () => {
                   aria-pressed={docSubTool === 'ebooks'}
                   className="ze-subtab"
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-orange-400" />
+                  <BookOpen className="w-3.5 h-3.5 text-zinc-100" />
                   <span>Word, Markdown & eBooks</span>
                   <span className="text-[10px] font-mono opacity-70">DOCX / MD / EPUB → PDF</span>
                 </button>
@@ -772,7 +772,7 @@ export const App: React.FC = () => {
                   aria-pressed={imgSubTool === 'cad_raw'}
                   className="ze-subtab"
                 >
-                  <DraftingCompass className="w-3.5 h-3.5 text-amber-400" />
+                  <DraftingCompass className="w-3.5 h-3.5 text-zinc-100" />
                   <span>CAD & Camera RAW</span>
                   <DesktopOnlyBadge tool="cad-raw" />
                   <span className="text-[10px] font-mono opacity-70">DXF / CR2 / NEF / ARW</span>
@@ -881,7 +881,7 @@ export const App: React.FC = () => {
                   aria-pressed={dataSubTool === 'archives'}
                   className="ze-subtab"
                 >
-                  <Archive className="w-3.5 h-3.5 text-amber-400" />
+                  <Archive className="w-3.5 h-3.5 text-zinc-100" />
                   <span>Archive Manager</span>
                   <span className="text-[10px] font-mono opacity-70">ZIP / TAR / GZ</span>
                 </button>

@@ -204,7 +204,7 @@ export const CommandPalette: React.FC<{
                           <span className="flex items-center gap-2 text-sm text-zinc-100">
                             <span className="truncate">{row.tool.title}</span>
                             {isLocked(row.tool) && (
-                              <span className="inline-flex items-center gap-1 text-[9px] font-mono uppercase px-1.5 py-px rounded border border-amber-800/60 text-amber-300">
+                              <span className="inline-flex items-center gap-1 text-[9px] font-mono uppercase px-1.5 py-px border border-current text-zinc-100">
                                 <Lock className="w-2.5 h-2.5" />
                                 Desktop
                               </span>

@@ -80,7 +80,7 @@ const WordPicker: React.FC<{
 };
 
 const LockTag: React.FC = () => (
-  <span className="ze-label ml-2 inline-block border border-current px-1 py-px align-middle text-[9px] text-amber-700 dark:text-amber-300">desktop app</span>
+  <span className="ze-label ml-2 inline-block border border-current px-1 py-px align-middle text-[9px] text-zinc-100">desktop app</span>
 );
 
 /**

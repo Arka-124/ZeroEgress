@@ -102,7 +102,7 @@ export const DesktopOnlyBadge: React.FC<{ tool: DesktopOnlyTool; className?: str
   if (!desktopOnly(tool)) return null;
   return (
     <span
-      className={`inline-flex items-center gap-1 text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-amber-950/60 border border-amber-800/60 text-amber-300 whitespace-nowrap ${className}`}
+      className={`inline-flex items-center gap-1 text-[9px] font-mono uppercase px-1.5 py-0.5 border border-current text-zinc-100 whitespace-nowrap ${className}`}
       title="Available in the desktop app"
     >
       <Lock className="w-2.5 h-2.5" />
@@ -122,12 +122,12 @@ const DESKTOP_PERKS = [
 export const DesktopOnlyScreen: React.FC<{ tool: DesktopOnlyTool }> = ({ tool }) => {
   const { title, pitch } = DESKTOP_ONLY_TOOLS[tool];
   return (
-    <div className="max-w-2xl mx-auto my-6 p-6 sm:p-8 rounded-2xl border border-amber-900/60 bg-gradient-to-b from-amber-950/20 to-zinc-950 text-center space-y-5">
-      <div className="mx-auto w-12 h-12 rounded-xl bg-amber-950/60 border border-amber-800/60 flex items-center justify-center">
-        <MonitorDown className="w-6 h-6 text-amber-300" />
+    <div className="max-w-2xl mx-auto my-6 p-6 sm:p-8 glass glass-strong text-center space-y-5">
+      <div className="mx-auto w-12 h-12 border-2 border-zinc-100 flex items-center justify-center">
+        <MonitorDown className="w-6 h-6 text-zinc-100" />
       </div>
       <div className="space-y-2">
-        <p className="text-[10px] font-mono uppercase tracking-wider text-amber-400">Desktop app</p>
+        <p className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Desktop app</p>
         <h2 className="text-xl font-semibold text-zinc-100">{title}</h2>
         <p className="text-sm text-zinc-400 leading-relaxed">{pitch}</p>
       </div>
@@ -144,7 +144,7 @@ export const DesktopOnlyScreen: React.FC<{ tool: DesktopOnlyTool }> = ({ tool })
           href={DESKTOP_APP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 text-sm font-semibold"
+          className="ze-btn-ink inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold"
         >
           <MonitorDown className="w-4 h-4" />
           Get the free desktop app
