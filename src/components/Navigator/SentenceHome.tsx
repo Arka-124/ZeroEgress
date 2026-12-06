@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronRight, Home } from 'lucide-react';
 import type { MasterCategory } from '../../App.tsx';
 import { CATEGORY_LABEL, isLocked, loadTools, openTool, type ToolDef } from '../../navigation/toolRegistry';
@@ -129,15 +129,20 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; active?: Mast
     }).filter((c) => c.cat !== 'universal');
   }, [tools]);
 
-  /** PDF Studio's tools, grouped as in the studio ("Organize", "Optimize", …). */
+  /** The PDF tools not already listed in the menu, grouped as in the studio ("Organize", …). */
+  const pdfRest = useMemo(() => {
+    const docs = columns.find((c) => c.cat === 'documents');
+    const listed = new Set(docs?.picks.map((t) => t.id));
+    return (docs?.pdf ?? []).filter((t) => !listed.has(t.id));
+  }, [columns]);
   const pdfGroups = useMemo(() => {
     const groups = new Map<string, ToolDef[]>();
-    for (const t of columns.find((c) => c.cat === 'documents')?.pdf ?? []) {
+    for (const t of pdfRest) {
       const g = t.group.replace(/^PDF · /, '');
       groups.set(g, [...(groups.get(g) ?? []), t]);
     }
     return [...groups.entries()];
-  }, [columns]);
+  }, [pdfRest]);
 
   const home = tools?.get('universal');
   const toolCount = (home ? 1 : 0) + columns.reduce((n, c) => n + c.total, 0);
@@ -146,6 +151,22 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; active?: Mast
     setOpen(false);
     openTool(t);
   };
+
+  // Keep the upward-opening submenu inside the window.
+  const subRef = useRef<HTMLDivElement>(null);
+  const [subShift, setSubShift] = useState(0);
+  useLayoutEffect(() => {
+    if (!pdfOpen) {
+      setSubShift(0);
+      return;
+    }
+    const el = subRef.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top - subShift;
+    setSubShift(top < 8 ? 8 - top : 0);
+    // Measured once per opening; subShift is read only to undo the previous nudge.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdfOpen]);
 
   // A short delay before the submenu closes, so moving the pointer into it doesn't drop it.
   const showPdf = () => {
@@ -230,13 +251,15 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; active?: Mast
                         pdfOpen ? 'bg-[var(--ze-ink)] text-[var(--ze-paper)]' : 'text-accent hover:bg-[var(--ze-ink)] hover:text-[var(--ze-paper)]'
                       }`}
                     >
-                      All {col.pdf.length} PDF tools
+                      {pdfRest.length} more PDF tools
                       <ChevronRight className="h-3.5 w-3.5" />
                     </button>
 
                     {pdfOpen && (
                       // pl-2 bridges the gap so the pointer can travel into the submenu.
-                      <div className="absolute left-full top-0 z-10 pl-2">
+                      // It opens upwards from the button (its bottom lines up with the button's), and is
+                      // nudged down only if that would run off the top of the window.
+                      <div ref={subRef} className="absolute left-full bottom-0 z-10 pl-2" style={{ transform: subShift ? `translateY(${subShift}px)` : undefined }}>
                         <div
                           role="menu"
                           aria-label="PDF tools"
