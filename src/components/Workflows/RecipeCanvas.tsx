@@ -147,7 +147,7 @@ export const RecipeCanvas: React.FC<{
             <span className="text-xs">Add step</span>
           </button>
           {picker && (
-            <div role="menu" className="glass glass-strong animate-pop-in absolute left-0 top-full z-30 mt-2 max-h-80 w-72 overflow-y-auto rounded-xl p-1.5">
+            <div role="menu" className="glass glass-strong glass-scroll animate-pop-in absolute left-0 top-full z-30 mt-2 max-h-80 w-72 overflow-y-auto rounded-xl p-1.5">
               {STEPS.map((d, k) => (
                 <button
                   key={d.id}

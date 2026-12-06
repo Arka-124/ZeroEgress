@@ -570,13 +570,15 @@ export const App: React.FC = () => {
       {/* Main Container */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-6 sm:py-8 space-y-6 sm:space-y-8">
         {/* Master Navigation Bar (Single Row, No Clutter, Fully Responsive) */}
-        <div className="relative w-fit max-w-full mx-auto group">
+        {/* The glass sits on this wrapper, not on the scrolling <nav>: a scroll container moves
+            its ::before rim with the content, which drew a stray edge across the tabs. */}
+        <div className="glass glass-liquid relative w-fit max-w-full mx-auto group rounded-2xl">
           {/* Left Scroll Indicator Button */}
           {canScrollLeft && (
             <button
               type="button"
               onClick={() => scrollNav('left')}
-              className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full glass glass-subtle text-zinc-300 hover:text-zinc-50 shadow-xl flex items-center justify-center cursor-pointer"
+              className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full glass glass-strong text-zinc-300 hover:text-zinc-50 shadow-xl flex items-center justify-center cursor-pointer"
               aria-label="Scroll left"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -588,7 +590,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollNav('right')}
-              className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full glass glass-subtle text-zinc-300 hover:text-zinc-50 shadow-xl flex items-center justify-center cursor-pointer"
+              className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full glass glass-strong text-zinc-300 hover:text-zinc-50 shadow-xl flex items-center justify-center cursor-pointer"
               aria-label="Scroll right"
             >
               <ChevronRight className="w-4 h-4" />
@@ -600,7 +602,7 @@ export const App: React.FC = () => {
             onScroll={checkNavScroll}
             onWheel={handleNavWheel}
             aria-label="Master Categories"
-            className="glass glass-liquid relative w-full flex items-center justify-start gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-2xl overflow-x-auto scroll-touch no-scrollbar min-w-0"
+            className="relative w-full flex items-center justify-start gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-2xl overflow-x-auto scroll-touch no-scrollbar min-w-0"
           >
             <span
               ref={indicatorRef}

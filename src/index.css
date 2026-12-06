@@ -417,6 +417,13 @@ html.dark {
   .glass-specular:hover {
     --glass-sheen-on: 1;
   }
+
+  /* On a panel that scrolls, ::before and ::after scroll with the content, so the rim
+     and sheen would slide across the text. Such panels keep only their border. */
+  .glass-scroll::before,
+  .glass-scroll::after {
+    display: none;
+  }
 }
 
 /* Liquid lens: Chromium can run an SVG filter on the backdrop. Elsewhere the

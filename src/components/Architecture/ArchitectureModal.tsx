@@ -45,7 +45,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/55 animate-in fade-in duration-150 overflow-y-auto">
-      <div className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto glass glass-strong rounded-2xl p-6 sm:p-8 space-y-6 text-zinc-100 my-8">
+      <div className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto glass glass-strong glass-scroll rounded-2xl p-6 sm:p-8 space-y-6 text-zinc-100 my-8">
         {/* Header */}
         <div className="flex items-start justify-between pb-4 border-b border-zinc-800">
           <div className="flex items-center gap-3">

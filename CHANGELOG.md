@@ -12,6 +12,8 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 ### Fixed
 - **Menus, popovers and dialogs are readable again.** Floating panels (the network tripwire, "I want to" menus, the command palette, dialogs, toasts, the tour) were nearly transparent when they opened inside another glass surface, so the page showed through the text. They are now near-solid in both themes, and the glass everywhere else has more body.
 - **The desktop app's network tripwire no longer reports false alarms.** The web build's security policy also ended up in the desktop app and refused the app's own bridge to its Rust side (`ipc.localhost`), which the tripwire then counted as data sent out and a blocked request. Nothing ever left the device. The desktop app now uses its own policy, which allows that bridge, and the tripwire counts the app's own addresses as local loads. The web app's policy and tripwire are unchanged.
+- **One click on the category arrow reaches the end of the list.** The arrows scrolled a fixed 220 px, which was less than the hidden part of the bar, so it took two clicks. They now move a page at a time.
+- **No stray line across the category tabs.** When the category bar scrolled (in narrower windows, including the desktop app), its glass edge scrolled with the tabs and its corner showed across the last one. The edge now stays on the bar's outline. Scrolling dialogs (Architecture, License) and the Workflows "Add step" menu had the same hidden issue and are fixed too.
 
 ---
 
