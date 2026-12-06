@@ -29,6 +29,7 @@ import type {
 } from '../../engine/types';
 import { formatBytes, downloadBlob, downloadZip } from '../../utils/fileUtils';
 import { urlRegistry } from '../../utils/urlRegistry';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 interface ScrubberItem {
   id: string;
@@ -134,10 +135,12 @@ export const MetadataScrubber: React.FC = () => {
       createdAt: Date.now(),
     };
 
+    const receipt = beginReceipt('Remove metadata & EXIF', 'Strip GPS, camera and author data');
     const result = await engine.stripMetadata(task);
 
     if (result.success) {
       const res = result as TaskResultSuccess<Blob>;
+      receipt.print([item.file], [{ name: res.outputFileName, data: res.data }]);
       setItems((prev) =>
         prev.map((i) =>
           i.id === item.id

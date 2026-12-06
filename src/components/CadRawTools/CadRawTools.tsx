@@ -8,6 +8,7 @@ import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { urlRegistry } from '../../utils/urlRegistry';
 import { getErrorMessage, toBlobUint8Array } from '../../utils/errorUtils';
 import { sanitizeSvg } from '../../utils/sanitize';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 type SubMode = 'cad' | 'raw';
 
@@ -46,6 +47,8 @@ export const CadRawTools: React.FC = () => {
     setError(null);
 
     const ext = selected.name.toLowerCase().split('.').pop() || '';
+    const stem = selected.name.replace(/\.[^/.]+$/, '');
+    const receipt = beginReceipt(ext === 'dxf' ? 'CAD drawing' : 'Camera RAW', ext === 'dxf' ? 'DXF to SVG and PDF' : 'Extract the RAW preview');
 
     try {
       if (ext === 'dxf') {
@@ -57,6 +60,10 @@ export const CadRawTools: React.FC = () => {
 
         const pdf = await dxfToPdf(drawing, selected.name);
         setPdfBytes(pdf);
+        receipt.print([selected], [
+          { name: `${stem}.svg`, data: new Blob([svg], { type: 'image/svg+xml' }) },
+          { name: `${stem}_blueprint.pdf`, data: pdf },
+        ]);
       } else if (['cr2', 'nef', 'arw', 'dng', 'raf'].includes(ext)) {
         setSubMode('raw');
         const buffer = await selected.arrayBuffer();
@@ -66,6 +73,7 @@ export const CadRawTools: React.FC = () => {
         }
         const blob = new Blob([toBlobUint8Array(jpegBytes)], { type: 'image/jpeg' });
         setRawJpegBlob(blob);
+        receipt.print([selected], [{ name: `${stem}_preview.jpg`, data: blob }]);
         const url = urlRegistry.create(blob);
         setRawPreviewUrl(url);
       } else {

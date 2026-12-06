@@ -23,6 +23,7 @@ import {
   type PdfCompressionResult,
 } from '../../engine/pdf/pdfCompressor';
 import { useWindowProgress } from '../../utils/useWindowProgress';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 export const PdfCompressor: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -52,6 +53,7 @@ export const PdfCompressor: React.FC = () => {
     setErrorAlert(null);
     setResult(null);
 
+    const receipt = beginReceipt('Compress PDF', `Compress (${preset})`, { preset, stripMetadata });
     try {
       const res = await compressPdf(
         file,
@@ -62,6 +64,7 @@ export const PdfCompressor: React.FC = () => {
         (ratio) => setProgress(Math.round(ratio * 100))
       );
       setResult(res);
+      receipt.print([file], [{ name: res.outputFileName, data: res.blob }]);
     } catch (err: unknown) {
       setErrorAlert(getErrorMessage(err, 'Failed to compress PDF document.'));
     } finally {

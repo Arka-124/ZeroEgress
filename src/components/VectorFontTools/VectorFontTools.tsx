@@ -29,6 +29,7 @@ import {
   type VectorTraceResult,
   type SvgOptimizeResult,
 } from '../../engine/vector/vectorEngine';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 export interface VectorFontToolsProps {
   initialTab?: 'font' | 'vector' | 'svgo';
@@ -113,10 +114,12 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
     setIsConvertingFont(true);
     setFontError(null);
 
+    const receipt = beginReceipt('Font converter', `Convert to ${targetFontFormat.toUpperCase()}`);
     try {
       const buffer = await fontFile.arrayBuffer();
       const result = await convertFont(buffer, fontFile.name, targetFontFormat);
       setConvertedFont(result);
+      receipt.print([fontFile], [{ name: result.fileName, data: result.blob }]);
     } catch (err: unknown) {
       setFontError(getErrorMessage(err, 'Font conversion failed.'));
     } finally {
@@ -138,6 +141,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
     setIsTracing(true);
     setTraceError(null);
 
+    const receipt = beginReceipt('Vector tracing', 'Trace to SVG', { threshold: traceThreshold });
     try {
       const res = await traceBitmapToSvg(bitmapFile, {
         threshold: traceThreshold,
@@ -145,6 +149,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
         optCurve: traceOptCurve,
       });
       setTraceResult(res);
+      receipt.print([bitmapFile], [{ name: `${bitmapFile.name.replace(/\.[^/.]+$/, '')}_vector.svg`, data: res.blob }]);
     } catch (err: unknown) {
       setTraceError(getErrorMessage(err, 'Vector tracing failed.'));
     } finally {

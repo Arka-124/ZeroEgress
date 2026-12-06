@@ -8,6 +8,7 @@ import { getErrorMessage, toBlobUint8Array } from '../../utils/errorUtils';
 import { networkAuditor } from '../../utils/networkAuditor';
 import { createReceipt, receiptFileName, type ProcessingReceipt, type ReceiptStep } from '../../engine/workflow/receipt';
 import { APP_VERSION } from '../../version';
+import { addReceipt } from '../../navigation/receiptLog';
 
 export interface OutputFile {
   name: string;
@@ -87,6 +88,8 @@ export function useJob() {
         networkAfter: networkAuditor.getReport(),
         version: APP_VERSION,
       }).catch(() => null);
+      // Every finished job prints its receipt onto the spike (this session only).
+      if (receipt) addReceipt(receipt);
       const inputBytes = meta.inputs.reduce((sum, i) => sum + (i.data?.size ?? 0), 0);
       setState({ busy: false, progress: 1, label: 'Done', error: null, outputs, receipt, inputBytes });
       return outputs;

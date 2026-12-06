@@ -8,6 +8,7 @@ import { isSoundEnabled, setSoundEnabled } from './ui/motion/feedback.ts';
 import { PREFS_EVENT } from '../navigation/prefs.ts';
 import { EgressTripwire } from './Privacy/EgressTripwire.tsx';
 import { WindowControls } from './Navigator/WindowControls.tsx';
+import { ReceiptSpike } from './Navigator/ReceiptSpike.tsx';
 
 /** In the desktop app the header is the title bar: these areas drag the window (double-click maximises). */
 const DRAG = { 'data-tauri-drag-region': true } as const;
@@ -168,6 +169,9 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="hidden sm:inline whitespace-nowrap">Desktop app</span>
             </a>
           )}
+
+          {/* Receipts printed this session */}
+          <ReceiptSpike buttonClassName={btn} />
 
           {/* Offline Compliance & Ed25519 Attestation Button */}
           <button

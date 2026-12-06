@@ -810,30 +810,38 @@ html:not(.ze-pro) .pro-only {
 @keyframes xray-sweep { to { top: 100%; } }
 @media (prefers-reduced-motion: reduce) { .xray-scan::after { animation: none; display: none; } }
 
-/* Till-slip receipt: paper stays paper in both themes, lines feed out, then a stamp lands. */
+/* Till-slip receipt (the Portal's "every job prints a receipt"): warm paper in both themes,
+   ink type, dashed rules, a barcode, a torn bottom edge and a red PROCESSED LOCALLY stamp. */
 .till-slip-wrap { display: flex; justify-content: center; padding-top: 4px; }
 .till-slip {
-  position: relative; width: min(100%, 300px); padding: 14px 16px 18px;
-  background: #f7f6f1; color: #27272a; font-family: var(--font-mono); font-size: 11px; line-height: 1.55;
-  box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.55);
+  position: relative; width: min(100%, 300px); padding: 16px 18px 22px;
+  background: #fffdf7; color: #111; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; line-height: 1.6;
+  box-shadow: 0 14px 22px -14px rgb(0 0 0 / 0.6);
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
   animation: till-feed 380ms var(--ze-ease-out) both;
   transform-origin: top;
 }
 .till-line { animation: till-line 240ms var(--ze-ease-out) both; animation-delay: calc(var(--i) * 70ms); }
-.till-rule { height: 0; margin: 6px 0; border-top: 1px dashed #a1a1aa; }
+.till-rule { height: 0; margin: 7px 0; border-top: 1px dashed #111; }
+.till-red { color: #c8102e; }
+.till-bars {
+  width: 46%; height: 30px; margin-top: 12px;
+  background-image: repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 4px, #111 4px 7px, transparent 7px 9px, #111 9px 10px, transparent 10px 13px);
+}
 .till-stamp {
-  position: absolute; right: 18px; bottom: 22px; display: grid; justify-items: center; gap: 1px;
-  padding: 4px 10px; border: 2.5px solid currentColor; border-radius: 6px;
-  font-weight: 800; font-size: 13px; letter-spacing: 0.12em; line-height: 1.1;
-  opacity: 0.88; transform: rotate(-8deg); mix-blend-mode: multiply;
+  position: absolute; right: 16px; bottom: 22px; display: grid; justify-items: center; gap: 1px;
+  padding: 3px 7px; border: 2.5px solid currentColor;
+  font-weight: 800; font-size: 10px; letter-spacing: 0.1em; line-height: 1.2; white-space: nowrap;
+  opacity: 0.9; transform: rotate(-8deg); mix-blend-mode: multiply; pointer-events: none;
   animation: till-stamp 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
-.till-stamp-ok { color: #0f766e; }
+.till-stamp-ok { color: #c8102e; }
 .till-stamp-warn { color: #b45309; }
+/* Receipts already on the spike don't replay the printing. */
+.till-still, .till-still .till-line, .till-still .till-stamp { animation: none; }
 @keyframes till-feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes till-line { from { opacity: 0; transform: translateY(-3px); } }
-@keyframes till-stamp { 0% { opacity: 0; transform: scale(2.4) rotate(-16deg); } 70% { opacity: 0.95; transform: scale(0.94) rotate(-7deg); } 100% { opacity: 0.88; transform: scale(1) rotate(-8deg); } }
+@keyframes till-stamp { 0% { opacity: 0; transform: scale(2.4) rotate(-16deg); } 70% { opacity: 0.95; transform: scale(0.94) rotate(-7deg); } 100% { opacity: 0.9; transform: scale(1) rotate(-8deg); } }
 
 /* Redaction shredder: black out, shred, tick. */
 .shred-row { position: relative; display: inline-block; min-width: 0; max-width: 60%; padding: 1px 4px; }

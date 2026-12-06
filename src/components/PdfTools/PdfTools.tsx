@@ -34,6 +34,7 @@ import { engine } from '../../engine';
 import type { PdfMergeItem, TaskResultSuccess, PdfMetadata } from '../../engine/types';
 import { formatBytes, downloadBlob, downloadZip, parsePageRange } from '../../utils/fileUtils';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 type PdfToolMode = 'merge' | 'split' | 'compress' | 'rotate' | 'security' | 'watermark' | 'redact' | 'ocr' | 'pdfa';
 
@@ -113,6 +114,7 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
     setIsRedacting(true);
     setRedactProgress(0);
     setErrorAlert(null);
+    const receipt = beginReceipt('Redact PDF', 'Remove text for good', { terms: terms.length, pii: redactDetectPii });
 
     try {
       const res = await engine.redactPdfVector(
@@ -134,6 +136,7 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
       );
 
       if (res.success) {
+        receipt.print([redactFile], [{ name: res.outputFileName, data: res.data }]);
         setRedactedResult({
           blob: res.data,
           name: res.outputFileName,
@@ -227,6 +230,7 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
       createdAt: Date.now(),
     };
 
+    const receipt = beginReceipt('Merge PDF', `Merge ${mergeItems.length} PDFs`);
     const result = await engine.mergePdfs(task, (ratio) => {
       setMergeProgress(Math.round(ratio * 100));
     });
@@ -235,6 +239,7 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
 
     if (result.success) {
       const res = result as TaskResultSuccess<Blob>;
+      receipt.print(mergeItems.map((m) => ({ name: m.name, data: m.file })), [{ name: res.outputFileName, data: res.data }]);
       setMergedResult({
         blob: res.data,
         name: res.outputFileName,
@@ -361,6 +366,7 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
       createdAt: Date.now(),
     };
 
+    const receipt = beginReceipt('Split PDF', splitMode === 'extract' ? 'Extract pages' : 'Split into pages', { pages: pageRangeInput, mode: splitMode });
     const result = await engine.splitPdf(task, (ratio) => {
       setSplitProgress(Math.round(ratio * 100));
     });
@@ -369,6 +375,10 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
 
     if (result.success) {
       const res = result as TaskResultSuccess<Blob | Blob[]>;
+      receipt.print(
+        [splitFile],
+        Array.isArray(res.data) ? res.data.map((blob, idx) => ({ name: `page_${idx + 1}.pdf`, data: blob })) : [{ name: res.outputFileName, data: res.data }]
+      );
       setSplitResult({
         blobOrBlobs: res.data,
         name: res.outputFileName,

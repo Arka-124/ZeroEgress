@@ -24,6 +24,10 @@ import {
 import { Button } from '../ui/Button';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { SizeDelta, ProgressRing, celebrate } from '../ui/motion/index.ts';
+import { networkAuditor } from '../../utils/networkAuditor';
+import { APP_VERSION } from '../../version';
+import { createReceipt } from '../../engine/workflow/receipt';
+import { addReceipt } from '../../navigation/receiptLog';
 import { urlRegistry } from '../../utils/urlRegistry';
 import { getErrorMessage, toBlobUint8Array } from '../../utils/errorUtils';
 import { zip } from 'fflate';
@@ -165,6 +169,8 @@ export const UniversalConverter: React.FC = () => {
     );
 
     const startTime = performance.now();
+    const startedAt = Date.now();
+    const networkBefore = networkAuditor.getReport();
 
     try {
       const result = await executeUniversalConversion(item.file, item.targetFormat, (ratio) => {
@@ -193,6 +199,19 @@ export const UniversalConverter: React.FC = () => {
             : i
         )
       );
+      // Print the receipt (in the background: hashing a big file must not hold up the result).
+      void createReceipt({
+        tool: 'Universal Converter',
+        steps: [{ id: 'convert', label: `Convert ${item.sourceFormat.toUpperCase()} to ${item.targetFormat.toUpperCase()}`, settings: { to: item.targetFormat } }],
+        inputs: [{ name: item.file.name, data: item.file }],
+        outputs: [{ name: result.fileName, data: result.blob }],
+        startedAt,
+        networkBefore,
+        networkAfter: networkAuditor.getReport(),
+        version: APP_VERSION,
+      })
+        .then((receipt) => addReceipt(receipt))
+        .catch(() => {});
       const row = document.querySelector<HTMLElement>(`[data-queue-id="${CSS.escape(id)}"]`)?.getBoundingClientRect();
       celebrate({
         inputBytes: item.file.size,

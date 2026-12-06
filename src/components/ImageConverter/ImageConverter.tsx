@@ -18,6 +18,7 @@ import type { ImageTargetFormat, ImageConvertTask, TaskResultSuccess } from '../
 import { formatBytes, downloadBlob, downloadZip } from '../../utils/fileUtils';
 import { urlRegistry } from '../../utils/urlRegistry';
 import { useWindowProgress } from '../../utils/useWindowProgress';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 interface ImageItem {
   id: string;
@@ -141,6 +142,7 @@ export const ImageConverter: React.FC = () => {
       },
     };
 
+    const receipt = beginReceipt('Image converter', `Convert to ${targetFormat}`, { targetFormat, quality });
     const result = await engine.convertImage(task, (ratio) => {
       setItems((prev) =>
         prev.map((i) => (i.id === item.id ? { ...i, progress: Math.round(ratio * 100) } : i))
@@ -149,6 +151,7 @@ export const ImageConverter: React.FC = () => {
 
     if (result.success) {
       const successResult = result as TaskResultSuccess<Blob>;
+      receipt.print([item.file], [{ name: successResult.outputFileName, data: successResult.data }]);
       setItems((prev) =>
         prev.map((i) =>
           i.id === item.id

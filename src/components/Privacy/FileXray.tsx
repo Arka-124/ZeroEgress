@@ -6,6 +6,7 @@ import { listenForFiles } from '../../navigation/intake.ts';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { confettiBurst } from '../ui/motion/feedback.ts';
 import { xrayFile, cleanFile, scoreLabel, type XrayFinding, type XrayReport } from '../../engine/xray/fileXray.ts';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 interface XrayItem {
   id: string;
@@ -182,8 +183,10 @@ const FileXray: React.FC = () => {
   const cleanItem = async (item: XrayItem, origin?: { x: number; y: number }) => {
     if (!item.report) return;
     patch(item.id, { status: 'cleaning' });
+    const receipt = beginReceipt('File X-Ray', 'Clean what the file leaks');
     try {
       const file = await cleanFile(item.file, item.report);
+      receipt.print([item.file], [{ name: file.name, data: file }]);
       const report = await xrayFile(file);
       patch(item.id, { status: 'cleaned', clean: { file, report } });
       if (report.score === 0 && origin) confettiBurst(origin.x, origin.y, 28);

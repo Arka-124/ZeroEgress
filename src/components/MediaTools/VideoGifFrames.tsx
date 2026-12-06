@@ -20,6 +20,7 @@ import { ffmpegService } from '../../engine/media/ffmpegService';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { isTauriEnvironment } from '../../engine/platform';
 import { WebLimitsHint } from '../WebLimits';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 interface CapturedFrame {
   id: string;
@@ -240,6 +241,7 @@ export const VideoGifFrames: React.FC = () => {
       setGifResult(null);
     }
 
+    const receipt = beginReceipt('Video to GIF', 'Make a GIF clip', { start: gifStart, end: gifEnd });
     try {
       const result = await ffmpegService.convert(
         videoFile,
@@ -261,6 +263,7 @@ export const VideoGifFrames: React.FC = () => {
         const gifBlob = result.data;
         const url = urlRegistry.create(gifBlob);
         setGifResult({ blob: gifBlob, url, size: gifBlob.size });
+        receipt.print([videoFile], [{ name: `${videoFile.name.replace(/\.[^/.]+$/, '')}-clip.gif`, data: gifBlob }]);
       } else if (!result.success) {
         setGifError(result.error || 'Failed to render animated GIF.');
       }

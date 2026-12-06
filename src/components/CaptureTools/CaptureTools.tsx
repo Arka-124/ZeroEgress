@@ -14,6 +14,7 @@ import { Button } from '../ui/Button';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { convertTextOrMarkdownToPdf } from '../../engine/ebook/ebookEngine';
 import { getErrorMessage, toBlobUint8Array } from '../../utils/errorUtils';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 export const CaptureTools: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'screen' | 'html'>('screen');
@@ -113,6 +114,7 @@ export const CaptureTools: React.FC = () => {
   const handleExportScreenPdf = async () => {
     if (!capturedBlob || !capturedDims) return;
     setIsExportingPdf(true);
+    const receipt = beginReceipt('Screen & page capture', 'Screenshot to PDF');
 
     try {
       const arrayBuffer = await capturedBlob.arrayBuffer();
@@ -130,7 +132,9 @@ export const CaptureTools: React.FC = () => {
 
       const pdfBytes = await doc.save();
       const pdfBlob = new Blob([toBlobUint8Array(pdfBytes)], { type: 'application/pdf' });
-      downloadBlob(pdfBlob, `screenshot_${Date.now()}.pdf`);
+      const pdfName = `screenshot_${Date.now()}.pdf`;
+      downloadBlob(pdfBlob, pdfName);
+      receipt.print([{ name: 'screenshot.png', data: capturedBlob }], [{ name: pdfName, data: pdfBlob }]);
     } catch (err: unknown) {
       setScreenError(getErrorMessage(err, 'Failed to export screenshot as PDF.'));
     } finally {
@@ -143,6 +147,7 @@ export const CaptureTools: React.FC = () => {
     if (!htmlCode.trim()) return;
     setIsGeneratingHtmlPdf(true);
     setHtmlError(null);
+    const receipt = beginReceipt('HTML to PDF', 'Page to PDF');
 
     try {
       // Parse HTML plain text and markdown headings
@@ -161,6 +166,7 @@ export const CaptureTools: React.FC = () => {
         title: htmlDocTitle,
       });
       setHtmlPdfBlob(blob);
+      receipt.print([{ name: 'page.html', data: new Blob([htmlCode], { type: 'text/html' }) }], [{ name: `${htmlDocTitle.replace(/\s+/g, '_')}.pdf`, data: blob }]);
     } catch (err: unknown) {
       setHtmlError(getErrorMessage(err, 'Failed to export HTML as PDF document.'));
     } finally {

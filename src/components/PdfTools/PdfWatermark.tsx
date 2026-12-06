@@ -14,6 +14,7 @@ import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { watermarkPdf } from '../../engine/pdf/pdfPowerTools';
 import { useWindowProgress } from '../../utils/useWindowProgress';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 export const PdfWatermark: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -49,6 +50,7 @@ export const PdfWatermark: React.FC = () => {
     setErrorMessage(null);
     setIsProcessing(true);
     setProgress(0.1);
+    const receipt = beginReceipt('Watermark PDF', 'Add a watermark');
 
     try {
       const buffer = await file.arrayBuffer();
@@ -93,6 +95,7 @@ export const PdfWatermark: React.FC = () => {
       }
 
       setResultBlob(watermarkedBlob);
+      receipt.print([file], [{ name: `${file.name.replace(/\.[^/.]+$/, '')}_watermarked.pdf`, data: watermarkedBlob }]);
     } catch (err: unknown) {
       setErrorMessage(getErrorMessage(err, 'Failed to apply watermark.'));
     } finally {

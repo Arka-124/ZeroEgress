@@ -23,6 +23,7 @@ import { getErrorMessage } from '../../utils/errorUtils';
 import { isTauriEnvironment } from '../../engine/platform';
 import { WebLimitsHint } from '../WebLimits';
 import { useWindowProgress } from '../../utils/useWindowProgress';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 type MediaCategory = 'audio' | 'video';
 
@@ -176,6 +177,7 @@ export const MediaTools: React.FC<MediaToolsProps> = ({ isTrimmerMode = false })
 
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
+    const receipt = beginReceipt(isTrimEnabled ? 'Trim audio & video' : 'Video & audio', `Convert to ${targetFormat.toUpperCase()}`, { targetFormat, bitrate, trim: isTrimEnabled });
 
     try {
       const options: MediaOptions = {
@@ -211,6 +213,7 @@ export const MediaTools: React.FC<MediaToolsProps> = ({ isTrimmerMode = false })
       );
 
       if (conversionResult.success) {
+        receipt.print([selectedFile], [{ name: conversionResult.outputFileName, data: conversionResult.data }]);
         setResult(conversionResult);
         const outUrl = urlRegistry.create(conversionResult.data);
         setResultUrl(outUrl);

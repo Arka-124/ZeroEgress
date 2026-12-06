@@ -18,6 +18,7 @@ import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { encryptPdf, decryptPdf } from '../../engine/pdf/pdfPowerTools';
 import { useWindowProgress } from '../../utils/useWindowProgress';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 export const PdfSecurity: React.FC = () => {
   const [mode, setMode] = useState<'encrypt' | 'decrypt'>('encrypt');
@@ -62,6 +63,9 @@ export const PdfSecurity: React.FC = () => {
 
     setIsProcessing(true);
     setProgress(0.1);
+    // The password is never recorded (receipts redact it anyway).
+    const receipt = beginReceipt(mode === 'encrypt' ? 'Protect PDF' : 'Unlock PDF', mode === 'encrypt' ? 'Add a password' : 'Remove the password');
+    const base = file.name.replace(/\.[^/.]+$/, '');
 
     try {
       const buffer = await file.arrayBuffer();
@@ -81,9 +85,11 @@ export const PdfSecurity: React.FC = () => {
           (p) => setProgress(p)
         );
         setResultBlob(lockedBlob);
+        receipt.print([file], [{ name: `${base}_protected.pdf`, data: lockedBlob }]);
       } else {
         const unlockedBlob = await decryptPdf(buffer, password, (p) => setProgress(p));
         setResultBlob(unlockedBlob);
+        receipt.print([file], [{ name: `${base}_unlocked.pdf`, data: unlockedBlob }]);
       }
     } catch (err: unknown) {
       setErrorMessage(getErrorMessage(err, 'Operation failed. Please verify password.'));

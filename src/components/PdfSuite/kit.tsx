@@ -184,8 +184,9 @@ const celebratedRuns = new WeakSet<object>();
 /** Progress while running, the error if it failed, and downloads plus the receipt when done. */
 export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.ReactNode }> = ({ job, zipName = 'zeroegress-output.zip', children }) => {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [slipFor, setSlipFor] = useState<object | null>(null);
-  const showSlip = !!job.receipt && slipFor === job.receipt;
+  // Every job prints its receipt: it shows by default, and can be folded away.
+  const [hiddenFor, setHiddenFor] = useState<object | null>(null);
+  const showSlip = !!job.receipt && hiddenFor !== job.receipt;
   const outputBytes = job.outputs.reduce((sum, o) => sum + o.blob.size, 0);
 
   // One celebration per finished run, even if this card unmounts and comes back
@@ -257,7 +258,7 @@ export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.
                 size="sm"
                 variant="outline"
                 aria-expanded={showSlip}
-                onClick={() => setSlipFor(showSlip ? null : job.receipt)}
+                onClick={() => setHiddenFor(showSlip ? job.receipt : null)}
                 title="See what happened in this run: files in and out, their fingerprints, and the network check"
               >
                 <ReceiptText className="w-3.5 h-3.5" />

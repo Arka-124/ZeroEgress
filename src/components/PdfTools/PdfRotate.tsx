@@ -16,6 +16,7 @@ import { formatBytes, downloadBlob, parsePageRange } from '../../utils/fileUtils
 import { getErrorMessage } from '../../utils/errorUtils';
 import { rotatePdfPages } from '../../engine/pdf/pdfPowerTools';
 import { useWindowProgress } from '../../utils/useWindowProgress';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 export const PdfRotate: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -48,6 +49,7 @@ export const PdfRotate: React.FC = () => {
     setProgress(0.1);
     setErrorMessage(null);
 
+    const receipt = beginReceipt('Rotate PDF', `Rotate ${angle}°`, { angle, scope });
     try {
       const buffer = await file.arrayBuffer();
       let scopeArg: 'all' | 'even' | 'odd' | number[] = 'all';
@@ -69,6 +71,7 @@ export const PdfRotate: React.FC = () => {
       );
 
       setResultBlob(rotatedBlob);
+      receipt.print([file], [{ name: `${file.name.replace(/\.[^/.]+$/, '')}_rotated_${angle}deg.pdf`, data: rotatedBlob }]);
     } catch (err: unknown) {
       setErrorMessage(getErrorMessage(err, 'Failed to rotate PDF pages.'));
     } finally {

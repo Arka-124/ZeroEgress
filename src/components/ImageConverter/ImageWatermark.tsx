@@ -12,6 +12,7 @@ import { Button } from '../ui/Button';
 import { Slider } from '../ui/Slider';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
 import { urlRegistry } from '../../utils/urlRegistry';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 type WatermarkMode = 'text' | 'image';
 type PositionPreset =
@@ -279,6 +280,7 @@ export const ImageWatermark: React.FC = () => {
   const handleExport = async () => {
     if (!sourceImageElement || !sourceDimensions || !sourceImageFile) return;
     setIsExporting(true);
+    const receipt = beginReceipt('Image watermark', 'Stamp text or a logo');
 
     try {
       const exportCanvas = document.createElement('canvas');
@@ -296,6 +298,7 @@ export const ImageWatermark: React.FC = () => {
           const baseName = sourceImageFile.name.replace(/\.[^/.]+$/, '');
           const ext = mimeType === 'image/jpeg' ? 'jpg' : mimeType === 'image/webp' ? 'webp' : 'png';
           downloadBlob(blob, `${baseName}-watermarked.${ext}`);
+          receipt.print([sourceImageFile], [{ name: `${baseName}-watermarked.${ext}`, data: blob }]);
           setIsExporting(false);
         },
         mimeType,

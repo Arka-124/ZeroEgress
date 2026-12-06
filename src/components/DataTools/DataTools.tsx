@@ -22,6 +22,7 @@ import type { DataFormat } from '../../engine/types.ts';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils.ts';
 import { CodeDisplay } from './syntaxHighlighter.tsx';
 import { getErrorMessage } from '../../utils/errorUtils.ts';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 type SubTool = 'converter' | 'hasher';
 type DelimiterType = ',' | ';' | '\t';
@@ -257,6 +258,11 @@ export const DataTools: React.FC = () => {
 
     const blob = new Blob([outputContent], { type: mimeMap[targetFormat] });
     downloadBlob(blob, `converted-data.${extMap[targetFormat]}`);
+    // The transcoder runs live as you type, so its receipt prints when you save the result.
+    beginReceipt('Data transcoder', `Convert to ${targetFormat.toUpperCase()}`).print(
+      [{ name: 'input', data: new Blob([inputContent], { type: 'text/plain' }) }],
+      [{ name: `converted-data.${extMap[targetFormat]}`, data: blob }]
+    );
   };
 
   const handleCopyHash = async (key: string, value: string) => {

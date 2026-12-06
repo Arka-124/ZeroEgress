@@ -22,6 +22,7 @@ import {
   convertDocxFile,
   type ParsedEpub,
 } from '../../engine/ebook/ebookEngine';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 export const EbookTools: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'epub' | 'docs' | 'docx'>('epub');
@@ -74,6 +75,7 @@ export const EbookTools: React.FC = () => {
     setIsExportingPdf(true);
     setEpubError(null);
 
+    const receipt = beginReceipt('eBook to PDF', 'EPUB to PDF');
     try {
       const pdfBlob = await convertTextOrMarkdownToPdf(parsedEpub.fullText, {
         title: parsedEpub.title,
@@ -81,6 +83,7 @@ export const EbookTools: React.FC = () => {
       });
       const base = epubFile.name.replace(/\.[^/.]+$/, '');
       downloadBlob(pdfBlob, `${base}.pdf`);
+      receipt.print([epubFile], [{ name: `${base}.pdf`, data: pdfBlob }]);
     } catch (err: unknown) {
       setEpubError(getErrorMessage(err, 'Failed to convert EPUB to PDF.'));
     } finally {
@@ -144,12 +147,14 @@ export const EbookTools: React.FC = () => {
 
   const handleDownloadDocxPdf = async () => {
     if (!docxText || !docxFile) return;
+    const receipt = beginReceipt('Word to PDF', 'DOCX to PDF');
     try {
       const base = docxFile.name.replace(/\.[^/.]+$/, '');
       const blob = await convertTextOrMarkdownToPdf(docxText, {
         title: base,
       });
       downloadBlob(blob, `${base}.pdf`);
+      receipt.print([docxFile], [{ name: `${base}.pdf`, data: blob }]);
     } catch (err: unknown) {
       setDocxError(getErrorMessage(err, 'Failed to export PDF.'));
     }

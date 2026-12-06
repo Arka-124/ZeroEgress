@@ -9,6 +9,7 @@ import { listenForFiles } from '../../navigation/intake';
 import { downloadBlob, formatBytes } from '../../utils/fileUtils';
 import { FORM_PRESETS, PRESET_GROUPS, describePreset, type FormPreset } from '../../engine/forms/formPresets';
 import type { FitResult } from '../../engine/forms/fitToForm';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 type Rules = Pick<FormPreset, 'width' | 'height' | 'squareMin' | 'squareMax' | 'minKB' | 'maxKB' | 'format' | 'kind'>;
 
@@ -66,9 +67,11 @@ const FormReady: React.FC = () => {
     void import('../../engine/forms/fitToForm').then(async ({ fitToForm }) => {
       for (const f of files) {
         try {
+          const receipt = beginReceipt('Form-ready photo & document', 'Fit to the form rules');
           const result = await fitToForm(f.file, r);
           if (seq !== runSeq.current) return; // rules changed meanwhile; a newer run is going
           setItems((prev) => prev.map((p) => (p.id === f.id ? { ...p, status: 'done', result } : p)));
+          receipt.print([f.file], [{ name: result.name, data: result.blob }]);
         } catch (e) {
           setItems((prev) => prev.map((p) => (p.id === f.id ? { ...p, status: 'error', error: e instanceof Error ? e.message : String(e) } : p)));
         }

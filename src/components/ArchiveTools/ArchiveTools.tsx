@@ -28,6 +28,7 @@ import {
   type ArchiveFormat,
   type ArchiveInspectionResult,
 } from '../../engine/archives/archiveService';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 type ArchiveTab = 'create' | 'extract';
 
@@ -98,6 +99,7 @@ export const ArchiveTools: React.FC = () => {
     setArchiveProgress(0);
     setErrorAlert(null);
     setCreatedResult(null);
+    const receipt = beginReceipt('Archive manager', `Make a ${archiveFormat.toUpperCase()} archive`, { format: archiveFormat, level: compressionLevel });
 
     try {
       const totalOriginalSize = createFiles.reduce((acc, f) => acc + f.file.size, 0);
@@ -109,6 +111,7 @@ export const ArchiveTools: React.FC = () => {
         (progress) => setArchiveProgress(progress)
       );
 
+      receipt.print(createFiles.map((item) => ({ name: item.name, data: item.file })), [{ name: res.fileName, data: res.blob }]);
       setCreatedResult({
         blob: res.blob,
         name: res.fileName,

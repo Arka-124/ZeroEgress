@@ -19,6 +19,7 @@ import {
   type WorkbookInspectionResult,
   type SpreadsheetConversionResult,
 } from '../../engine/spreadsheet/spreadsheetService';
+import { beginReceipt } from '../../navigation/printReceipt';
 
 export interface SpreadsheetConverterProps {
   isViewerMode?: boolean;
@@ -77,6 +78,7 @@ export const SpreadsheetConverter: React.FC<SpreadsheetConverterProps> = ({ isVi
     setErrorAlert(null);
     setResult(null);
 
+    const receipt = beginReceipt('Spreadsheet converter', `Convert to ${targetFormat.toUpperCase()}`, { targetFormat });
     try {
       const res = await convertSpreadsheet(inspection, targetFormat, {
         selectedSheet: activeSheet,
@@ -84,6 +86,7 @@ export const SpreadsheetConverter: React.FC<SpreadsheetConverterProps> = ({ isVi
         outputBaseName,
       });
       setResult(res);
+      if (file) receipt.print([file], [{ name: res.fileName, data: res.blob }]);
     } catch (err: unknown) {
       setErrorAlert(getErrorMessage(err, 'Spreadsheet conversion failed.'));
     } finally {
