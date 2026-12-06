@@ -1,7 +1,7 @@
 {
   "name": "zeroegress",
   "private": true,
-  "version": "4.7",
+  "version": "5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

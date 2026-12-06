@@ -8,6 +8,29 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [5.0] - 2026-12-06 (Major)
+### Added
+- **A new look: paper by day, night shift by night.** The website and the desktop app now match the ZeroEgress Portal. Day mode is ruled paper with black ink and red for proof; night shift is violet-black with UV light. Corners are square, labels are typewriter capitals, and the glass is gone.
+- **Say what you want to do.** The home page starts with a sentence, "I want to shrink this PDF.", whose coloured words you click to change. It suggests the three tools that fit. The sentence sits above the tabs on every page.
+- **ALL TOOLS menu.** One dropdown lists every tool by category, marks the one that is open, and keeps the rest of the 36 PDF tools in a submenu that opens on hover.
+- **A receipt for every job.** Every tool now prints a till receipt when it finishes: what went in, what came out, each file's SHA-256 fingerprint and how many bytes left the device (0). The **Receipts** button in the title bar keeps this session's receipts. They are kept in memory only and never uploaded.
+- **Workflows as an evidence board.** Recipe steps are pinned cards joined by red string, from "Evidence in" to "Verdict".
+- **File X-Ray's UV lamp.** What a file leaks is hidden like invisible ink until you switch on the UV lamp.
+
+### Changed
+- **Folder tabs and an evidence bag.** Categories are folder tabs; drop zones are evidence bags with a red seal strip. Progress bars black out the line like a redaction marker.
+- **Every tool and dialog restyled.** Ink buttons, index-tab sub-tool rows, results shown as a paper docket, and dialogs as case files with an ink band across the top.
+- **Square doodle window buttons (Windows).** Minimise, maximise and close are hand-drawn ink squares: hover inks them in, close turns red. The window's corners are square too.
+- On the website, "Processing receipt: desktop app" now reads **Save receipt (JSON): desktop app**, since the receipt itself shows on screen.
+
+### Fixed
+- The format picker in the Universal Converter was unreadable in light mode.
+- The Compliance, Architecture and audit-key dialogs now close with Esc or a click outside, and keyboard shortcuts no longer fire behind them. The signature pad, recipe link and file-naming dialogs close with Esc.
+- In the desktop app the title bar no longer pushes the window buttons off screen in smaller windows.
+- The search palette's tool count matches the ALL TOOLS menu, and "1 files" now reads "1 file".
+
+---
+
 ## [4.7] - 2026-12-06 (Minor)
 ### Added
 - **ZeroEgress in the right-click menu (Windows).** Right-click any file in File Explorer and choose **ZeroEgress** to open it straight in the app. On Windows 11 it is under "Show more options". The actions:
