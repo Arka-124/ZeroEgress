@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { formatBytes, downloadBlob } from '../../utils/fileUtils';
-import { DotField, VaultEmblem, SizeDelta, ProgressRing, celebrate } from '../ui/motion/index.ts';
+import { SizeDelta, ProgressRing, celebrate } from '../ui/motion/index.ts';
 import { urlRegistry } from '../../utils/urlRegistry';
 import { getErrorMessage, toBlobUint8Array } from '../../utils/errorUtils';
 import { zip } from 'fflate';
@@ -345,11 +345,10 @@ export const UniversalConverter: React.FC = () => {
           const files = Array.from(e.dataTransfer.files ?? []);
           if (files.length > 0) handleAddFiles(files); // handleAddFiles applies the web limits
         }}
-        className={`group relative overflow-hidden rounded-2xl border-2 border-dashed border-zinc-800 hover:border-accent/50 bg-zinc-900/30 hover:bg-zinc-900/50 transition-all duration-200 flex flex-col items-center justify-center text-center cursor-pointer ${
-          queue.length === 0 ? 'p-14 min-h-[340px]' : 'p-6 min-h-[140px]'
+        className={`ze-bag group relative overflow-hidden hover:bg-[var(--ze-card)] transition-colors duration-200 flex flex-col items-center justify-center text-center cursor-pointer ${
+          queue.length === 0 ? 'px-8 pt-14 pb-12 min-h-[340px]' : 'px-6 pt-9 pb-6 min-h-[140px]'
         }`}
       >
-        <DotField />
         <input
           ref={fileInputRef}
           type="file"
@@ -361,24 +360,22 @@ export const UniversalConverter: React.FC = () => {
           className="hidden"
         />
 
-        <VaultEmblem className={queue.length === 0 ? 'mb-6 mt-2' : 'mb-3 scale-75'}>
-          <div
-            className={`relative rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 group-hover:text-zinc-100 group-hover:scale-105 group-hover:border-amber-400/40 transition-all duration-300 ease-spring shadow-md ${
-              queue.length === 0 ? 'w-16 h-16' : 'w-10 h-10'
-            }`}
-          >
-            <UploadCloud className={queue.length === 0 ? 'w-8 h-8 text-amber-400' : 'w-5 h-5 text-amber-400'} />
-          </div>
-        </VaultEmblem>
+        <p className="relative ze-label text-accent mb-4">Evidence bag · received by this device · sent to nobody</p>
 
-        <h3 className="relative font-display text-base font-semibold text-zinc-100 mb-1">
+        <h3 className={`relative font-extrabold tracking-tight text-zinc-100 mb-2 ${queue.length === 0 ? 'text-2xl sm:text-3xl' : 'text-lg'}`}>
           {queue.length === 0
-            ? 'Drop files here to convert (Any Format)'
-            : 'Drop additional files to add to queue'}
+            ? 'Drop anything in. It stays here.'
+            : 'Drop more files to add them to the queue.'}
         </h3>
-        <p className="relative text-xs text-zinc-400 max-w-md font-mono">
-          Videos, Audios, PDFs, DOCX, Images, Spreadsheets, Vectors, Fonts, Archives
+        <p className="relative text-sm text-zinc-500 max-w-md">
+          Videos, audio, PDFs, DOCX, images, spreadsheets, vectors, fonts, archives
         </p>
+        {queue.length === 0 && (
+          <span className="relative ze-btn-ink h-11 px-6 text-sm mt-6">
+            <UploadCloud className="w-4 h-4" />
+            Choose files
+          </span>
+        )}
         <WebLimitsHint video className="relative mt-2 max-w-md" />
       </div>
 

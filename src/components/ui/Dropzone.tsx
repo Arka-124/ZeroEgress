@@ -2,8 +2,6 @@ import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { UploadCloud, FolderUp } from 'lucide-react';
 import { limitIntake } from '../../engine/webLimits.ts';
 import { WebLimitsHint } from '../WebLimits.tsx';
-import { DotField } from './motion/DotField.tsx';
-import { VaultEmblem } from './motion/VaultEmblem.tsx';
 import { registerReceiver } from '../../navigation/intake.ts';
 import { tintFromFiles } from './glass/ambientTint';
 import { useFitViewport } from '../../utils/useFitViewport';
@@ -111,13 +109,10 @@ export const Dropzone: React.FC<DropzoneProps> = ({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onClick={() => fileInputRef.current?.click()}
-      className={`relative group cursor-pointer border border-dashed rounded-xl p-5 sm:p-8 lg:p-10 xl:p-12 transition-all duration-200 text-center select-none w-full ${
-        isDragging
-          ? 'border-accent/70 bg-zinc-900/70 scale-[1.005]'
-          : 'border-zinc-800 bg-zinc-950/40 hover:border-zinc-700 hover:bg-zinc-900/30'
+      className={`ze-bag relative group cursor-pointer px-5 pt-9 pb-6 sm:px-8 sm:pt-11 sm:pb-8 lg:px-10 lg:pb-10 transition-colors duration-200 text-center select-none w-full ${
+        isDragging ? 'bg-[var(--ze-card)] !border-solid !border-accent' : 'hover:bg-[var(--ze-card)]'
       } ${className}`}
     >
-      <DotField />
       <input
         ref={fileInputRef}
         type="file"
@@ -127,31 +122,22 @@ export const Dropzone: React.FC<DropzoneProps> = ({
         className="hidden"
       />
 
-      <div className="relative flex flex-col items-center justify-center space-y-3 pointer-events-none">
-        <VaultEmblem active={isDragging} className="my-2">
-          <div
-            className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ease-spring ${
-              isDragging
-                ? 'bg-accent text-accent-contrast scale-110 shadow-[0_0_28px_-6px_var(--ze-accent)]'
-                : 'bg-zinc-900 border border-zinc-800 text-zinc-400 group-hover:text-accent group-hover:border-accent/40'
-            }`}
-          >
-            {isDragging ? <FolderUp className="w-6 h-6" /> : <UploadCloud className="w-6 h-6" />}
-          </div>
-        </VaultEmblem>
-
+      <div className="relative flex flex-col items-center justify-center gap-4 pointer-events-none">
+        <p className="ze-label text-accent">Evidence bag · received by this device · sent to nobody</p>
         <div>
-          <p className="text-sm font-medium text-zinc-200">{title}</p>
-          <p className="text-xs text-zinc-500 mt-1">{subtitle}</p>
+          <p className="text-xl sm:text-2xl font-extrabold tracking-tight text-zinc-100">{isDragging ? 'Let go to seal it in.' : title}</p>
+          <p className="text-sm text-zinc-500 mt-1.5">{subtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] text-zinc-500 font-mono text-center">
-          <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500/80" />
+        <span className="ze-btn-ink h-10 px-5 text-sm">
+          {isDragging ? <FolderUp className="w-4 h-4" /> : <UploadCloud className="w-4 h-4" />}
+          Choose files
+        </span>
+
+        <div className="ze-label flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-zinc-500 text-center">
           <span>{hint}</span>
-          <span className="text-zinc-600">·</span>
-          <kbd className="border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 rounded text-[10px] text-zinc-400">
-            Ctrl+V paste
-          </kbd>
+          <span aria-hidden="true">·</span>
+          <kbd className="font-mono">Ctrl+V paste</kbd>
         </div>
         <WebLimitsHint video={showVideoLimit} />
       </div>

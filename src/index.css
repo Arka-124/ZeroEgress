@@ -6,32 +6,34 @@
 
 :root {
   color-scheme: light;
-  --color-zinc-950: #f8fafc;
-  --color-zinc-900: #ffffff;
-  --color-zinc-800: #e2e8f0;
-  --color-zinc-700: #cbd5e1;
-  --color-zinc-600: #94a3b8;
-  --color-zinc-500: #64748b;
-  --color-zinc-400: #64748b;
-  --color-zinc-300: #334155;
-  --color-zinc-200: #0f172a;
-  --color-zinc-100: #020617;
+  /* Day: the Portal's paper. 950 is the desk, 900 a card, 100 the ink. */
+  --color-zinc-950: #efe9dc;
+  --color-zinc-900: #fbfaf6;
+  --color-zinc-800: #e2d9c6;
+  --color-zinc-700: #cfc5b0;
+  --color-zinc-600: #9a907c;
+  --color-zinc-500: #6b6356;
+  --color-zinc-400: #5f584c;
+  --color-zinc-300: #3d3830;
+  --color-zinc-200: #1f1c17;
+  --color-zinc-100: #111111;
   --color-zinc-50: #000000;
 }
 
 html.dark {
   color-scheme: dark;
-  --color-zinc-950: #09090b;
-  --color-zinc-900: #18181b;
-  --color-zinc-800: #27272a;
-  --color-zinc-700: #3f3f46;
-  --color-zinc-600: #52525b;
-  --color-zinc-500: #71717a;
-  --color-zinc-400: #a1a1aa;
-  --color-zinc-300: #d4d4d8;
-  --color-zinc-200: #e4e4e7;
-  --color-zinc-100: #f4f4f5;
-  --color-zinc-50: #fafafa;
+  /* Night shift: the Portal's night page, violet-black with UV light. */
+  --color-zinc-950: #0d0b14;
+  --color-zinc-900: #16131f;
+  --color-zinc-800: #241f33;
+  --color-zinc-700: #352e4a;
+  --color-zinc-600: #50476b;
+  --color-zinc-500: #8a81a8;
+  --color-zinc-400: #a39bc0;
+  --color-zinc-300: #cbc4e3;
+  --color-zinc-200: #e0dbf3;
+  --color-zinc-100: #e9e4ff;
+  --color-zinc-50: #f7f5ff;
 }
 
 /* Light mode: the app is styled dark-first (see the zinc swap above). Coloured shades
@@ -186,6 +188,23 @@ html:not(.dark) {
   --font-display: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
+  /* Square corners, as on the Portal. rounded-full (dots, toggles) is unchanged. */
+  --radius-xs: 0px;
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 3px;
+  --radius-3xl: 3px;
+  --radius-4xl: 4px;
+
+  --color-paper: #efe9dc;
+  --color-card: #fbfaf6;
+  --color-stamp: #c8102e;
+  --color-uv: #b794ff;
+  --color-night: #0d0b14;
+  --color-sticky: #f5d547;
+
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-glass: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -200,11 +219,20 @@ html:not(.dark) {
 }
 
 :root {
-  /* Accent */
-  --ze-accent: #0d9488;
-  --ze-accent-strong: #0f766e;
-  --ze-accent-soft: rgb(13 148 136 / 0.12);
+  /* Accent: the Portal's stamp red */
+  --ze-accent: #c8102e;
+  --ze-accent-strong: #a50d26;
+  --ze-accent-soft: rgb(200 16 46 / 0.1);
   --ze-accent-contrast: #ffffff;
+
+  /* Paper and ink (shared with the Portal) */
+  --ze-ink: #111111;
+  --ze-paper: #efe9dc;
+  --ze-card: #fbfaf6;
+  --ze-line: #111111;
+  --ze-rule: rgb(0 0 0 / 0.045);
+  --ze-sticky: #f5d547;
+  --ze-paper-shadow: 0 1px 0 rgb(0 0 0 / 0.06), 0 18px 34px -26px rgb(0 0 0 / 0.45);
 
   /* Motion */
   --ze-dur-fast: 120ms;
@@ -214,19 +242,20 @@ html:not(.dark) {
   --ze-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* Glass material */
-  --glass-blur: 22px;
-  --glass-sat: 180%;
-  --glass-tint: rgb(255 255 255 / 0.72);
-  --glass-tint-strong: rgb(255 255 255 / 0.98);
-  --glass-tint-subtle: rgb(255 255 255 / 0.5);
-  --glass-solid: #ffffff;
-  --glass-border: rgb(255 255 255 / 0.65);
-  --glass-hairline: rgb(15 23 42 / 0.08);
-  --glass-edge: rgb(255 255 255 / 0.95);
-  --glass-edge-low: rgb(255 255 255 / 0.25);
-  --glass-sheen: rgb(255 255 255 / 0.55);
-  --glass-inner: inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 -1px 0 rgb(15 23 42 / 0.04);
-  --glass-shadow: 0 10px 34px -6px rgb(15 23 42 / 0.16), 0 2px 6px -2px rgb(15 23 42 / 0.08);
+  /* The glass classes now draw paper: opaque cards, ink edges, a paper shadow. */
+  --glass-blur: 0px;
+  --glass-sat: 100%;
+  --glass-tint: #fbfaf6;
+  --glass-tint-strong: #fbfaf6;
+  --glass-tint-subtle: #f4efe4;
+  --glass-solid: #fbfaf6;
+  --glass-border: rgb(17 17 17 / 0.85);
+  --glass-hairline: rgb(17 17 17 / 0.14);
+  --glass-edge: transparent;
+  --glass-edge-low: transparent;
+  --glass-sheen: transparent;
+  --glass-inner: 0 0 0 0 transparent;
+  --glass-shadow: 0 1px 0 rgb(0 0 0 / 0.06), 0 18px 34px -26px rgb(0 0 0 / 0.45);
 
   /* Ambient backdrop blobs */
   --ambient-a: rgb(20 184 166 / 0.28);
@@ -235,22 +264,29 @@ html:not(.dark) {
 }
 
 html.dark {
-  --ze-accent: #2dd4bf;
-  --ze-accent-strong: #5eead4;
-  --ze-accent-soft: rgb(45 212 191 / 0.14);
-  --ze-accent-contrast: #042f2e;
+  --ze-accent: #b794ff;
+  --ze-accent-strong: #d4c0ff;
+  --ze-accent-soft: rgb(183 148 255 / 0.14);
+  --ze-accent-contrast: #0d0b14;
 
-  --glass-tint: rgb(24 24 27 / 0.62);
-  --glass-tint-strong: rgb(20 20 23 / 0.98);
-  --glass-tint-subtle: rgb(39 39 42 / 0.4);
-  --glass-solid: #18181b;
-  --glass-border: rgb(255 255 255 / 0.09);
-  --glass-hairline: rgb(255 255 255 / 0.06);
-  --glass-edge: rgb(255 255 255 / 0.22);
-  --glass-edge-low: rgb(255 255 255 / 0.04);
-  --glass-sheen: rgb(255 255 255 / 0.10);
-  --glass-inner: inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 1px rgb(255 255 255 / 0.015);
-  --glass-shadow: 0 14px 44px -8px rgb(0 0 0 / 0.6), 0 2px 8px -2px rgb(0 0 0 / 0.35);
+  --ze-ink: #e9e4ff;
+  --ze-paper: #0d0b14;
+  --ze-card: #16131f;
+  --ze-line: rgb(233 228 255 / 0.3);
+  --ze-rule: rgb(183 148 255 / 0.05);
+  --ze-paper-shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 22px 40px -26px rgb(0 0 0 / 0.85);
+
+  --glass-tint: #16131f;
+  --glass-tint-strong: #16131f;
+  --glass-tint-subtle: #1d1928;
+  --glass-solid: #16131f;
+  --glass-border: rgb(233 228 255 / 0.22);
+  --glass-hairline: rgb(233 228 255 / 0.1);
+  --glass-edge: transparent;
+  --glass-edge-low: transparent;
+  --glass-sheen: transparent;
+  --glass-inner: 0 0 0 0 transparent;
+  --glass-shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 22px 40px -26px rgb(0 0 0 / 0.85);
 
   --ambient-a: rgb(45 212 191 / 0.16);
   --ambient-b: rgb(99 102 241 / 0.17);
@@ -277,6 +313,7 @@ html.dark {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background-color: var(--color-zinc-950);
+    background-image: repeating-linear-gradient(0deg, transparent 0 31px, var(--ze-rule) 31px 32px);
     color: var(--color-zinc-100);
   }
 
@@ -917,9 +954,7 @@ html.ze-chrome-mac .app-titlebar { padding-left: 72px; }
 /* Windows 11: the window is see-through and Windows draws Mica (a soft tint of the
    wallpaper) behind it. The page drops its solid background so Mica shows between the
    glass panels; the colour fields stay, lighter, so the app keeps its own character. */
-html.ze-mica,
-html.ze-mica body { background: transparent !important; }
-html.ze-mica .ambient-backdrop { opacity: 0.55; }
+/* The paper look keeps its own opaque background on Windows 11 too. */
 
 /* Like native apps, the frame calms down while you are using another window. */
 .app-titlebar-inner,
@@ -942,8 +977,7 @@ html.ze-window-blurred .window-controls { opacity: 0.6; }
   display: block;
   height: 100%;
   transform-origin: left;
-  background: linear-gradient(90deg, color-mix(in oklab, var(--ze-accent) 55%, transparent), var(--ze-accent));
-  box-shadow: 0 0 10px var(--ze-accent);
+  background: var(--ze-accent);
   transition: transform 300ms var(--ze-ease-out);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -958,4 +992,176 @@ html.ze-window-blurred .window-controls { opacity: 0.6; }
   justify-content: center;
   padding-top: clamp(0.5rem, 2vh, 3rem) !important;
   padding-bottom: clamp(0.5rem, 2vh, 3rem) !important;
+}
+
+/* ═══════════════════════════ The Portal look (v5 foundation) ═══════════════════════════
+   The app now speaks the Portal's language (ZeroEgress-Portal/src/classified):
+   paper and ink by day, the night page by night, square corners, 1.5 px ink lines,
+   paper shadows instead of glass, tracked Geist Mono labels, and red only for proof.
+   The .glass classes stay as the panel API; here they draw paper. */
+
+.glass,
+html.ze-liquid .glass-liquid {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-width: 1.5px;
+}
+.glass::before,
+.glass-specular::after { display: none; }
+/* A panel inside a panel is a ruled section, not another card. */
+.glass .glass:not(.glass-strong) {
+  border-width: 1px;
+  border-color: var(--glass-hairline);
+  box-shadow: none;
+}
+.glass-subtle { border-width: 1px; border-color: var(--glass-hairline); }
+
+/* The colour blobs are gone; the desk is ruled paper (see body). */
+.ambient-backdrop { display: none; }
+.cat-tint::before { display: none; }
+
+::selection { background: var(--ze-ink); color: var(--ze-paper); }
+
+::-webkit-scrollbar-thumb { border-radius: 0; }
+
+/* Cards you can click lift like paper, without a coloured halo. */
+@media (hover: hover) {
+  .lift:hover { box-shadow: var(--ze-paper-shadow); }
+}
+
+/* Tracked monospace label: "ZEROEGRESS // CASE 02 / 07". */
+.ze-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Solid ink button (the Portal's "Download for Windows") and its outline twin. */
+.ze-btn-ink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--ze-ink);
+  color: var(--ze-paper);
+  border: 1.5px solid var(--ze-ink);
+  font-weight: 600;
+  transition: background-color var(--ze-dur-fast), color var(--ze-dur-fast), transform var(--ze-dur-fast);
+}
+.ze-btn-ink:hover { background: var(--ze-accent); border-color: var(--ze-accent); color: var(--ze-accent-contrast); }
+.ze-btn-ink:active { transform: translateY(1px); }
+.ze-btn-ink:disabled { opacity: 0.45; pointer-events: none; }
+.ze-btn-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: transparent;
+  color: var(--ze-ink);
+  border: 1.5px solid var(--ze-line);
+  font-weight: 600;
+  transition: background-color var(--ze-dur-fast), color var(--ze-dur-fast);
+}
+.ze-btn-line:hover { background: var(--ze-ink); color: var(--ze-paper); }
+
+/* Rubber stamp: proof that something happened on this device. */
+.ze-stamp {
+  display: inline-block;
+  border: 3px solid var(--color-stamp);
+  color: var(--color-stamp);
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+}
+html.dark .ze-stamp { border-color: #ff6b7d; color: #ff6b7d; }
+
+/* Folder tabs: the category row. The open tab joins the folder below it. */
+.ze-tabs { display: flex; align-items: flex-end; gap: 6px; }
+.ze-tab {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 8px 16px 10px;
+  border: 1.5px solid var(--glass-hairline);
+  border-bottom: 0;
+  background: var(--color-zinc-800);
+  color: var(--color-zinc-300);
+  white-space: nowrap;
+  transition: transform var(--ze-dur-fast) var(--ze-ease-out), background-color var(--ze-dur-fast), color var(--ze-dur-fast);
+}
+.ze-tab:hover { transform: translateY(-2px); color: var(--ze-ink); }
+.ze-tab[aria-pressed="true"],
+.ze-tab[aria-current="page"] {
+  z-index: 1;
+  background: var(--ze-card);
+  color: var(--ze-ink);
+  border-color: var(--ze-line);
+  transform: none;
+}
+.ze-tab[aria-pressed="true"]::after,
+.ze-tab[aria-current="page"]::after {
+  /* Covers the folder's top edge under the open tab. */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 3px;
+  background: var(--ze-card);
+}
+.ze-tab-no { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; opacity: 0.7; }
+.ze-folder {
+  background: var(--ze-card);
+  border: 1.5px solid var(--ze-line);
+  box-shadow: var(--ze-paper-shadow);
+}
+
+/* Evidence bag: the drop zone. A red seal strip on top, dashed ink edges. */
+.ze-bag {
+  position: relative;
+  border: 1.5px dashed var(--ze-line);
+  background: var(--ze-paper);
+}
+.ze-bag::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 8px;
+  background-image: repeating-linear-gradient(-45deg, var(--ze-accent) 0 10px, transparent 10px 20px);
+  pointer-events: none;
+}
+
+/* Status strip at the foot of the page: the Portal's "0 BYTES UPLOADED" row. */
+.ze-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Window buttons: square, flat ink glyphs; close turns red as in Windows. */
+.window-control,
+html:not(.dark) .window-control {
+  border-radius: 0;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.window-control:hover,
+html:not(.dark) .window-control:hover {
+  background: var(--color-zinc-800);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ze-ink);
 }

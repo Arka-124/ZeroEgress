@@ -66,10 +66,10 @@ export const EgressTripwire: React.FC<{ onOpenAudit?: () => void }> = ({ onOpenA
         data-tour="privacy"
         aria-expanded={open}
         aria-haspopup="dialog"
-        className={`group flex items-center gap-2 px-3 py-1 rounded-full border transition-all cursor-pointer active:scale-95 ${
+        className={`group flex items-center gap-2 h-8 px-3 border-[1.5px] transition-colors cursor-pointer ${
           clean
-            ? 'border-zinc-800 bg-zinc-900/60 hover:bg-zinc-900 hover:border-accent/40'
-            : 'border-amber-800/70 bg-amber-950/40 hover:bg-amber-950/60'
+            ? 'border-[var(--ze-line)] bg-transparent hover:bg-[var(--ze-card)]'
+            : 'border-amber-600 bg-amber-950/40 hover:bg-amber-950/60'
         }`}
         title="Live network tripwire: what this page sent and where"
       >
@@ -77,7 +77,7 @@ export const EgressTripwire: React.FC<{ onOpenAudit?: () => void }> = ({ onOpenA
           <span key={pulse} className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping-once ${clean ? 'bg-emerald-400' : 'bg-amber-400'}`} />
           <span className={`relative inline-flex rounded-full h-2 w-2 ${clean ? 'bg-emerald-500' : 'bg-amber-500'}`} />
         </span>
-        <span className="whitespace-nowrap text-[11px] font-mono tabular-nums text-zinc-300 group-hover:text-zinc-100 tracking-tight">
+        <span className="ze-label whitespace-nowrap tabular-nums text-zinc-100">
           {formatBytes(report.externalBytesSent, 0).replace(/^0 Bytes$/, '0 bytes')} sent
           <span className="hidden lg:inline text-zinc-500"> · {blocked > 0 ? `${blocked} blocked` : `${report.externalEgressCount} out`}</span>
         </span>

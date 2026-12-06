@@ -54,18 +54,18 @@ describe('ZeroEgress Theme Switching Mechanics', () => {
     const cssPath = new URL('../src/index.css', import.meta.url);
     const cssContent = await fs.readFile(cssPath, 'utf-8');
 
-    // Assert that light-mode :root defines clean light slate & white palette
+    // Assert that light-mode :root defines clean paper and ink palette (the Portal look)
     assert.ok(cssContent.includes(':root {'));
-    assert.ok(cssContent.includes('--color-zinc-950: #f8fafc;'));
-    assert.ok(cssContent.includes('--color-zinc-900: #ffffff;'));
-    assert.ok(cssContent.includes('--color-zinc-800: #e2e8f0;'));
-    assert.ok(cssContent.includes('--color-zinc-100: #020617;'));
+    assert.ok(cssContent.includes('--color-zinc-950: #efe9dc;'));
+    assert.ok(cssContent.includes('--color-zinc-900: #fbfaf6;'));
+    assert.ok(cssContent.includes('--color-zinc-800: #e2d9c6;'));
+    assert.ok(cssContent.includes('--color-zinc-100: #111111;'));
 
-    // Assert that dark-mode html.dark defines deep zinc palette
+    // Assert that dark-mode html.dark defines the night-shift palette
     assert.ok(cssContent.includes('html.dark {'));
-    assert.ok(cssContent.includes('--color-zinc-950: #09090b;'));
-    assert.ok(cssContent.includes('--color-zinc-900: #18181b;'));
-    assert.ok(cssContent.includes('--color-zinc-800: #27272a;'));
-    assert.ok(cssContent.includes('--color-zinc-100: #f4f4f5;'));
+    assert.ok(cssContent.includes('--color-zinc-950: #0d0b14;'));
+    assert.ok(cssContent.includes('--color-zinc-900: #16131f;'));
+    assert.ok(cssContent.includes('--color-zinc-800: #241f33;'));
+    assert.ok(cssContent.includes('--color-zinc-100: #e9e4ff;'));
   });
 });

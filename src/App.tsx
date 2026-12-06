@@ -1,19 +1,14 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import {
   FileText,
-  ImageIcon,
   Film,
   Archive,
-  ShieldCheck,
-  Shield,
   ShieldAlert,
   ScanSearch,
   FileBadge2,
   UploadCloud,
   Code2,
-  Key,
-  FileCode2,
   FileSpreadsheet,
   Type,
   Camera,
@@ -21,7 +16,6 @@ import {
   Hash,
   Layers,
   Compass,
-  Zap,
   ChevronLeft,
   ChevronRight,
   BookOpen,
@@ -109,16 +103,16 @@ export type MediaSubTool = 'gif_frames' | 'trimmer' | 'capture';
 export type DataSubTool = 'archives' | 'table_viewer' | 'structured' | 'watch_folders';
 export type PrivacySubTool = 'xray' | 'metadata' | 'redact' | 'hash_audit';
 
-/** Faint glow at the top of the workspace, one colour per category (matches the tab icons). */
-const CATEGORY_TINTS: Record<MasterCategory, string> = {
-  universal: 'rgb(251 191 36 / 0.10)',
-  documents: 'rgb(59 130 246 / 0.10)',
-  images: 'rgb(16 185 129 / 0.10)',
-  media: 'rgb(168 85 247 / 0.10)',
-  data: 'rgb(245 158 11 / 0.09)',
-  privacy: 'rgb(45 212 191 / 0.10)',
-  workflows: 'rgb(139 92 246 / 0.10)',
-};
+/** The folder tabs, in order: number, short label and the pro-mode format hint. */
+const CATEGORY_TABS: { id: MasterCategory; label: string; hint: string }[] = [
+  { id: 'universal', label: 'Convert anything', hint: '114 formats' },
+  { id: 'documents', label: 'Documents & PDF', hint: 'PDF / DOCX' },
+  { id: 'images', label: 'Images & Design', hint: 'IMG / CAD' },
+  { id: 'media', label: 'Video & Audio', hint: 'AV / GIF' },
+  { id: 'data', label: 'Data & Archives', hint: 'ZIP / XLS' },
+  { id: 'privacy', label: 'Privacy & Security', hint: 'OCR / AES' },
+  { id: 'workflows', label: 'Workflows', hint: 'Batch / receipts' },
+];
 
 const categoryTitles: Record<MasterCategory, string> = {
   universal: '⚡ Universal Converter',
@@ -193,31 +187,6 @@ export const App: React.FC = () => {
     window.addEventListener('resize', checkNavScroll);
     return () => window.removeEventListener('resize', checkNavScroll);
   }, [checkNavScroll]);
-
-  // Sliding pill behind the active category: measured from the active button.
-  const indicatorRef = useRef<HTMLSpanElement>(null);
-  const positionIndicator = useCallback(() => {
-    const nav = navRef.current;
-    const pill = indicatorRef.current;
-    if (!nav || !pill) return;
-    const btn = nav.querySelector<HTMLElement>(`[data-cat="${activeCategory}"]`);
-    if (!btn) return;
-    pill.style.width = `${btn.offsetWidth}px`;
-    pill.style.height = `${btn.offsetHeight}px`;
-    pill.style.transform = `translate(${btn.offsetLeft}px, ${btn.offsetTop}px)`;
-    pill.style.opacity = '1';
-  }, [activeCategory]);
-
-  useLayoutEffect(() => {
-    positionIndicator();
-    const nav = navRef.current;
-    if (!nav) return;
-    const ro = new ResizeObserver(positionIndicator);
-    ro.observe(nav);
-    nav.querySelectorAll('[data-cat]').forEach((el) => ro.observe(el));
-    document.fonts?.ready.then(positionIndicator).catch(() => {});
-    return () => ro.disconnect();
-  }, [positionIndicator]);
 
   // Keep the active tab in view when it changes (e.g. on narrow screens).
   useEffect(() => {
@@ -572,6 +541,7 @@ export const App: React.FC = () => {
         onOpenPalette={() => openPalette()}
         proMode={proMode}
         onTogglePro={togglePro}
+        crumb={`Case ${String(CATEGORY_TABS.findIndex((t) => t.id === activeCategory) + 1).padStart(2, '0')} / ${String(CATEGORY_TABS.length).padStart(2, '0')} · ${CATEGORY_TABS.find((t) => t.id === activeCategory)?.label ?? ''}`}
       />
 
       {paletteOpen && (
@@ -604,28 +574,28 @@ export const App: React.FC = () => {
 
       {/* Main Container */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-6 sm:py-8 space-y-6 sm:space-y-8">
-        {/* Master Navigation Bar (Single Row, No Clutter, Fully Responsive) */}
-        {/* The glass sits on this wrapper, not on the scrolling <nav>: a scroll container moves
-            its ::before rim with the content, which drew a stray edge across the tabs. */}
-        <div className="glass glass-liquid relative w-fit max-w-full mx-auto group rounded-2xl">
-          {/* Left Scroll Indicator Button */}
+        <GoalBar />
+
+        <NativeToolsBanner />
+
+        {/* The categories are folder tabs; the open tab joins the folder (the workspace) below. */}
+        <div>
+        <div className="relative group">
           {canScrollLeft && (
             <button
               type="button"
               onClick={() => scrollNav('left')}
-              className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full glass glass-strong text-zinc-300 hover:text-zinc-50 shadow-xl flex items-center justify-center cursor-pointer"
+              className="ze-btn-line absolute left-0 bottom-2 z-20 w-8 h-8 bg-[var(--ze-paper)] cursor-pointer"
               aria-label="Scroll left"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
           )}
-
-          {/* Right Scroll Indicator Button */}
           {canScrollRight && (
             <button
               type="button"
               onClick={() => scrollNav('right')}
-              className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full glass glass-strong text-zinc-300 hover:text-zinc-50 shadow-xl flex items-center justify-center cursor-pointer"
+              className="ze-btn-line absolute right-0 bottom-2 z-20 w-8 h-8 bg-[var(--ze-paper)] cursor-pointer"
               aria-label="Scroll right"
             >
               <ChevronRight className="w-4 h-4" />
@@ -637,196 +607,35 @@ export const App: React.FC = () => {
             onScroll={checkNavScroll}
             onWheel={handleNavWheel}
             aria-label="Master Categories"
-            className="relative w-full flex items-center justify-start gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-2xl overflow-x-auto scroll-touch no-scrollbar min-w-0"
+            className="ze-tabs relative w-full pt-1 overflow-x-auto scroll-touch no-scrollbar min-w-0 -mb-[1.5px]"
           >
-            <span
-              ref={indicatorRef}
-              aria-hidden="true"
-              className={`nav-indicator ${activeCategory === 'universal' ? 'bg-amber-400' : 'bg-zinc-100'}`}
-              style={{ opacity: 0 }}
-            />
-
-            {/* 1. ⚡ Universal Converter (Flagship) */}
-            <button
-              type="button"
-              data-cat="universal"
-              onClick={() => setActiveCategory('universal')}
-              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
-                activeCategory === 'universal'
-                  ? 'text-zinc-950 font-bold'
-                  : 'text-zinc-300 hover:text-zinc-50 hover:bg-zinc-800/40'
-              }`}
-            >
-              <Zap className={`w-4 h-4 shrink-0 ${activeCategory === 'universal' ? 'text-zinc-950 fill-zinc-950' : 'text-amber-400 fill-amber-400'}`} />
-              <span>Universal Converter</span>
-              <span
-                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
-                  activeCategory === 'universal'
-                    ? 'bg-amber-500 text-zinc-950 font-bold'
-                    : 'bg-zinc-800 text-amber-400'
-                }`}
+            {CATEGORY_TABS.map((tab, i) => (
+              <button
+                key={tab.id}
+                type="button"
+                data-cat={tab.id}
+                aria-pressed={activeCategory === tab.id}
+                onClick={() => setActiveCategory(tab.id)}
+                className="ze-tab shrink-0 cursor-pointer text-left"
               >
-                114 formats
-              </span>
-            </button>
-
-            {/* 2. Documents & PDF */}
-            <button
-              type="button"
-              data-cat="documents"
-              onClick={() => setActiveCategory('documents')}
-              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
-                activeCategory === 'documents'
-                  ? 'text-zinc-950 font-semibold'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
-              }`}
-            >
-              <FileText className="w-4 h-4 shrink-0 text-blue-500" />
-              <span>Documents & PDF</span>
-              <span
-                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
-                  activeCategory === 'documents'
-                    ? 'bg-zinc-300 text-zinc-950 font-semibold'
-                    : 'bg-zinc-800 text-zinc-400'
-                }`}
-              >
-                PDF / DOCX
-              </span>
-            </button>
-
-            {/* 3. Images & Design */}
-            <button
-              type="button"
-              data-cat="images"
-              onClick={() => setActiveCategory('images')}
-              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
-                activeCategory === 'images'
-                  ? 'text-zinc-950 font-semibold'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
-              }`}
-            >
-              <ImageIcon className="w-4 h-4 shrink-0 text-emerald-500" />
-              <span>Images & Design</span>
-              <span
-                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
-                  activeCategory === 'images'
-                    ? 'bg-zinc-300 text-zinc-950 font-semibold'
-                    : 'bg-zinc-800 text-zinc-400'
-                }`}
-              >
-                IMG / CAD
-              </span>
-            </button>
-
-            {/* 4. Video & Audio */}
-            <button
-              type="button"
-              data-cat="media"
-              onClick={() => setActiveCategory('media')}
-              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
-                activeCategory === 'media'
-                  ? 'text-zinc-950 font-semibold'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
-              }`}
-            >
-              <Film className="w-4 h-4 shrink-0 text-purple-500" />
-              <span>Video & Audio</span>
-              <span
-                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
-                  activeCategory === 'media'
-                    ? 'bg-zinc-300 text-zinc-950 font-semibold'
-                    : 'bg-zinc-800 text-zinc-400'
-                }`}
-              >
-                AV / GIF
-              </span>
-            </button>
-
-            {/* 5. Data & Archives */}
-            <button
-              type="button"
-              data-cat="data"
-              onClick={() => setActiveCategory('data')}
-              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
-                activeCategory === 'data'
-                  ? 'text-zinc-950 font-semibold'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
-              }`}
-            >
-              <Archive className="w-4 h-4 shrink-0 text-amber-500" />
-              <span>Data & Archives</span>
-              <span
-                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
-                  activeCategory === 'data'
-                    ? 'bg-zinc-300 text-zinc-950 font-semibold'
-                    : 'bg-zinc-800 text-zinc-400'
-                }`}
-              >
-                ZIP / XLS
-              </span>
-            </button>
-
-            {/* 6. Privacy & Security */}
-            <button
-              type="button"
-              data-cat="privacy"
-              onClick={() => setActiveCategory('privacy')}
-              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
-                activeCategory === 'privacy'
-                  ? 'text-zinc-950 font-semibold'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
-              }`}
-            >
-              <ShieldCheck className="w-4 h-4 shrink-0 text-teal-400" />
-              <span>Privacy & Security</span>
-              <span
-                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
-                  activeCategory === 'privacy'
-                    ? 'bg-zinc-300 text-zinc-950 font-semibold'
-                    : 'bg-zinc-800 text-zinc-400'
-                }`}
-              >
-                OCR / AES
-              </span>
-            </button>
-
-            {/* 7. Workflows & Receipts */}
-            <button
-              type="button"
-              data-cat="workflows"
-              onClick={() => setActiveCategory('workflows')}
-              className={`relative z-10 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 lg:px-4 py-2 text-xs font-medium rounded-xl transition-colors duration-200 cursor-pointer min-h-[40px] shrink-0 whitespace-nowrap ${
-                activeCategory === 'workflows'
-                  ? 'text-zinc-950 font-semibold'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
-              }`}
-            >
-              <Workflow className="w-4 h-4 shrink-0 text-violet-400" />
-              <span>Workflows</span>
-              <DesktopOnlyBadge tool="workflows" />
-              <span
-                className={`pro-only hidden xl:inline text-[9px] font-mono px-1.5 py-0.5 rounded transition-colors shrink-0 ${
-                  activeCategory === 'workflows'
-                    ? 'bg-zinc-300 text-zinc-950 font-semibold'
-                    : 'bg-zinc-800 text-zinc-400'
-                }`}
-              >
-                BATCH / RECEIPTS
-              </span>
-            </button>
+                <span className="ze-tab-no">
+                  {String(i + 1).padStart(2, '0')}
+                  <span className="pro-only hidden xl:inline"> · {tab.hint}</span>
+                </span>
+                <span className="flex items-center gap-1.5 text-[13px] font-semibold tracking-tight">
+                  {tab.label}
+                  {tab.id === 'workflows' && <DesktopOnlyBadge tool="workflows" />}
+                </span>
+              </button>
+            ))}
           </nav>
         </div>
-
-        <GoalBar />
-
-        <NativeToolsBanner />
 
         {/* Active Workspace View */}
         <div
           key={workspaceKey}
           data-tour="workspace"
-          className="cat-tint rounded-2xl border border-zinc-800/80 bg-zinc-950/40 p-4 sm:p-6 md:p-8 backdrop-blur-sm shadow-xl w-full"
-          style={{ ['--cat-tint' as string]: CATEGORY_TINTS[activeCategory] }}
+          className="ze-folder relative p-4 sm:p-6 md:p-8 w-full"
         >
           {/* ======================================================== */}
           {/* 0. ⚡ UNIVERSAL CONVERTER WORKSPACE (FLAGSHIP) */}
@@ -1279,63 +1088,49 @@ export const App: React.FC = () => {
             </div>
           )}
         </div>
+        </div>
       </main>
 
       <WebLimitNotice />
       <UpdateNotice />
 
-      {/* Utilitarian Footer */}
-      <footer className="border-t border-zinc-900 bg-zinc-950/90 py-6 text-xs text-zinc-400 transition-colors">
-        <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[11px]">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-zinc-400 text-center sm:text-left">
-            <span className="font-semibold text-zinc-300">ZeroEgress</span>
-            <span className="text-zinc-600">·</span>
-            <span>No telemetry</span>
-            <span className="text-zinc-600">·</span>
-            <span>No logins</span>
-            <span className="text-zinc-600">·</span>
-            <span>100% Client-Side Sandbox</span>
-            {bytesSaved > 0 && (
-              <>
-                <span className="text-zinc-600">·</span>
-                <span className="text-accent" title="Space saved by tools on this device (stored only in this browser)">
-                  {formatBytes(bytesSaved, 1)} saved here
-                </span>
-              </>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-zinc-400">
-            <button
-              type="button"
-              onClick={() => setIsArchitectureOpen(true)}
-              className="hover:text-sky-300 transition-colors flex items-center gap-1 cursor-pointer"
-              title="View full system architecture & technical blueprint"
-            >
-              <FileCode2 className="w-3 h-3 text-sky-400" />
-              <span>Architecture Blueprint</span>
-            </button>
-            <span className="text-zinc-700">|</span>
+      {/* Status strip, as on the Portal: what left this device (nothing) and the audits. */}
+      <footer className="border-t-[1.5px] border-[var(--ze-line)] bg-[var(--ze-paper)] py-4 text-zinc-100">
+        <div className="ze-strip w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 items-center">
+          <span className="font-semibold">0 bytes uploaded</span>
+          <span>0 trackers</span>
+          <span>0 accounts</span>
+          {bytesSaved > 0 && (
+            <span className="text-accent" title="Space saved by tools on this device (stored only in this browser)">
+              {formatBytes(bytesSaved, 1)} saved here
+            </span>
+          )}
+          <span className="sm:ml-auto flex flex-wrap gap-x-5 gap-y-2 text-zinc-500">
             <button
               type="button"
               onClick={() => setIsPrivacyOpen(true)}
-              className="hover:text-emerald-300 transition-colors flex items-center gap-1 cursor-pointer"
+              className="uppercase hover:text-accent transition-colors cursor-pointer"
               title="View the network audit and memory diagnostics"
             >
-              <Shield className="w-3 h-3 text-emerald-400" />
-              <span>Network Audit</span>
+              Network audit
             </button>
-            <span className="text-zinc-700">|</span>
             <button
               type="button"
               onClick={() => setIsLicenseOpen(true)}
-              className="hover:text-amber-300 transition-colors flex items-center gap-1 cursor-pointer"
+              className="uppercase hover:text-accent transition-colors cursor-pointer"
               title="Compliance audit report and optional organization audit key"
             >
-              <Key className="w-3 h-3 text-amber-400" />
-              <span>Compliance &amp; Audit</span>
+              Compliance
             </button>
-          </div>
+            <button
+              type="button"
+              onClick={() => setIsArchitectureOpen(true)}
+              className="uppercase hover:text-accent transition-colors cursor-pointer"
+              title="View full system architecture & technical blueprint"
+            >
+              Architecture
+            </button>
+          </span>
         </div>
       </footer>
 

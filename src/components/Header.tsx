@@ -4,7 +4,6 @@ import { DESKTOP_APP_URL, webLimitsApply } from '../engine/webLimits.ts';
 import { getStoredLicense } from '../engine/license/licenseVerifier.ts';
 import type { LicenseVerificationResult } from '../engine/license/types.ts';
 import { APP_VERSION } from '../version.ts';
-import { GlassPanel } from './ui/glass/GlassPanel.tsx';
 import { isSoundEnabled, setSoundEnabled } from './ui/motion/feedback.ts';
 import { PREFS_EVENT } from '../navigation/prefs.ts';
 import { EgressTripwire } from './Privacy/EgressTripwire.tsx';
@@ -23,6 +22,8 @@ export interface HeaderProps {
   onOpenPalette?: () => void;
   proMode?: boolean;
   onTogglePro?: () => void;
+  /** Breadcrumb after the brand, e.g. "CASE 02 / 07 · DOCUMENTS". */
+  crumb?: string;
 }
 
 const MOD_KEY = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
@@ -36,6 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenPalette,
   proMode = false,
   onTogglePro,
+  crumb,
 }) => {
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -70,31 +72,30 @@ export const Header: React.FC<HeaderProps> = ({
 
   const tier = license?.isValid && license.payload?.tier ? license.payload.tier.toUpperCase() : null;
 
+  // Square outline button for the title bar: mono label, ink line, fills with ink on hover.
+  const btn = 'ze-btn-line h-8 px-2.5 text-[11px] font-mono tracking-[0.08em] uppercase cursor-pointer';
+
   return (
-    <GlassPanel
-      as="header"
-      liquid
-      specular
-      className="app-titlebar sticky top-0 z-40 w-full !border-x-0 !border-t-0 !rounded-none flex items-stretch"
+    <header
+      className="app-titlebar sticky top-0 z-40 w-full flex items-stretch bg-[var(--ze-paper)] border-b-[1.5px] border-[var(--ze-line)]"
       {...DRAG}
     >
       <div className="app-titlebar-inner flex-1 min-w-0 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 h-14 flex items-center justify-between gap-4" {...DRAG}>
-        {/* Left: Brand Identity */}
-        <div className="flex items-center gap-3" {...DRAG}>
-          <div className="w-8 h-8 rounded-lg bg-accent-soft border border-accent/30 flex items-center justify-center shadow-[0_0_18px_-4px_var(--ze-accent)]">
-            <Layers className="w-4 h-4 text-accent" />
+        {/* Left: ink mark + the case breadcrumb, as on the Portal */}
+        <div className="flex items-center gap-3 min-w-0 xl:shrink-0" {...DRAG}>
+          <div className="w-8 h-8 shrink-0 bg-[var(--ze-ink)] text-[var(--ze-paper)] flex items-center justify-center" {...DRAG}>
+            <Layers className="w-4 h-4" />
           </div>
-          <div className="flex items-center gap-2" {...DRAG}>
-            <span className="font-display text-sm font-semibold tracking-tight text-zinc-100" {...DRAG}>
-              ZeroEgress
+          <div className="ze-label text-[12px] min-w-0 truncate text-zinc-100" {...DRAG}>
+            <span className="font-semibold">ZeroEgress</span>
+            {crumb && <span className="hidden md:inline text-zinc-500">{' // '}{crumb}</span>}
+          </div>
+          {/* The version matters for desktop updates; the website always runs the latest. */}
+          {!webLimitsApply() && (
+            <span className="pro-only ze-label shrink-0 whitespace-nowrap text-[10px] px-1.5 py-0.5 border border-[var(--glass-hairline)] text-zinc-500" {...DRAG}>
+              v{APP_VERSION}
             </span>
-            {/* The version matters for desktop updates; the website always runs the latest. */}
-            {!webLimitsApply() && (
-              <span className="pro-only shrink-0 whitespace-nowrap text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400" {...DRAG}>
-                v-{APP_VERSION}
-              </span>
-            )}
-          </div>
+          )}
         </div>
 
         {/* Center: live egress badge + tripwire log */}
@@ -103,19 +104,19 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Right: Actions, License & Theme Toggle */}
-        <div className="flex items-center gap-2" {...DRAG}>
+        <div className="flex items-center gap-1.5" {...DRAG}>
           {/* Search every tool (Ctrl/⌘+K) */}
           <button
             type="button"
             onClick={onOpenPalette}
             data-tour="search"
-            className="glass glass-subtle flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-lg text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer active:scale-95"
+            className={`${btn} gap-2`}
             aria-label="Search tools and actions"
             title={`Search tools and actions (${MOD_KEY}+K)`}
           >
             <Search className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline whitespace-nowrap text-[11px]">Search tools</span>
-            <kbd className="hidden sm:inline whitespace-nowrap text-[10px] font-mono px-1.5 py-px rounded border border-zinc-700/80 text-zinc-400">{MOD_KEY} K</kbd>
+            <span className="hidden lg:inline whitespace-nowrap">Search</span>
+            <kbd className="hidden sm:inline whitespace-nowrap text-[10px] font-mono opacity-60">{MOD_KEY}K</kbd>
           </button>
 
           {/* Pro mode: shows technical details and shortcut hints */}
@@ -123,11 +124,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onTogglePro}
             aria-pressed={proMode}
-            className={`hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-md border text-[11px] font-mono transition-colors cursor-pointer active:scale-95 ${
-              proMode
-                ? 'border-accent/50 bg-accent-soft text-accent'
-                : 'border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
-            }`}
+            className={`${btn} hidden sm:inline-flex gap-1.5 ${proMode ? '!bg-[var(--ze-ink)] !text-[var(--ze-paper)]' : ''}`}
             title={proMode ? 'Pro mode on: technical details and shortcut hints are shown' : 'Pro mode off: turn on to show technical details and shortcut hints'}
           >
             <Gauge className="w-3.5 h-3.5" />
@@ -137,7 +134,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Offline / Online Network Indicator (the website's offline cache; the desktop app is always offline-ready) */}
           {webLimitsApply() && (
           <div
-            className="flex items-center gap-1.5 px-2 py-1 rounded border border-zinc-800/80 bg-zinc-900/40 text-[11px] font-mono text-zinc-400"
+            className="ze-label hidden md:flex items-center gap-1.5 h-8 px-2 text-zinc-500"
             title={
               isOnline
                 ? 'Online (PWA cached for offline use)'
@@ -146,13 +143,13 @@ export const Header: React.FC<HeaderProps> = ({
           >
             {isOnline ? (
               <>
-                <Wifi className="w-3 h-3 text-zinc-400" />
-                <span className="hidden xl:inline whitespace-nowrap text-zinc-400">PWA Ready</span>
+                <Wifi className="w-3 h-3" />
+                <span className="hidden 2xl:inline whitespace-nowrap">PWA ready</span>
               </>
             ) : (
               <>
-                <WifiOff className="w-3 h-3 text-amber-400" />
-                <span className="text-amber-400 font-medium">Offline</span>
+                <WifiOff className="w-3 h-3 text-accent" />
+                <span className="text-accent font-semibold">Offline</span>
               </>
             )}
           </div>
@@ -164,11 +161,11 @@ export const Header: React.FC<HeaderProps> = ({
               href={DESKTOP_APP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border border-amber-800/70 bg-amber-950/30 hover:bg-amber-950/60 text-amber-200 hover:text-amber-100 transition-colors"
+              className="ze-btn-ink h-8 px-2.5 text-[11px] font-mono tracking-[0.08em] uppercase gap-1.5"
               title="Free desktop app: OCR, verified redaction, Compare, Workflows and no file size limits"
             >
-              <MonitorDown className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden sm:inline whitespace-nowrap font-mono text-[11px]">Desktop app</span>
+              <MonitorDown className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline whitespace-nowrap">Desktop app</span>
             </a>
           )}
 
@@ -176,15 +173,15 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenLicense}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border border-zinc-800 bg-zinc-900/60 hover:bg-zinc-900 text-zinc-300 hover:text-zinc-100 transition-colors cursor-pointer"
+            className={`${btn} gap-1.5`}
             title="Compliance audit report and optional organization audit key"
           >
-            <Key className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden sm:inline font-mono text-[11px]">
+            <Key className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">
               {tier ? `${tier}` : 'Compliance'}
             </span>
             {tier && (
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span className="w-1.5 h-1.5 bg-accent" />
             )}
           </button>
 
@@ -192,10 +189,10 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenArchitecture}
-            className="pro-only hidden lg:flex items-center gap-1.5 px-2 py-1 text-xs text-zinc-400 hover:text-zinc-200 transition-colors rounded hover:bg-zinc-900 cursor-pointer"
+            className={`${btn} pro-only hidden lg:inline-flex gap-1.5`}
             title="View system architecture and technical blueprint"
           >
-            <FileCode2 className="w-3.5 h-3.5 text-sky-400" />
+            <FileCode2 className="w-3.5 h-3.5" />
             <span>Architecture</span>
           </button>
 
@@ -207,30 +204,31 @@ export const Header: React.FC<HeaderProps> = ({
               setSoundEnabled(next);
               setSoundOn(next);
             }}
-            className="p-2 rounded-md border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-colors cursor-pointer active:scale-95"
+            className={`${btn} w-8 !px-0`}
             aria-label={soundOn ? 'Turn off completion sound' : 'Turn on completion sound'}
             aria-pressed={soundOn}
             title={soundOn ? 'Completion sound: on' : 'Completion sound: off'}
           >
-            {soundOn ? <Volume2 className="w-3.5 h-3.5 text-accent" /> : <VolumeX className="w-3.5 h-3.5" />}
+            {soundOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
           </button>
 
-          {/* Theme Toggle Button */}
+          {/* Theme: day (paper) or night shift */}
           <button
             type="button"
             onClick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
               onToggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
             }}
-            className="p-2 rounded-md border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-colors cursor-pointer"
-            aria-label="Toggle theme"
-            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className={`${btn} gap-1.5`}
+            aria-label={isDark ? 'Switch to day (light) theme' : 'Switch to night shift (dark) theme'}
+            title={isDark ? 'Switch to day (light) theme' : 'Switch to night shift (dark) theme'}
           >
             {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            <span className="hidden xl:inline whitespace-nowrap">{isDark ? 'Day' : 'Night shift'}</span>
           </button>
         </div>
       </div>
       <WindowControls />
-    </GlassPanel>
+    </header>
   );
 };
