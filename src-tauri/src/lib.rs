@@ -550,8 +550,8 @@ fn remove_stale_service_workers(app: &tauri::App) {
 
 /// The window frame matches the app instead of the system's coloured title bar:
 /// - Windows: no system title bar; the app's glass header is the title bar and draws its
-///   own minimise / maximise / close buttons. Windows 11 keeps rounded corners and the
-///   shadow, and gets Mica (a soft tint of the wallpaper) behind the glass.
+///   own minimise / maximise / close buttons. The corners are square, like the Portal's paper
+///   (see square_corners), and the window keeps its shadow.
 /// - macOS: the title bar is see-through and the traffic lights sit inside the header.
 /// - Linux: unchanged; some window managers cannot move or resize a frameless window.
 /// The page reads `window.__ZE_CHROME__` to know which header to draw.
@@ -568,6 +568,30 @@ fn with_app_chrome<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
             .initialization_script("window.__ZE_CHROME__ = { kind: 'windows', mica: true };")
     } else {
         builder.initialization_script("window.__ZE_CHROME__ = { kind: 'windows', mica: false };")
+    }
+}
+
+/// Windows 11 rounds the corners of every window; the app's paper look is square, so ask
+/// the window manager not to. Windows 10 has square corners already and ignores the request.
+#[cfg(windows)]
+fn square_corners<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(hwnd: isize, attribute: u32, value: *const core::ffi::c_void, size: u32) -> i32;
+    }
+    const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+    const DWMWCP_DONOTROUND: u32 = 1;
+    if let Ok(hwnd) = window.hwnd() {
+        let preference = DWMWCP_DONOTROUND;
+        // SAFETY: a valid window handle, and a pointer to a u32 that lives for the call.
+        unsafe {
+            DwmSetWindowAttribute(
+                hwnd.0 as isize,
+                DWMWA_WINDOW_CORNER_PREFERENCE,
+                &preference as *const u32 as *const core::ffi::c_void,
+                std::mem::size_of::<u32>() as u32,
+            );
+        }
     }
 }
 
@@ -610,7 +634,9 @@ pub fn run() {
             // The window is declared with "create": false so it opens only after the clean-up.
             if let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main") {
                 let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), config)?;
-                with_app_chrome(builder).build()?;
+                let _window = with_app_chrome(builder).build()?;
+                #[cfg(windows)]
+                square_corners(&_window);
             }
             Ok(())
         })

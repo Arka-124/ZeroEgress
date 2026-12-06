@@ -1447,3 +1447,52 @@ html:not(.dark) {
 }
 .glass[role="dialog"][aria-modal="true"] { border-top-width: 12px; }
 html.dark .glass[role="dialog"] { border-top-color: var(--ze-accent); }
+
+/* Window buttons (desktop app, Windows): square doodles, no glass discs. Each sits at a
+   slightly different angle, as if drawn by hand. Hover inks the square in; close stamps red. */
+.window-controls { gap: 4px; }
+.window-control,
+html:not(.dark) .window-control,
+.window-control:hover,
+html:not(.dark) .window-control:hover,
+html .window-control.window-control-close:hover,
+html .window-control.window-control-close:active {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ze-ink);
+}
+.window-control svg { display: block; overflow: visible; }
+.window-control .doodle-frame,
+.window-control .doodle-glyph {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: fill var(--ze-dur-fast), stroke var(--ze-dur-fast);
+}
+.window-control .doodle-glyph { stroke-width: 1.8; }
+.window-control:nth-child(1) svg { transform: rotate(-1.5deg); }
+.window-control:nth-child(2) svg { transform: rotate(1deg); }
+.window-control:nth-child(3) svg { transform: rotate(-0.6deg); }
+.window-control:hover .doodle-frame { fill: var(--ze-ink); }
+.window-control:hover .doodle-glyph { stroke: var(--ze-paper); }
+.window-control.window-control-close:hover .doodle-frame { fill: #c8102e; stroke: #c8102e; }
+.window-control.window-control-close:hover .doodle-glyph { stroke: #fff; }
+.window-control:active svg { transform: translateY(1px); }
+.window-control:focus-visible { outline: 2px solid var(--ze-accent); outline-offset: 2px; }
+
+/* The desktop window's header also holds the window buttons and opens at 1200 px, so below
+   1600 px its buttons go icon-only (each keeps its tooltip) and the breadcrumb may shorten. */
+@media (max-width: 1599px) {
+  html.ze-chrome-windows .app-titlebar-inner > :last-child button > span:not(.tabular-nums):not([aria-hidden="true"]),
+  html.ze-chrome-windows .app-titlebar-inner > :last-child button > kbd { display: none; }
+  html.ze-chrome-windows .app-titlebar-inner > :last-child button { gap: 0.35rem; padding-left: 0.5rem; padding-right: 0.5rem; }
+  html.ze-chrome-windows .app-titlebar-inner > :first-child { flex-shrink: 1; }
+  html.ze-chrome-windows .app-titlebar-inner { gap: 0.75rem; }
+}

@@ -129,7 +129,7 @@ export const Header: React.FC<HeaderProps> = ({
             title={proMode ? 'Pro mode on: technical details and shortcut hints are shown' : 'Pro mode off: turn on to show technical details and shortcut hints'}
           >
             <Gauge className="w-3.5 h-3.5" />
-            Pro
+            <span>Pro</span>
           </button>
 
           {/* Offline / Online Network Indicator (the website's offline cache; the desktop app is always offline-ready) */}
@@ -185,7 +185,7 @@ export const Header: React.FC<HeaderProps> = ({
               {tier ? `${tier}` : 'Compliance'}
             </span>
             {tier && (
-              <span className="w-1.5 h-1.5 bg-accent" />
+              <span className="w-1.5 h-1.5 bg-accent" aria-hidden="true" />
             )}
           </button>
 
