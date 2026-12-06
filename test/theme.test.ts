@@ -2,51 +2,34 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert';
 
 describe('ZeroEgress Theme Switching Mechanics', () => {
-  it('correctly toggles dark and light classes and syncs localStorage key', () => {
-    // Mock minimal DOM environment
-    const classList = new Set<string>(['dark']);
-    const storage: Record<string, string> = { 'zeroegress-theme': 'dark' };
-
-    const mockDocumentElement = {
-      classList: {
-        add: (cls: string) => classList.add(cls),
-        remove: (cls: string) => classList.delete(cls),
-        contains: (cls: string) => classList.has(cls),
+  // public/theme-init.js runs before the app paints, so it decides the first frame's theme.
+  const runThemeInit = async (stored: Record<string, string>) => {
+    const fs = await import('node:fs/promises');
+    const vm = await import('node:vm');
+    const code = await fs.readFile(new URL('../public/theme-init.js', import.meta.url), 'utf-8');
+    const classes = new Set<string>(['dark']);
+    let themeColor = '';
+    const document = {
+      documentElement: {
+        classList: { toggle: (c: string, on: boolean) => (on ? classes.add(c) : classes.delete(c)) },
       },
+      querySelector: () => ({ setAttribute: (_: string, v: string) => (themeColor = v) }),
     };
+    const localStorage = { getItem: (k: string) => stored[k] ?? null };
+    vm.runInNewContext(code, { document, localStorage });
+    return { dark: classes.has('dark'), themeColor };
+  };
 
-    const mockLocalStorage = {
-      getItem: (key: string) => storage[key] ?? null,
-      setItem: (key: string, val: string) => {
-        storage[key] = val;
-      },
-    };
+  it('opens in day mode by default, as the Portal does', async () => {
+    assert.deepStrictEqual(await runThemeInit({}), { dark: false, themeColor: '#efe9dc' });
+  });
 
-    // Simulate switching to Light Mode
-    let isDark = false;
-    if (isDark) {
-      mockDocumentElement.classList.add('dark');
-      mockLocalStorage.setItem('zeroegress-theme', 'dark');
-    } else {
-      mockDocumentElement.classList.remove('dark');
-      mockLocalStorage.setItem('zeroegress-theme', 'light');
-    }
+  it('ignores the pre-5.0 key, which was saved on every start rather than chosen', async () => {
+    assert.strictEqual((await runThemeInit({ 'zeroegress-theme': 'dark' })).dark, false);
+  });
 
-    assert.strictEqual(mockDocumentElement.classList.contains('dark'), false);
-    assert.strictEqual(mockLocalStorage.getItem('zeroegress-theme'), 'light');
-
-    // Simulate switching back to Dark Mode
-    isDark = true;
-    if (isDark) {
-      mockDocumentElement.classList.add('dark');
-      mockLocalStorage.setItem('zeroegress-theme', 'dark');
-    } else {
-      mockDocumentElement.classList.remove('dark');
-      mockLocalStorage.setItem('zeroegress-theme', 'light');
-    }
-
-    assert.strictEqual(mockDocumentElement.classList.contains('dark'), true);
-    assert.strictEqual(mockLocalStorage.getItem('zeroegress-theme'), 'dark');
+  it('keeps night shift once the user has chosen it', async () => {
+    assert.deepStrictEqual(await runThemeInit({ 'zeroegress-theme-choice': 'dark' }), { dark: true, themeColor: '#0d0b14' });
   });
 
   it('verifies light and dark hex color variables defined in index.css', async () => {

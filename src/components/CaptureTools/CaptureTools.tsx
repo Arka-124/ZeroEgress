@@ -365,7 +365,7 @@ export const CaptureTools: React.FC = () => {
                 type="text"
                 value={htmlDocTitle}
                 onChange={(e) => setHtmlDocTitle(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-200 focus:outline-none"
+                className="w-full px-3 py-1.5 text-xs bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-200"
               />
             </div>
 
@@ -379,7 +379,7 @@ export const CaptureTools: React.FC = () => {
                     setHtmlPdfBlob(null);
                   }}
                   rows={12}
-                  className="w-full p-3 text-xs font-mono bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-300 resize-y focus:outline-none"
+                  className="w-full p-3 text-xs font-mono bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-300 resize-y"
                 />
               </div>
 

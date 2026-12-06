@@ -417,7 +417,7 @@ export const VideoGifFrames: React.FC = () => {
                   <select
                     value={captureFormat}
                     onChange={(e) => setCaptureFormat(e.target.value as 'png' | 'jpeg')}
-                    className="px-2 py-1 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-300 focus:outline-none"
+                    className="px-2 py-1 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-300"
                   >
                     <option value="png">PNG (Lossless)</option>
                     <option value="jpeg">JPEG (Compact)</option>

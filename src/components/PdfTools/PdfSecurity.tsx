@@ -229,7 +229,7 @@ export const PdfSecurity: React.FC = () => {
                     <select
                       value={allowPrinting}
                       onChange={(e) => setAllowPrinting(e.target.value as typeof allowPrinting)}
-                      className="bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-xs text-zinc-200 focus:outline-none"
+                      className="bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-xs text-zinc-200"
                     >
                       <option value="highResolution">High Quality</option>
                       <option value="lowResolution">Low Resolution</option>

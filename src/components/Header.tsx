@@ -74,7 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
   const tier = license?.isValid && license.payload?.tier ? license.payload.tier.toUpperCase() : null;
 
   // Square outline button for the title bar: mono label, ink line, fills with ink on hover.
-  const btn = 'ze-btn-line h-8 px-2.5 text-[11px] font-mono tracking-[0.08em] uppercase cursor-pointer';
+  const btn = 'ze-btn-line ze-doodle h-8 px-2.5 text-[11px] font-mono tracking-[0.08em] uppercase cursor-pointer';
 
   return (
     <header
@@ -84,7 +84,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="app-titlebar-inner flex-1 min-w-0 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 h-14 flex items-center justify-between gap-4" {...DRAG}>
         {/* Left: ink mark + the case breadcrumb, as on the Portal */}
         <div className="flex items-center gap-3 min-w-0 xl:shrink-0" {...DRAG}>
-          <div className="w-8 h-8 shrink-0 bg-[var(--ze-ink)] text-[var(--ze-paper)] flex items-center justify-center" {...DRAG}>
+          <div className="ze-doodle ze-doodle-ink w-8 h-8 shrink-0 text-[var(--ze-paper)] flex items-center justify-center" {...DRAG}>
             <Layers className="w-4 h-4" />
           </div>
           <div className="ze-label text-[12px] min-w-0 truncate text-zinc-100" {...DRAG}>
@@ -93,7 +93,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
           {/* The version matters for desktop updates; the website always runs the latest. */}
           {!webLimitsApply() && (
-            <span className="pro-only ze-label shrink-0 whitespace-nowrap text-[10px] px-1.5 py-0.5 border border-[var(--glass-hairline)] text-zinc-500" {...DRAG}>
+            <span className="pro-only ze-label ze-doodle ze-doodle-faint shrink-0 whitespace-nowrap text-[10px] px-1.5 py-0.5 text-zinc-500" {...DRAG}>
               v{APP_VERSION}
             </span>
           )}
@@ -105,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Right: Actions, License & Theme Toggle */}
-        <div className="flex items-center gap-1.5" {...DRAG}>
+        <div className="flex items-center gap-2.5" {...DRAG}>
           {/* Search every tool (Ctrl/⌘+K) */}
           <button
             type="button"
@@ -125,7 +125,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onTogglePro}
             aria-pressed={proMode}
-            className={`${btn} hidden sm:inline-flex gap-1.5 ${proMode ? '!bg-[var(--ze-ink)] !text-[var(--ze-paper)]' : ''}`}
+            className={`${btn} hidden sm:inline-flex gap-1.5 ${proMode ? 'ze-doodle-ink' : ''}`}
             title={proMode ? 'Pro mode on: technical details and shortcut hints are shown' : 'Pro mode off: turn on to show technical details and shortcut hints'}
           >
             <Gauge className="w-3.5 h-3.5" />
@@ -162,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({
               href={DESKTOP_APP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="ze-btn-ink h-8 px-2.5 text-[11px] font-mono tracking-[0.08em] uppercase gap-1.5"
+              className="ze-btn-ink ze-doodle ze-doodle-ink h-8 px-2.5 text-[11px] font-mono tracking-[0.08em] uppercase gap-1.5"
               title="Free desktop app: OCR, verified redaction, Compare, Workflows and no file size limits"
             >
               <MonitorDown className="w-3.5 h-3.5" />

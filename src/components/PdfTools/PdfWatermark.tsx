@@ -246,7 +246,7 @@ export const PdfWatermark: React.FC = () => {
                   <select
                     value={position}
                     onChange={(e) => setPosition(e.target.value as typeof position)}
-                    className="w-full px-2.5 py-1.5 text-xs bg-zinc-900 border border-zinc-700 rounded-lg text-zinc-200 focus:outline-none"
+                    className="w-full px-2.5 py-1.5 text-xs bg-zinc-900 border border-zinc-700 rounded-lg text-zinc-200"
                   >
                     <option value="diagonal">Diagonal Center (45°)</option>
                     <option value="center">Center Horizontal</option>

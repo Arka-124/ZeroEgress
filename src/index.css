@@ -363,10 +363,13 @@ html.dark {
   animation: soft-pulse 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Keyboard focus uses the accent everywhere. */
-:focus-visible {
-  outline: 2px solid var(--ze-accent);
-  outline-offset: 2px;
+/* Keyboard focus uses the accent everywhere. In the base layer, so a field that draws its own
+   focus (the search palette's input) can turn it off with focus-visible:outline-none. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ze-accent);
+    outline-offset: 2px;
+  }
 }
 
 ::selection {
@@ -1487,12 +1490,102 @@ html .window-control.window-control-close:active {
 .window-control:active svg { transform: translateY(1px); }
 .window-control:focus-visible { outline: 2px solid var(--ze-accent); outline-offset: 2px; }
 
-/* The desktop window's header also holds the window buttons and opens at 1200 px, so below
-   1600 px its buttons go icon-only (each keeps its tooltip) and the breadcrumb may shorten. */
-@media (max-width: 1599px) {
-  html.ze-chrome-windows .app-titlebar-inner > :last-child button > span:not(.tabular-nums):not([aria-hidden="true"]),
-  html.ze-chrome-windows .app-titlebar-inner > :last-child button > kbd { display: none; }
-  html.ze-chrome-windows .app-titlebar-inner > :last-child button { gap: 0.35rem; padding-left: 0.5rem; padding-right: 0.5rem; }
-  html.ze-chrome-windows .app-titlebar-inner > :first-child { flex-shrink: 1; }
-  html.ze-chrome-windows .app-titlebar-inner { gap: 0.75rem; }
+/* The title bar's labelled buttons need about 1650 px (the desktop window also holds the window
+   buttons and opens at 1200 px). Below 1700 px the buttons go icon-only, each keeping its
+   tooltip, and the breadcrumb may shorten. The web's "Desktop app" link keeps its label. */
+@media (max-width: 1699px) {
+  .app-titlebar-inner > :last-child button > span:not(.tabular-nums):not([aria-hidden="true"]),
+  .app-titlebar-inner > :last-child button > kbd { display: none; }
+  .app-titlebar-inner > :last-child button { gap: 0.35rem; padding-left: 0.5rem; padding-right: 0.5rem; }
+  .app-titlebar-inner > :first-child { flex-shrink: 1; }
+  .app-titlebar-inner { gap: 0.75rem; }
+}
+
+/* ═══════════════ The title bar, drawn by hand ═══════════════
+   Every box in the title bar (buttons, the network chip, the logo, the version tag) is a
+   doodle: a hand-drawn ink frame stretched to the box, with the pen width kept constant.
+   Hover (or pressed) inks the shape in. Three frames take turns so no two neighbours match.
+   The text and layout are unchanged: the frames are pseudo-elements. */
+:root {
+  --doodle-frame-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M4 6.5 C30 4.4 70 7.2 96 4.8 C95.2 30 96.8 70 95.6 95.2 C70 96.6 30 93.8 4.6 95.8 C5.6 70 3.6 30 4 6.5 Z M2.2 10 L9 3.2' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --doodle-fill-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M4 6.5 C30 4.4 70 7.2 96 4.8 C95.2 30 96.8 70 95.6 95.2 C70 96.6 30 93.8 4.6 95.8 C5.6 70 3.6 30 4 6.5 Z' fill='black'/%3E%3C/svg%3E");
+  --doodle-frame-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M5 4.6 C32 6.6 66 3.6 95.4 5.8 C96.6 32 94.6 68 96 95.2 C66 93.4 34 96.8 4.4 94.6 C3.6 66 5.8 34 5 4.6 Z M91 2.6 L97.8 9' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --doodle-fill-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M5 4.6 C32 6.6 66 3.6 95.4 5.8 C96.6 32 94.6 68 96 95.2 C66 93.4 34 96.8 4.4 94.6 C3.6 66 5.8 34 5 4.6 Z' fill='black'/%3E%3C/svg%3E");
+  --doodle-frame-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M4.4 5.4 C28 3.6 72 6.8 95.8 4.2 C94.6 34 96.6 64 95 96 C72 93.8 28 97 5 95 C3.8 68 5.4 30 4.4 5.4 Z M2.6 90 L9.4 97.6' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --doodle-fill-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M4.4 5.4 C28 3.6 72 6.8 95.8 4.2 C94.6 34 96.6 64 95 96 C72 93.8 28 97 5 95 C3.8 68 5.4 30 4.4 5.4 Z' fill='black'/%3E%3C/svg%3E");
+  --doodle-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.2 C20 2 40 4.4 60 3 S90 2.2 120 3.4 S170 4.2 200 2.8 S230 3.6 240 3.2' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+}
+.ze-doodle {
+  --doodle-frame: var(--doodle-frame-1);
+  --doodle-fill: var(--doodle-fill-1);
+  --doodle-ink: var(--ze-line);
+  --doodle-wash: var(--ze-ink);
+  position: relative;
+  isolation: isolate;
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ze-doodle:nth-child(3n + 2) { --doodle-frame: var(--doodle-frame-2); --doodle-fill: var(--doodle-fill-2); }
+.ze-doodle:nth-child(3n) { --doodle-frame: var(--doodle-frame-3); --doodle-fill: var(--doodle-fill-3); }
+.ze-doodle::before,
+.ze-doodle::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  pointer-events: none;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+/* The wash: the shape filled in, behind the text. */
+.ze-doodle::before {
+  z-index: -1;
+  background-color: var(--doodle-wash);
+  -webkit-mask-image: var(--doodle-fill);
+  mask-image: var(--doodle-fill);
+  opacity: 0;
+  transition: opacity var(--ze-dur-fast), background-color var(--ze-dur-fast);
+}
+/* The pen line on top. */
+.ze-doodle::after {
+  background-color: var(--doodle-ink);
+  -webkit-mask-image: var(--doodle-frame);
+  mask-image: var(--doodle-frame);
+}
+.ze-doodle:hover::before,
+.ze-doodle[aria-pressed="true"]::before,
+.ze-doodle[aria-expanded="true"]::before,
+.ze-doodle-ink::before { opacity: 1; }
+.ze-doodle:hover,
+.ze-doodle[aria-pressed="true"],
+.ze-doodle[aria-expanded="true"],
+.ze-doodle-ink { color: var(--ze-paper) !important; }
+/* Solid ink pieces (the logo, Desktop app, Pro when on) turn stamp red on hover. */
+.ze-doodle-ink:is(a, button):hover { --doodle-wash: var(--ze-accent); --doodle-ink: var(--ze-accent); color: var(--ze-accent-contrast) !important; }
+/* Faint: the version tag. Soft: the network chip, whose label keeps its own colours. */
+.ze-doodle-faint { --doodle-ink: var(--glass-hairline); }
+html.dark .ze-doodle-faint { --doodle-ink: rgb(233 228 255 / 0.3); }
+.ze-doodle-soft { --doodle-wash: var(--color-zinc-800); }
+.ze-doodle-soft:hover,
+.ze-doodle-soft[aria-expanded="true"] { color: inherit !important; }
+.ze-doodle-warn { --doodle-ink: #d97706; --doodle-wash: rgb(217 119 6 / 0.14); }
+.ze-doodle-warn::before { opacity: 1; }
+.ze-doodle:focus-visible { outline: none; }
+.ze-doodle:focus-visible::after { background-color: var(--ze-accent); }
+
+/* The title bar's bottom edge is a ruled pen line too. */
+.app-titlebar { border-bottom-color: transparent !important; }
+.app-titlebar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 6px;
+  pointer-events: none;
+  background-color: var(--ze-line);
+  -webkit-mask: var(--doodle-line) repeat-x 0 0 / 240px 6px;
+  mask: var(--doodle-line) repeat-x 0 0 / 240px 6px;
 }

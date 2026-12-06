@@ -345,7 +345,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
                     value={previewText}
                     onChange={(e) => setPreviewText(e.target.value)}
                     placeholder="Type custom test phrase..."
-                    className="w-full px-3 py-1.5 text-xs bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-300 focus:outline-none"
+                    className="w-full px-3 py-1.5 text-xs bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-300"
                   />
                   <div
                     className="p-4 rounded-lg bg-zinc-900/40 border border-zinc-800/60 text-zinc-100 min-h-[90px] flex items-center justify-center text-center break-words overflow-x-auto"

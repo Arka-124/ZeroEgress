@@ -44,7 +44,7 @@ export const Slider: React.FC<SliderProps> = ({
           value={value}
           disabled={disabled}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="w-full h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none"
+          className="w-full h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed"
         />
       </div>
 

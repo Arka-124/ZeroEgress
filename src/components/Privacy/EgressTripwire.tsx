@@ -66,10 +66,10 @@ export const EgressTripwire: React.FC<{ onOpenAudit?: () => void }> = ({ onOpenA
         data-tour="privacy"
         aria-expanded={open}
         aria-haspopup="dialog"
-        className={`group flex items-center gap-2 h-8 px-3 border-[1.5px] transition-colors cursor-pointer ${
+        className={`ze-doodle ze-doodle-soft group flex items-center gap-2 h-8 px-3 border-[1.5px] transition-colors cursor-pointer ${
           clean
             ? 'border-[var(--ze-line)] bg-transparent hover:bg-[var(--ze-card)]'
-            : 'border-amber-600 bg-amber-950/40 hover:bg-amber-950/60'
+            : 'ze-doodle-warn border-amber-600 bg-amber-950/40 hover:bg-amber-950/60'
         }`}
         title="Live network tripwire: what this page sent and where"
       >

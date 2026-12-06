@@ -228,26 +228,19 @@ export const App: React.FC = () => {
     }
   };
 
+  // Day (paper) is the default, as on the Portal; night shift only once the user picks it.
+  // The key is new in 5.0, because older versions saved "dark" on every start.
   const [isDark, setIsDark] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('zeroegress-theme');
-      return saved ? saved === 'dark' : true; // Default dark mode
+    try {
+      return localStorage.getItem('zeroegress-theme-choice') === 'dark';
+    } catch {
+      return false;
     }
-    return true;
   });
 
   useEffect(() => {
-    const root = document.documentElement;
-    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-    if (isDark) {
-      root.classList.add('dark');
-      localStorage.setItem('zeroegress-theme', 'dark');
-      if (themeColorMeta) themeColorMeta.setAttribute('content', '#09090b');
-    } else {
-      root.classList.remove('dark');
-      localStorage.setItem('zeroegress-theme', 'light');
-      if (themeColorMeta) themeColorMeta.setAttribute('content', '#f8fafc');
-    }
+    document.documentElement.classList.toggle('dark', isDark);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0d0b14' : '#efe9dc');
   }, [isDark]);
 
   // Global window drag-and-drop listener to route drops anywhere into the active tool
@@ -334,6 +327,11 @@ export const App: React.FC = () => {
       document.documentElement.classList.toggle('dark', next);
       flushSync(() => setIsDark(next));
     }, origin);
+    try {
+      localStorage.setItem('zeroegress-theme-choice', next ? 'dark' : 'light');
+    } catch {
+      /* private mode: the choice lasts this session */
+    }
   };
 
   // Files opened from Explorer's right-click menu or "Open with" (desktop app only).

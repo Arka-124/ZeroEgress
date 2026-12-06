@@ -23,7 +23,7 @@
         "fullscreen": false,
         "decorations": true,
         "transparent": false,
-        "theme": "Dark",
+        "theme": "Light",
         "center": true,
         "dragDropEnabled": false
       }
