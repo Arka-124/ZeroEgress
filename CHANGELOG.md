@@ -8,6 +8,12 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [4.4] - 2026-12-06 (Minor)
+### Changed
+- **Round glass window buttons.** Minimise, maximise and close in the Windows desktop app are now round glass buttons: a faint glass disc at rest, brighter glass with a lit rim on hover, and red for close. Their icons are redrawn to match the header's other icons, with a rounded square for maximise and two overlapping squares for restore. Both light and dark themes have their own glass.
+
+---
+
 ## [4.3] - 2026-12-06 (Minor)
 ### Added
 - **The desktop window matches the app.** On Windows the coloured system title bar is gone: the glass header is the title bar. Drag the window by it, double-click to maximise, and use minimise, maximise and close in the top-right corner (close turns red on hover, as in Windows). Windows 11 keeps its rounded corners and shadow. On macOS the traffic lights sit inside the glass header; Linux keeps its usual title bar.
