@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ScanSearch, Sparkles, Download, X, Check, Wrench, ArrowRight, ShieldCheck } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ScanSearch, Sparkles, Download, X, Check, Wrench, ArrowRight, ShieldCheck, Lightbulb, LightbulbOff } from 'lucide-react';
 import { Dropzone } from '../ui/Dropzone';
 import { Button } from '../ui/Button';
 import { listenForFiles } from '../../navigation/intake.ts';
@@ -80,7 +80,12 @@ const FindingRow: React.FC<{ f: XrayFinding; index: number; removed?: boolean }>
             </>
           )}
         </div>
-        {!removed && <p className="mt-0.5 text-xs leading-relaxed text-zinc-400 break-words">{f.detail}</p>}
+        {/* The leaked value is "invisible ink": the UV lamp makes it glow. */}
+        {!removed && (
+          <p className="mt-1 text-xs leading-relaxed break-words">
+            <span className="ze-uv-ink">{f.detail}</span>
+          </p>
+        )}
       </div>
     </li>
   );
@@ -164,6 +169,13 @@ const XrayCard: React.FC<{ item: XrayItem; onClean: () => void; onRemove: () => 
 
 const FileXray: React.FC = () => {
   const [items, setItems] = useState<XrayItem[]>([]);
+  // The UV lamp: off, the leaked values are invisible ink; on, they glow. It switches itself
+  // on when the first scan finishes, unless you have already flipped it yourself.
+  const [uv, setUv] = useState(false);
+  const touched = useRef(false);
+  const lampOn = () => {
+    if (!touched.current) window.setTimeout(() => setUv(true), 350);
+  };
 
   const patch = (id: string, p: Partial<XrayItem>) => setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...p } : i)));
 
@@ -173,9 +185,14 @@ const FileXray: React.FC = () => {
     for (const it of fresh) {
       // A short minimum keeps the scan sweep readable instead of a flash.
       Promise.all([xrayFile(it.file), new Promise((r) => setTimeout(r, 650))])
-        .then(([report]) => patch(it.id, { status: 'ready', report }))
+        .then(([report]) => {
+          patch(it.id, { status: 'ready', report });
+          if (report.findings.length > 0) lampOn();
+        })
         .catch((e: unknown) => patch(it.id, { status: 'error', error: `Couldn't read this file: ${e instanceof Error ? e.message : String(e)}` }));
     }
+    // lampOn only reads a ref and sets state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => listenForFiles((e) => addFiles(e.detail)), [addFiles]);
@@ -196,15 +213,27 @@ const FileXray: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-start gap-3">
-        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teal-500/10 text-teal-300">
-          <ScanSearch className="h-5 w-5" />
+    <div className={`space-y-5 ${uv ? 'ze-uv-on' : ''}`}>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="ze-label text-accent">X-Ray · {items.length} {items.length === 1 ? 'file' : 'files'} on this device</p>
+          <h2 className="mt-1 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-zinc-100">
+            See what a file <span className="bg-[var(--ze-ink)] px-2 text-[var(--ze-paper)]">leaks.</span>
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm text-zinc-400">Location, names, old versions, scripts and personal numbers. Switch on the UV lamp to read what is hidden, then clean it in one click.</p>
         </div>
-        <div>
-          <h2 className="text-base font-semibold text-zinc-100">File X-Ray</h2>
-          <p className="text-sm text-zinc-400">See what a file gives away before you send it: location, names, old versions, scripts and personal numbers. Then clean it in one click.</p>
-        </div>
+        <button
+          type="button"
+          aria-pressed={uv}
+          onClick={() => {
+            touched.current = true;
+            setUv((v) => !v);
+          }}
+          className={`ze-uv-lamp h-11 px-4 inline-flex items-center gap-2 text-sm font-semibold cursor-pointer ${uv ? 'ze-uv-lamp-on' : ''}`}
+        >
+          {uv ? <Lightbulb className="h-4 w-4" /> : <LightbulbOff className="h-4 w-4" />}
+          {uv ? 'Switch the UV lamp off' : 'Switch the UV lamp on'}
+        </button>
       </div>
 
       <Dropzone

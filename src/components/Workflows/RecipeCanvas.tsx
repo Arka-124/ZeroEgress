@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FileInput, GripVertical, PackageCheck, Plus, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { STEPS, STEP_INDEX, type ParamValue, type RecipeStep } from '../../engine/workflow/workflow';
 
 const ACCEPT_LABEL = { pdf: 'PDF', image: 'Images', any: 'Any file' } as const;
@@ -27,8 +27,12 @@ const Wire: React.FC<{ live: boolean }> = ({ live }) => (
   </span>
 );
 
+/** EXHIBIT A, B, … Z, then AA, AB… (nobody chains that many, but it never breaks). */
+const exhibit = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : `${exhibit(Math.floor(i / 26) - 1)}${String.fromCharCode(65 + (i % 26))}`);
+
 /**
- * The recipe as a row of connected nodes: files in → steps → results. Drag a node to
+ * The recipe as an evidence board: index cards pinned up in order (files in → exhibits →
+ * the verdict), joined by red string. Drag a card to reorder it: files in → steps → results. Drag a node to
  * reorder it, click it to edit its settings, × to remove it, + to add a step.
  */
 export const RecipeCanvas: React.FC<{
@@ -61,12 +65,14 @@ export const RecipeCanvas: React.FC<{
   const activeIndex = running && activeLabel ? steps.findIndex((s) => STEP_INDEX.get(s.step)?.label === activeLabel) : -1;
 
   return (
-    <div className="recipe-canvas rounded-2xl border border-zinc-800 p-3 sm:p-4" onClick={(e) => e.target === e.currentTarget && onSelect(null)}>
-      <ol className="flex flex-wrap items-center gap-y-3">
+    <div className="recipe-canvas p-4 sm:p-6" onClick={(e) => e.target === e.currentTarget && onSelect(null)}>
+      <ol className="flex flex-wrap items-center gap-y-6 pt-2">
         <li className="flex items-center">
           <div className="recipe-node recipe-node-io">
-            <FileInput className="h-4 w-4 text-zinc-400" />
-            <span className="text-xs text-zinc-300">Your files</span>
+            <span className="recipe-pin" aria-hidden="true" />
+            <span className="recipe-exhibit">Evidence in</span>
+            <span className="recipe-title">Your files</span>
+            <span className="recipe-note">Never leave this device</span>
           </div>
         </li>
         {steps.map((s, i) => {
@@ -117,13 +123,11 @@ export const RecipeCanvas: React.FC<{
                 }}
                 className={`recipe-node group ${selected === i ? 'recipe-node-selected' : ''} ${over === i ? 'recipe-node-over' : ''} ${isActive ? 'recipe-node-active' : ''} ${done ? 'recipe-node-done' : ''}`}
               >
-                <GripVertical className="h-3.5 w-3.5 shrink-0 text-zinc-600 cursor-grab" aria-hidden="true" />
-                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-zinc-800 text-[10px] font-mono text-zinc-300">{i + 1}</span>
-                <span className="min-w-0">
-                  <span className="block truncate text-xs font-semibold text-zinc-100">{def?.label ?? s.step}</span>
-                  <span className={`block truncate text-[10px] ${summary(s) === 'password needed' ? 'text-amber-300' : 'text-zinc-500'}`}>
-                    {summary(s) || (def ? ACCEPT_LABEL[def.accepts] : '')}
-                  </span>
+                <span className="recipe-pin" aria-hidden="true" />
+                <span className="recipe-exhibit">Exhibit {exhibit(i)}</span>
+                <span className="recipe-title w-full break-words">{def?.label ?? s.step}</span>
+                <span className={`recipe-note w-full truncate ${summary(s) === 'password needed' ? '!text-[#b45309] font-semibold' : ''}`}>
+                  {summary(s) || (def ? ACCEPT_LABEL[def.accepts] : '')}
                 </span>
                 <button
                   type="button"
@@ -131,7 +135,7 @@ export const RecipeCanvas: React.FC<{
                     e.stopPropagation();
                     onRemove(i);
                   }}
-                  className="ml-1 rounded p-0.5 text-zinc-600 opacity-0 transition-opacity hover:text-rose-300 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 cursor-pointer"
+                  className="absolute right-1.5 top-1.5 p-0.5 text-[#6b6356] opacity-0 transition-opacity hover:text-[#c8102e] group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 cursor-pointer"
                   aria-label={`Remove ${def?.label ?? s.step}`}
                 >
                   <X className="h-3 w-3" />
@@ -143,11 +147,11 @@ export const RecipeCanvas: React.FC<{
         <li className="relative flex items-center" ref={pickerRef as React.Ref<HTMLLIElement>}>
           <Wire live={false} />
           <button type="button" onClick={() => setPicker((p) => !p)} aria-expanded={picker} className="recipe-node recipe-node-add cursor-pointer" aria-label="Add a step">
-            <Plus className="h-4 w-4" />
-            <span className="text-xs">Add step</span>
+            <Plus className="h-5 w-5" />
+            <span className="text-xs font-semibold">Pin a step</span>
           </button>
           {picker && (
-            <div role="menu" className="glass glass-strong glass-scroll animate-pop-in absolute left-0 top-full z-30 mt-2 max-h-80 w-72 overflow-y-auto rounded-xl p-1.5">
+            <div role="menu" className="ze-folder animate-pop-in absolute left-0 top-full z-30 mt-2 max-h-80 w-72 overflow-y-auto p-1.5">
               {STEPS.map((d, k) => (
                 <button
                   key={d.id}
@@ -158,7 +162,7 @@ export const RecipeCanvas: React.FC<{
                     onAdd(d.id);
                     setPicker(false);
                   }}
-                  className="block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-zinc-800/70 focus-visible:bg-zinc-800/70 outline-none cursor-pointer"
+                  className="block w-full px-2.5 py-1.5 text-left hover:bg-zinc-800 focus-visible:bg-zinc-800 outline-none cursor-pointer"
                 >
                   <span className="block text-xs font-medium text-zinc-100">{d.label}</span>
                   <span className="block text-[10px] text-zinc-500">{d.description}</span>
@@ -169,13 +173,20 @@ export const RecipeCanvas: React.FC<{
         </li>
         <li className="flex items-center">
           <Wire live={running} />
-          <div className="recipe-node recipe-node-io">
-            <PackageCheck className="h-4 w-4 text-emerald-400" />
-            <span className="text-xs text-zinc-300">Results</span>
+          <div className="recipe-node recipe-node-verdict">
+            <span className="recipe-pin" aria-hidden="true" />
+            <span className="recipe-exhibit">Verdict</span>
+            <span className="recipe-title">Results</span>
+            <span className="recipe-note">A receipt for every run</span>
           </div>
         </li>
       </ol>
-      <p className="mt-3 text-[10px] text-zinc-600">Drag nodes to reorder · Alt+← → moves the focused node · Delete removes it</p>
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+        <p className="ze-label text-[10px] text-[#3d3830] dark:text-zinc-400">
+          Red string = the order files move through · drag a card to reorder · Alt+← → moves it · Delete removes it
+        </p>
+        <p className="recipe-sticky">A workflow is a case you solve once,<br />then reuse on every file.</p>
+      </div>
     </div>
   );
 };

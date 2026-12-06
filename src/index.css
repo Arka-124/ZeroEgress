@@ -872,35 +872,70 @@ html:not(.ze-pro) .pro-only {
 @keyframes panic-sweep { from { transform: translateY(-40vh); } to { transform: translateY(105vh); } }
 @media (prefers-reduced-motion: reduce) { .panic-sweep { animation-duration: 1ms; } }
 
-/* Workflow node canvas */
+/* Workflow evidence board: a cork board, steps pinned up as index cards ("EXHIBIT A"),
+   joined by red string in the order files move through them. The results are the VERDICT.
+   Cards stay paper in both themes; by night the board is dark and the pins glow UV. */
 .recipe-canvas {
-  background-color: color-mix(in oklab, var(--color-zinc-950) 55%, transparent);
-  background-image: radial-gradient(color-mix(in oklab, var(--color-zinc-700) 55%, transparent) 1px, transparent 1px);
-  background-size: 18px 18px;
+  --board: #d8c8a8; --board-frame: #c9b58f; --pin: #c8102e; --string: #c8102e;
+  position: relative;
+  background-color: var(--board);
+  background-image: radial-gradient(rgb(0 0 0 / 0.07) 1px, transparent 1.5px), radial-gradient(rgb(255 255 255 / 0.12) 1px, transparent 1.5px);
+  background-size: 7px 7px, 11px 11px;
+  background-position: 0 0, 3px 4px;
+  border: 1.5px solid var(--ze-line) !important;
+  box-shadow: inset 0 0 0 6px var(--board-frame);
 }
+html.dark .recipe-canvas { --board: #1d1928; --board-frame: #2a2438; --pin: #b794ff; --string: #ff6b7d; }
 .recipe-node {
-  display: flex; align-items: center; gap: 0.5rem; min-width: 0; max-width: 15rem;
-  padding: 0.5rem 0.6rem; border-radius: 0.85rem; border: 1px solid var(--color-zinc-800);
-  background: color-mix(in oklab, var(--color-zinc-900) 88%, transparent);
-  box-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.5);
-  transition: border-color 160ms, transform 160ms var(--ze-ease-out), box-shadow 160ms;
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 1px;
+  width: 9.5rem; min-height: 7.25rem; padding: 1.1rem 0.75rem 0.7rem;
+  background: #fbfaf6; color: #111; text-align: left;
+  box-shadow: 0 14px 22px -14px rgb(0 0 0 / 0.6);
+  transition: transform 160ms var(--ze-ease-out), box-shadow 160ms;
 }
-.recipe-node:hover { border-color: var(--color-zinc-600); transform: translateY(-1px); }
-.recipe-node:focus-visible { outline: 2px solid var(--ze-accent); outline-offset: 2px; }
-.recipe-node-io { background: transparent; border-style: dashed; box-shadow: none; }
-.recipe-node-io:hover { transform: none; border-color: var(--color-zinc-800); }
-.recipe-node-add { border-style: dashed; color: var(--color-zinc-400); background: transparent; box-shadow: none; }
-.recipe-node-add:hover { color: var(--color-zinc-100); border-color: var(--ze-accent); }
-.recipe-node-selected { border-color: var(--ze-accent); box-shadow: 0 0 0 3px var(--ze-accent-soft), 0 6px 18px -8px rgb(0 0 0 / 0.6); }
-.recipe-node-over { border-color: var(--ze-accent); transform: scale(1.04); }
-.recipe-node-active { border-color: var(--ze-accent); animation: recipe-pulse 1.1s var(--ze-ease-in-out, ease-in-out) infinite; }
-.recipe-node-done { border-color: color-mix(in oklab, var(--color-emerald-500) 60%, transparent); }
-@keyframes recipe-pulse { 50% { box-shadow: 0 0 0 6px var(--ze-accent-soft); } }
-.recipe-wire { position: relative; display: block; width: 1.75rem; height: 2px; background: var(--color-zinc-700); }
-.recipe-wire::after { content: ''; position: absolute; right: -1px; top: -3px; border: 4px solid transparent; border-left-color: var(--color-zinc-700); border-right: 0; }
-.recipe-wire-live { background: repeating-linear-gradient(90deg, var(--ze-accent) 0 6px, transparent 6px 10px); background-size: 20px 2px; animation: recipe-flow 600ms linear infinite; }
-.recipe-wire-live::after { border-left-color: var(--ze-accent); }
-@keyframes recipe-flow { to { background-position: 20px 0; } }
+.recipe-canvas li:nth-child(even) > .recipe-node { transform: rotate(-0.8deg); }
+.recipe-canvas li:nth-child(3n) > .recipe-node { transform: rotate(0.7deg); }
+.recipe-node:hover { transform: translateY(-2px) rotate(0deg); box-shadow: 0 18px 26px -14px rgb(0 0 0 / 0.65); }
+.recipe-node:focus-visible { outline: 2px solid var(--pin); outline-offset: 3px; }
+.recipe-pin {
+  position: absolute; left: 50%; top: -7px; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%;
+  background: var(--pin); box-shadow: 0 2px 3px rgb(0 0 0 / 0.4), inset -2px -2px 0 rgb(0 0 0 / 0.18);
+}
+.recipe-exhibit { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #c8102e; }
+.recipe-title { font-size: 14px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+.recipe-note { font-size: 11px; color: #6b6356; line-height: 1.3; }
+.recipe-node-io { background: #fbfaf6; }
+.recipe-node-verdict { background: #111; color: #efe9dc; }
+.recipe-node-verdict .recipe-exhibit { color: #f5a3b0; }
+html.dark .recipe-node-verdict { background: #0d0b14; color: #e9e4ff; box-shadow: inset 0 0 0 1.5px #b794ff, 0 14px 22px -14px rgb(0 0 0 / 0.8); }
+.recipe-node-verdict .recipe-note { color: #cfc6b4; }
+.recipe-node-add {
+  background: transparent; color: #111; border: 1.5px dashed rgb(17 17 17 / 0.55); box-shadow: none; align-items: center; justify-content: center; gap: 4px;
+}
+html.dark .recipe-node-add { color: #e9e4ff; border-color: rgb(233 228 255 / 0.4); }
+.recipe-node-add:hover { background: rgb(255 255 255 / 0.25); transform: none; }
+html.dark .recipe-node-add:hover { background: rgb(183 148 255 / 0.08); }
+.recipe-node-selected { box-shadow: 0 0 0 3px var(--pin), 0 14px 22px -14px rgb(0 0 0 / 0.6); transform: rotate(0deg); }
+.recipe-node-over { transform: scale(1.05) rotate(0deg); }
+.recipe-node-active { animation: recipe-pulse 1.1s var(--ze-ease-in-out, ease-in-out) infinite; }
+.recipe-node-done::after {
+  content: 'DONE'; position: absolute; right: 8px; top: 10px; padding: 1px 5px; border: 2px solid #c8102e; color: #c8102e;
+  font-family: var(--font-mono); font-size: 9px; font-weight: 800; letter-spacing: 0.12em; transform: rotate(-8deg);
+}
+/* The slight tilts above outrank the plain states, so restate those for pinned cards. */
+.recipe-canvas li > .recipe-node:hover { transform: translateY(-2px) rotate(0deg); }
+.recipe-canvas li > .recipe-node-selected { transform: rotate(0deg); }
+.recipe-canvas li > .recipe-node-over { transform: scale(1.05) rotate(0deg); }
+.recipe-canvas li > .recipe-node-add:hover { transform: none; }
+@keyframes recipe-pulse { 50% { box-shadow: 0 0 0 5px var(--pin), 0 14px 22px -14px rgb(0 0 0 / 0.6); } }
+/* Red string between the cards. */
+.recipe-wire { position: relative; display: block; width: 2rem; height: 2.5px; background: var(--string); border-radius: 2px; box-shadow: 0 1px 1px rgb(0 0 0 / 0.25); }
+.recipe-wire-live { background: repeating-linear-gradient(90deg, var(--string) 0 7px, transparent 7px 11px); background-size: 22px 2.5px; animation: recipe-flow 600ms linear infinite; }
+@keyframes recipe-flow { to { background-position: 22px 0; } }
+.recipe-sticky {
+  background: #f5d547; color: #111; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.06em; line-height: 1.5;
+  padding: 0.55rem 0.7rem; transform: rotate(-1.5deg); box-shadow: 0 10px 16px -10px rgb(0 0 0 / 0.45); text-transform: uppercase;
+}
 @media (prefers-reduced-motion: reduce) { .recipe-node-active, .recipe-wire-live { animation: none; } }
 
 /* PDF page grid cards */
@@ -1214,3 +1249,20 @@ html:not(.dark) .window-control:hover {
   pointer-events: none;
   transition: width 200ms var(--ze-ease-out);
 }
+
+/* File X-Ray's UV lamp. With the lamp off, a leaked value is invisible ink: a pale strip the
+   same colour as its text. With it on, the strip turns night-dark and the text glows UV. */
+.ze-uv-ink {
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  padding: 2px 6px; font-family: var(--font-mono); letter-spacing: 0.02em;
+  background: #ded7ec; color: #ded7ec;
+  transition: background-color 450ms var(--ze-ease-out), color 450ms var(--ze-ease-out), text-shadow 450ms;
+}
+html.dark .ze-uv-ink { background: #2a2438; color: #2a2438; }
+.ze-uv-on .ze-uv-ink { background: #0d0b14; color: #b794ff; text-shadow: 0 0 8px rgb(183 148 255 / 0.65); }
+.ze-uv-lamp { border: 1.5px solid #7c5cd6; color: #6a48c9; background: transparent; transition: background-color 200ms, color 200ms, box-shadow 300ms; }
+html.dark .ze-uv-lamp { border-color: #b794ff; color: #b794ff; }
+.ze-uv-lamp:hover { background: rgb(183 148 255 / 0.12); }
+.ze-uv-lamp-on, html.dark .ze-uv-lamp-on { background: #b794ff; border-color: #b794ff; color: #0d0b14; box-shadow: 0 0 22px -4px #b794ff; }
+.ze-uv-lamp-on:hover { background: #c7abff; }
+@media (prefers-reduced-motion: reduce) { .ze-uv-ink { transition: none; } }
