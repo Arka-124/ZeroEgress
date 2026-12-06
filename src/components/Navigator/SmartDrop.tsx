@@ -8,9 +8,10 @@ import { formatBytes } from '../../utils/fileUtils';
 
 export interface SmartDropRequest {
   files: File[];
-  /** Where the files were dropped; the menu opens there. Missing for paste. */
+  /** Where the files were dropped; the menu opens there. Missing for paste and open. */
   point?: { x: number; y: number };
-  source: 'drop' | 'paste';
+  /** open: from Explorer's right-click menu or "Open with" in the desktop app. */
+  source: 'drop' | 'paste' | 'open';
 }
 
 type Choice =
@@ -132,6 +133,7 @@ export const SmartDrop: React.FC<{
                 ))}
                 <span className="text-[10px] font-mono text-zinc-500">{formatBytes(total, 1)}</span>
                 {request.source === 'paste' && <span className="text-[10px] font-mono text-zinc-500">· pasted</span>}
+                {request.source === 'open' && <span className="text-[10px] font-mono text-zinc-500">· opened</span>}
               </span>
             </span>
             <button type="button" onClick={onClose} className="p-1 rounded-md text-zinc-500 hover:text-zinc-200 cursor-pointer" aria-label="Cancel">

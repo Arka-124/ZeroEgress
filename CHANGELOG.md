@@ -8,6 +8,23 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [4.7] - 2026-12-06 (Minor)
+### Added
+- **ZeroEgress in the right-click menu (Windows).** Right-click any file in File Explorer and choose **ZeroEgress** to open it straight in the app. On Windows 11 it is under "Show more options". The actions:
+  - **Open in ZeroEgress**: shows the tools that fit the file, as when you drop it on the app.
+  - **Convert to another format**: opens it in the Universal Converter.
+  - **Compress PDF**: shown for PDF files only.
+  - **Remove hidden data**: opens the metadata scrubber.
+- **Several files at once.** Select several files and pick an action, and they arrive together. Open five PDFs and Merge is offered first.
+- **"Open with" ZeroEgress** works too.
+
+### Changed
+- **One ZeroEgress window.** Starting ZeroEgress again, from the menu or a shortcut, brings the open window forward and hands it the files instead of opening a second copy.
+- If a file does not suit the action you chose (Compress PDF on a photo), the app shows the tools that do fit instead of failing.
+- The app can only read files that you opened this way, nothing else on your disk. Uninstalling removes the menu.
+
+---
+
 ## [4.6] - 2026-12-06 (Minor)
 ### Added
 - **A real app icon.** ZeroEgress has its own icon: a dark glass tile with the teal layers mark from the app header. It replaces the plain black lightning bolt on the desktop app, its window, the taskbar, the Start menu and the macOS Dock.

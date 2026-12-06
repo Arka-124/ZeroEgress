@@ -39,7 +39,9 @@ import { SmartDrop, type SmartDropRequest } from './components/Navigator/SmartDr
 import { QuickLook } from './components/Navigator/QuickLook.tsx';
 import { ShortcutSheet } from './components/Navigator/ShortcutSheet.tsx';
 import { FirstRunTour } from './components/Navigator/FirstRunTour.tsx';
-import { OPEN_TOOL_EVENT, type OpenToolDetail } from './navigation/toolRegistry.ts';
+import { OPEN_TOOL_EVENT, type OpenToolDetail, isLocked, loadTools, openTool, toolAccepts } from './navigation/toolRegistry.ts';
+import { kindsOf } from './navigation/fileKinds.ts';
+import { installLaunchFiles, type LaunchAction } from './engine/launchFiles.ts';
 import { isProMode, isTourDone, PREFS_EVENT, setProMode, setTourDone, getSelfDestructMinutes, nextSelfDestruct, setSelfDestructMinutes } from './navigation/prefs.ts';
 import { clearPending } from './navigation/intake.ts';
 import { urlRegistry } from './utils/urlRegistry';
@@ -91,6 +93,13 @@ const WatchFolders = React.lazy(() => import('./components/WatchFolders/WatchFol
 
 // Master Categories
 export type MasterCategory = 'universal' | 'documents' | 'images' | 'media' | 'data' | 'privacy' | 'workflows';
+
+/** The tool each right-click menu action opens; "open" shows the suggestions instead. */
+const LAUNCH_TOOL: Partial<Record<LaunchAction, string>> = {
+  convert: 'universal',
+  'compress-pdf': 'pdf:compress',
+  clean: 'privacy:metadata',
+};
 
 // Sub-tools for each category
 export type DocumentsSubTool = 'studio' | 'ebooks';
@@ -349,6 +358,29 @@ export const App: React.FC = () => {
       flushSync(() => setIsDark(next));
     }, origin);
   };
+
+  // Files opened from Explorer's right-click menu or "Open with" (desktop app only).
+  useEffect(
+    () =>
+      installLaunchFiles(
+        ({ action, files }) => {
+          const suggest = () => setSmartDrop({ files, source: 'open' });
+          const id = LAUNCH_TOOL[action];
+          if (!id) return suggest();
+          void loadTools()
+            .then((all) => {
+              const tool = all.find((t) => t.id === id);
+              const kinds = kindsOf(files);
+              // A tool that can't take these files (Compress PDF on a photo): offer the ones that can.
+              if (tool && !isLocked(tool) && kinds.every((k) => toolAccepts(tool, k))) openTool(tool, files);
+              else suggest();
+            })
+            .catch(suggest);
+        },
+        (message) => toast(message)
+      ),
+    []
+  );
 
   // Palette and smart drop navigate here: category, then the sub-tool inside it.
   useEffect(() => {

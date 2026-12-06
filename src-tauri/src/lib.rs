@@ -2,6 +2,7 @@ pub mod cad_raw;
 pub mod capture;
 pub mod compliance;
 pub mod ffmpeg;
+pub mod launch_files;
 pub mod media_jobs;
 pub mod office;
 pub mod watch_folders;
@@ -591,6 +592,12 @@ fn with_app_chrome<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // One window: starting the app again (a right-click menu action, "Open with", a
+        // shortcut) hands its files to the open window instead. Must be the first plugin.
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            launch_files::on_second_instance(app, args, cwd);
+        }))
+        .manage(launch_files::LaunchState::default())
         // Signed self-updates: the app fetches only GitHub's latest.json and the signed
         // installer it names, and refuses any download whose signature does not match the
         // public key in tauri.conf.json. The frontend decides when to check (and can be told not to).
@@ -598,6 +605,8 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
             remove_stale_service_workers(app);
+            let args: Vec<String> = std::env::args_os().map(|a| a.to_string_lossy().into_owned()).collect();
+            launch_files::handle_args(app.handle(), &args, std::env::current_dir().ok().as_deref());
             // The window is declared with "create": false so it opens only after the clean-up.
             if let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main") {
                 let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), config)?;
@@ -620,7 +629,9 @@ pub fn run() {
             media_jobs::media_job_run,
             media_jobs::media_job_read,
             media_jobs::media_job_cancel,
-            media_jobs::media_job_cleanup
+            media_jobs::media_job_cleanup,
+            launch_files::launch_requests_take,
+            launch_files::launch_file_read
         ])
         .run(tauri::generate_context!())
         .expect("error while running ZeroEgress desktop application");
