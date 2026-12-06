@@ -223,11 +223,12 @@ export const App: React.FC = () => {
   }, []);
 
   const scrollNav = (direction: 'left' | 'right') => {
-    if (navRef.current) {
-      const delta = direction === 'left' ? -220 : 220;
-      navRef.current.scrollBy({ left: delta, behavior: 'smooth' });
-      setTimeout(checkNavScroll, 250);
-    }
+    const nav = navRef.current;
+    if (!nav) return;
+    // A page at a time (keeping a little overlap for context), so one click reveals
+    // everything that was hidden; the browser stops at the end of the list.
+    const page = Math.max(220, nav.clientWidth - 120);
+    nav.scrollBy({ left: direction === 'left' ? -page : page, behavior: 'smooth' });
   };
 
   const handleNavWheel = (e: React.WheelEvent) => {
