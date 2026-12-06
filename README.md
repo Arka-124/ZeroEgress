@@ -103,10 +103,10 @@ place, and from v3.10 the app updates itself.
 > release has a `SHA256SUMS.txt`. Check your download against it:
 >
 > ```powershell
-> Get-FileHash .\ZeroEgress_5.0.0_x64-setup.exe -Algorithm SHA256
+> Get-FileHash .\ZeroEgress_5.2.0_x64-setup.exe -Algorithm SHA256
 > ```
 > ```bash
-> shasum -a 256 ZeroEgress_5.0.0_aarch64.dmg
+> shasum -a 256 ZeroEgress_5.2.0_aarch64.dmg
 > ```
 
 ## Privacy: what goes over the network
