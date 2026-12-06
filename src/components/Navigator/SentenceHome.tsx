@@ -88,7 +88,7 @@ const LockTag: React.FC = () => (
  * full list opens as a submenu when you hover (or focus, or click) "All 36 PDF tools".
  * Picking a tool opens its page directly.
  */
-const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; active?: MasterCategory }> = ({ tools, active }) => {
+const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; current?: string }> = ({ tools, current }) => {
   const [open, setOpen] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -147,6 +147,10 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; active?: Mast
   const home = tools?.get('universal');
   const toolCount = (home ? 1 : 0) + columns.reduce((n, c) => n + c.total, 0);
 
+  // "You are here": the tool open right now is filled with ink, like a selected row.
+  const here = '!bg-[var(--ze-ink)] !text-[var(--ze-paper)] !no-underline font-semibold';
+  const currentInRest = pdfRest.some((t) => t.id === current);
+
   const pick = (t: ToolDef) => {
     setOpen(false);
     openTool(t);
@@ -179,7 +183,7 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; active?: Mast
   };
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
-  const item = 'block w-full py-1 text-left text-[13px] leading-snug text-zinc-300 outline-none hover:text-accent focus-visible:text-accent hover:underline underline-offset-4 cursor-pointer';
+  const item = 'block w-full py-1 px-2 -mx-2 text-left text-[13px] leading-snug text-zinc-300 outline-none hover:text-accent focus-visible:text-accent hover:underline underline-offset-4 cursor-pointer';
 
   return (
     <div ref={wrap} className="relative">
@@ -203,15 +207,14 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; active?: Mast
           className="ze-folder animate-pop-in absolute right-0 top-full z-50 mt-2 w-[min(96vw,1080px)] origin-top-right p-5"
         >
           {!tools && <p className="ze-label text-zinc-500">Loading tools…</p>}
-          {home && (
+          {home && current !== 'universal' && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-[var(--ze-line)] pb-4">
               {/* Home: the Universal Converter, where the app opens. */}
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => pick(home)}
-                aria-current={active === 'universal' ? 'page' : undefined}
-                className={active === 'universal' ? 'ze-btn-ink h-9 px-4 text-sm cursor-pointer' : 'ze-btn-line h-9 px-4 text-sm cursor-pointer'}
+                className="ze-btn-line h-9 px-4 text-sm cursor-pointer"
               >
                 <Home className="h-4 w-4" />
                 Home · Universal Converter
@@ -221,19 +224,22 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; active?: Mast
           )}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-5">
             {columns.map((col) => {
-              const open = col.cat === active;
               return (
-              <div
-                key={col.cat}
-                aria-current={open ? 'page' : undefined}
-                className={`min-w-0 px-2.5 pb-2 pt-2 border-t-[3px] ${open ? 'border-accent bg-[var(--ze-paper)]' : 'border-transparent'}`}
-              >
-                <p className={`ze-label ${open ? 'text-accent' : 'text-zinc-500'}`}>
+              <div key={col.cat} className="min-w-0 px-2.5 pb-2">
+                <p className="ze-label text-zinc-500">
                   {col.no} · {col.total} {col.total === 1 ? 'tool' : 'tools'}
                 </p>
                 <p className="mt-1 mb-1.5 pb-1.5 text-sm font-bold text-zinc-100 border-b border-[var(--glass-hairline)]">{CATEGORY_LABEL[col.cat]}</p>
                 {[...col.own, ...col.picks].map((t) => (
-                  <button key={t.id} type="button" role="menuitem" title={t.description} onClick={() => pick(t)} className={item}>
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="menuitem"
+                    title={t.description}
+                    onClick={() => pick(t)}
+                    aria-current={t.id === current ? 'page' : undefined}
+                    className={t.id === current ? `${item} ${here}` : item}
+                  >
                     {t.title}
                     {isLocked(t) && <span className="ml-1 text-[10px] text-zinc-500">· desktop</span>}
                   </button>
@@ -251,7 +257,11 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; active?: Mast
                         pdfOpen ? 'bg-[var(--ze-ink)] text-[var(--ze-paper)]' : 'text-accent hover:bg-[var(--ze-ink)] hover:text-[var(--ze-paper)]'
                       }`}
                     >
-                      {pdfRest.length} more PDF tools
+                      <span>
+                        {pdfRest.length} more PDF tools
+                        {/* The open tool is in here: say so on the button too. */}
+                        {currentInRest && <span className="ml-1.5 inline-block h-1.5 w-1.5 bg-accent align-middle" aria-label="(the open tool is in this list)" />}
+                      </span>
                       <ChevronRight className="h-3.5 w-3.5" />
                     </button>
 
@@ -269,7 +279,15 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; active?: Mast
                             <div key={group} className="min-w-0">
                               <p className="ze-label text-zinc-500 mb-1">{group}</p>
                               {list.map((t) => (
-                                <button key={t.id} type="button" role="menuitem" title={t.description} onClick={() => pick(t)} className={item}>
+                                <button
+                    key={t.id}
+                    type="button"
+                    role="menuitem"
+                    title={t.description}
+                    onClick={() => pick(t)}
+                    aria-current={t.id === current ? 'page' : undefined}
+                    className={t.id === current ? `${item} ${here}` : item}
+                  >
                                   {t.title}
                                   {isLocked(t) && <span className="ml-1 text-[10px] text-zinc-500">· desktop</span>}
                                 </button>
@@ -295,7 +313,7 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; active?: Mast
  * "I want to ___ this ___." with the three best tools for that sentence. It sits above the
  * folder tabs on every tab; the ALL TOOLS dropdown beside it lists everything else.
  */
-export const SentenceHome: React.FC<{ activeCategory?: MasterCategory }> = ({ activeCategory }) => {
+export const SentenceHome: React.FC<{ currentToolId?: string }> = ({ currentToolId }) => {
   const [tools, setTools] = useState<Map<string, ToolDef> | null>(null);
   const [verbIndex, setVerbIndex] = useState(0);
   const [nounIndex, setNounIndex] = useState(0);
@@ -316,7 +334,7 @@ export const SentenceHome: React.FC<{ activeCategory?: MasterCategory }> = ({ ac
     <section aria-label="Start here" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="ze-label text-zinc-500">↳ Click the coloured words to change them</p>
-        <AllToolsMenu tools={tools} active={activeCategory} />
+        <AllToolsMenu tools={tools} current={currentToolId} />
       </div>
 
       <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.08] tracking-[-0.035em] text-zinc-100">

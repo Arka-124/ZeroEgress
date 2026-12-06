@@ -33,7 +33,7 @@ import { SmartDrop, type SmartDropRequest } from './components/Navigator/SmartDr
 import { QuickLook } from './components/Navigator/QuickLook.tsx';
 import { ShortcutSheet } from './components/Navigator/ShortcutSheet.tsx';
 import { FirstRunTour } from './components/Navigator/FirstRunTour.tsx';
-import { OPEN_TOOL_EVENT, type OpenToolDetail, isLocked, loadTools, openTool, toolAccepts } from './navigation/toolRegistry.ts';
+import { OPEN_TOOL_EVENT, PDF_TOOL_SHOWN_EVENT, type OpenToolDetail, getShownPdfTool, isLocked, loadTools, openTool, toolAccepts } from './navigation/toolRegistry.ts';
 import { kindsOf } from './navigation/fileKinds.ts';
 import { installLaunchFiles, type LaunchAction } from './engine/launchFiles.ts';
 import { isProMode, isTourDone, PREFS_EVENT, setProMode, setTourDone, getSelfDestructMinutes, nextSelfDestruct, setSelfDestructMinutes } from './navigation/prefs.ts';
@@ -142,6 +142,14 @@ export const App: React.FC = () => {
   const [mediaSubTool, setMediaSubTool] = useState<MediaSubTool>('gif_frames');
   const [dataSubTool, setDataSubTool] = useState<DataSubTool>('archives');
   const [privacySubTool, setPrivacySubTool] = useState<PrivacySubTool>('xray');
+
+  // The PDF tool open inside PDF Studio (if any), for the ALL TOOLS menu's "you are here" mark.
+  const [shownPdfTool, setShownPdfToolState] = useState<string | null>(() => getShownPdfTool());
+  useEffect(() => {
+    const sync = () => setShownPdfToolState(getShownPdfTool());
+    window.addEventListener(PDF_TOOL_SHOWN_EVENT, sync);
+    return () => window.removeEventListener(PDF_TOOL_SHOWN_EVENT, sync);
+  }, []);
 
   // Modals & UI State
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
@@ -575,7 +583,25 @@ export const App: React.FC = () => {
       {/* Main Container */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-6 sm:py-8 space-y-6 sm:space-y-8">
         {/* The sentence sits above the folder tabs on every tab, with the ALL TOOLS menu. */}
-        <SentenceHome activeCategory={activeCategory} />
+        <SentenceHome
+          currentToolId={
+            activeCategory === 'universal'
+              ? 'universal'
+              : activeCategory === 'documents'
+                ? docSubTool === 'studio'
+                  ? shownPdfTool ? `pdf:${shownPdfTool}` : 'documents:studio'
+                  : `documents:${docSubTool}`
+                : activeCategory === 'images'
+                  ? `images:${imgSubTool}`
+                  : activeCategory === 'media'
+                    ? `media:${mediaSubTool}`
+                    : activeCategory === 'data'
+                      ? `data:${dataSubTool}`
+                      : activeCategory === 'privacy'
+                        ? `privacy:${privacySubTool}`
+                        : `workflows:${workflowSubTool}`
+          }
+        />
 
         <NativeToolsBanner />
 

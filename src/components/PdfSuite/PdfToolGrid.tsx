@@ -3,7 +3,7 @@ import { ArrowLeft, Search } from 'lucide-react';
 import { webLimitsApply } from '../../engine/webLimits';
 import { PDF_TOOLS, type Group } from './pdfTools';
 import { DesktopGate, DesktopOnlyBadge } from '../WebLimits';
-import { OPEN_PDF_TOOL_EVENT, clearRequestedPdfTool, peekRequestedPdfTool } from '../../navigation/toolRegistry';
+import { OPEN_PDF_TOOL_EVENT, clearRequestedPdfTool, peekRequestedPdfTool, setShownPdfTool } from '../../navigation/toolRegistry';
 import { recordRecent } from '../../navigation/prefs';
 
 const GROUP_ORDER: Group[] = ['Organize', 'Optimize', 'Convert to PDF', 'Convert from PDF', 'Edit & sign', 'Security', 'Intelligence & automation'];
@@ -38,6 +38,10 @@ export const PdfToolGrid: React.FC<{ initialTool?: string }> = ({ initialTool })
     window.addEventListener(OPEN_PDF_TOOL_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_PDF_TOOL_EVENT, onOpen);
   }, []);
+
+  // Tell the ALL TOOLS menu which PDF tool is open, so it can mark it.
+  useEffect(() => setShownPdfTool(active), [active]);
+  useEffect(() => () => setShownPdfTool(null), []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

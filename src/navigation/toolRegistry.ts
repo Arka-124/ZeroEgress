@@ -115,6 +115,16 @@ export const OPEN_PDF_TOOL_EVENT = 'zeroegress:open-pdf-tool';
 
 let requestedPdfTool: string | null = null;
 
+/** The PDF tool PDF Studio is showing right now (null: its grid, or not mounted). */
+export const PDF_TOOL_SHOWN_EVENT = 'zeroegress:pdf-tool-shown';
+let shownPdfTool: string | null = null;
+export const getShownPdfTool = (): string | null => shownPdfTool;
+export function setShownPdfTool(id: string | null): void {
+  if (shownPdfTool === id) return;
+  shownPdfTool = id;
+  window.dispatchEvent(new Event(PDF_TOOL_SHOWN_EVENT));
+}
+
 /**
  * PDF Studio reads this when it mounts after a navigation. Reading is side-effect free
  * because React may render (and throw away) a suspended first attempt; the grid clears
