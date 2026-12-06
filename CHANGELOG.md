@@ -8,6 +8,12 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [5.1] - 2026-12-06 (Minor)
+### Fixed
+- Bug fixes.
+
+---
+
 ## [5.0] - 2026-12-06 (Major)
 ### Added
 - **A new look: paper by day, night shift by night.** The website and the desktop app now match the ZeroEgress Portal. Day mode is ruled paper with black ink and red for proof; night shift is violet-black with UV light. Corners are square, labels are typewriter capitals, and the glass is gone.
