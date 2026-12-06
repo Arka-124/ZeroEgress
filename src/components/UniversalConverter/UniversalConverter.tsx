@@ -40,6 +40,7 @@ import { WebLimitsHint } from '../WebLimits';
 import { SelfDestructTimer } from '../Privacy/SelfDestruct';
 import { BeforeAfter } from '../ui/motion/BeforeAfter';
 import { NextSteps } from '../Navigator/NextSteps';
+import { useFitViewport } from '../../utils/useFitViewport';
 
 interface QueueItem {
   id: string;
@@ -79,6 +80,7 @@ export const UniversalConverter: React.FC = () => {
   const [isPackagingZip, setIsPackagingZip] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const dropRef = useRef<HTMLDivElement | null>(null);
 
   // Clean up object URLs on unmount or item removal
   useEffect(() => {
@@ -91,6 +93,8 @@ export const UniversalConverter: React.FC = () => {
 
   // The web app's queue holds WEB_LIMITS.maxFiles files (finished ones keep their output in memory).
   const queueLength = useRef(0);
+  // While empty, the drop zone fills the window (no scrolling in a small one).
+  useFitViewport(dropRef, queue.length === 0);
   useEffect(() => {
     queueLength.current = queue.length;
   }, [queue]);
@@ -330,6 +334,7 @@ export const UniversalConverter: React.FC = () => {
 
       {/* Universal Dropzone */}
       <div
+        ref={dropRef}
         onClick={() => fileInputRef.current?.click()}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {

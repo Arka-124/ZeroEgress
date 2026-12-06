@@ -8,6 +8,12 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [4.5] - 2026-12-06 (Minor)
+### Changed
+- **Drop zones fit the window.** In the website and the desktop app, an empty drop zone now sizes itself to the window: in a normal window it shrinks so the header, the tool and the footer fit without scrolling, and full screen or maximised it grows to fill the space between the top and bottom bars. In a very short window it keeps its usual size and the page scrolls as before, and once you add files it returns to its compact size so the file list has room. This applies to the Universal Converter and to every tool that uses the shared drop zone.
+
+---
+
 ## [4.4] - 2026-12-06 (Minor)
 ### Changed
 - **Round glass window buttons.** Minimise, maximise and close in the Windows desktop app are now round glass buttons: a faint glass disc at rest, brighter glass with a lit rim on hover, and red for close. Their icons are redrawn to match the header's other icons, with a rounded square for maximise and two overlapping squares for restore. Both light and dark themes have their own glass.

@@ -6,6 +6,7 @@ import { DotField } from './motion/DotField.tsx';
 import { VaultEmblem } from './motion/VaultEmblem.tsx';
 import { registerReceiver } from '../../navigation/intake.ts';
 import { tintFromFiles } from './glass/ambientTint';
+import { useFitViewport } from '../../utils/useFitViewport';
 
 export interface DropzoneProps {
   onFilesSelected: (files: File[]) => void;
@@ -29,6 +30,8 @@ export const Dropzone: React.FC<DropzoneProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dropzoneRef = useRef<HTMLDivElement>(null);
+  // Fills the window when it is the main thing on the page; keeps its size when other content follows.
+  useFitViewport(dropzoneRef);
   const showVideoLimit = Boolean(accept && /video/i.test(accept));
 
   const handleDragOver = (e: React.DragEvent) => {

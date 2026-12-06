@@ -949,3 +949,13 @@ html.ze-window-blurred .window-controls { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
   .window-progress > span { transition: none; }
 }
+
+/* A placeholder sized to the window by useFitViewport: content centred, and padding that
+   tightens in short windows so it still fits. */
+.ze-fit {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: clamp(0.5rem, 2vh, 3rem) !important;
+  padding-bottom: clamp(0.5rem, 2vh, 3rem) !important;
+}
