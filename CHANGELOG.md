@@ -8,6 +8,12 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [5.2] - 2026-12-06 (Minor)
+### Changed
+- Decorative colour is now ink: tool icons, badges and notices no longer use amber or orange. Amber stays for warnings.
+
+---
+
 ## [5.1] - 2026-12-06 (Minor)
 ### Fixed
 - Bug fixes.

@@ -1,6 +1,6 @@
 [package]
 name = "zeroegress"
-version = "5.1.0"
+version = "5.2.0"
 description = "ZeroEgress — Air-Gapped Client-Side File Utilities"
 authors = ["ZeroEgress Team"]
 edition = "2021"
