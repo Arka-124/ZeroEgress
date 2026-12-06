@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronRight, Home } from 'lucide-react';
 import type { MasterCategory } from '../../App.tsx';
 import { CATEGORY_LABEL, isLocked, loadTools, openTool, type ToolDef } from '../../navigation/toolRegistry';
 import { SENTENCE_VERBS } from '../../navigation/sentences';
 
-/** Tab order, so the grid's columns carry the same case numbers as the folder tabs. */
+/** Tab order, so the menu's columns carry the same case numbers as the folder tabs.
+ *  The Universal Converter (case 01) is the Home button at the top of the menu instead. */
 const CATEGORY_ORDER: MasterCategory[] = ['universal', 'documents', 'images', 'media', 'data', 'privacy', 'workflows'];
+/** The most used PDF tools, listed in the menu itself; the submenu has all of them. */
+const PDF_PICKS = ['pdf:compress', 'pdf:merge', 'pdf:split', 'pdf:organize', 'pdf:pdf-to-word', 'pdf:jpg-to-pdf', 'pdf:edit', 'pdf:sign', 'pdf:protect', 'pdf:ocr'];
 
 /** A word in the sentence that opens a short list of alternatives. */
 const WordPicker: React.FC<{
@@ -85,7 +88,7 @@ const LockTag: React.FC = () => (
  * full list opens as a submenu when you hover (or focus, or click) "All 36 PDF tools".
  * Picking a tool opens its page directly.
  */
-const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null }> = ({ tools }) => {
+const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null; active?: MasterCategory }> = ({ tools, active }) => {
   const [open, setOpen] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -118,10 +121,12 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null }> = ({ tools 
     const all = [...tools.values()];
     return CATEGORY_ORDER.map((cat, i) => {
       const inCat = all.filter((t) => t.category === cat);
+      // "PDF Studio" is the place the PDF tools live, not a tool of its own: not listed or counted.
       const own = inCat.filter((t) => !t.pdfTool && t.id !== 'documents:studio');
       const pdf = inCat.filter((t) => t.pdfTool);
-      return { cat, no: String(i + 1).padStart(2, '0'), own, pdf, total: inCat.length };
-    });
+      const picks = cat === 'documents' ? PDF_PICKS.map((id) => tools.get(id)).filter((t): t is ToolDef => !!t) : [];
+      return { cat, no: String(i + 1).padStart(2, '0'), own, picks, pdf, total: own.length + pdf.length };
+    }).filter((c) => c.cat !== 'universal');
   }, [tools]);
 
   /** PDF Studio's tools, grouped as in the studio ("Organize", "Optimize", …). */
@@ -133,6 +138,9 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null }> = ({ tools 
     }
     return [...groups.entries()];
   }, [columns]);
+
+  const home = tools?.get('universal');
+  const toolCount = (home ? 1 : 0) + columns.reduce((n, c) => n + c.total, 0);
 
   const pick = (t: ToolDef) => {
     setOpen(false);
@@ -163,7 +171,7 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null }> = ({ tools 
           open ? 'bg-[var(--ze-ink)] text-[var(--ze-paper)]' : 'text-zinc-100 hover:bg-[var(--ze-card)]'
         }`}
       >
-        All tools{tools ? ` · ${tools.size}` : ''}
+        All tools{tools ? ` · ${toolCount}` : ''}
         <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
@@ -174,14 +182,36 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null }> = ({ tools 
           className="ze-folder animate-pop-in absolute right-0 top-full z-50 mt-2 w-[min(96vw,1080px)] origin-top-right p-5"
         >
           {!tools && <p className="ze-label text-zinc-500">Loading tools…</p>}
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-x-5 gap-y-5">
-            {columns.map((col) => (
-              <div key={col.cat} className="min-w-0">
-                <p className="ze-label text-zinc-500">
+          {home && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-[var(--ze-line)] pb-4">
+              {/* Home: the Universal Converter, where the app opens. */}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => pick(home)}
+                aria-current={active === 'universal' ? 'page' : undefined}
+                className={active === 'universal' ? 'ze-btn-ink h-9 px-4 text-sm cursor-pointer' : 'ze-btn-line h-9 px-4 text-sm cursor-pointer'}
+              >
+                <Home className="h-4 w-4" />
+                Home · Universal Converter
+              </button>
+              <p className="ze-label text-zinc-500">Any file to any format · 114 formats</p>
+            </div>
+          )}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-5">
+            {columns.map((col) => {
+              const open = col.cat === active;
+              return (
+              <div
+                key={col.cat}
+                aria-current={open ? 'page' : undefined}
+                className={`min-w-0 px-2.5 pb-2 pt-2 border-t-[3px] ${open ? 'border-accent bg-[var(--ze-paper)]' : 'border-transparent'}`}
+              >
+                <p className={`ze-label ${open ? 'text-accent' : 'text-zinc-500'}`}>
                   {col.no} · {col.total} {col.total === 1 ? 'tool' : 'tools'}
                 </p>
                 <p className="mt-1 mb-1.5 pb-1.5 text-sm font-bold text-zinc-100 border-b border-[var(--glass-hairline)]">{CATEGORY_LABEL[col.cat]}</p>
-                {col.own.map((t) => (
+                {[...col.own, ...col.picks].map((t) => (
                   <button key={t.id} type="button" role="menuitem" title={t.description} onClick={() => pick(t)} className={item}>
                     {t.title}
                     {isLocked(t) && <span className="ml-1 text-[10px] text-zinc-500">· desktop</span>}
@@ -196,7 +226,7 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null }> = ({ tools 
                       aria-expanded={pdfOpen}
                       onClick={() => setPdfOpen((o) => !o)}
                       onFocus={showPdf}
-                      className={`ze-label mt-1 flex w-full items-center justify-between gap-1 py-1.5 px-2 -mx-2 cursor-pointer outline-none ${
+                      className={`ze-label mt-1 flex w-full items-center justify-between gap-1 py-1.5 px-2 -mx-2 whitespace-nowrap cursor-pointer outline-none ${
                         pdfOpen ? 'bg-[var(--ze-ink)] text-[var(--ze-paper)]' : 'text-accent hover:bg-[var(--ze-ink)] hover:text-[var(--ze-paper)]'
                       }`}
                     >
@@ -229,7 +259,8 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null }> = ({ tools 
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -241,7 +272,7 @@ const AllToolsMenu: React.FC<{ tools: Map<string, ToolDef> | null }> = ({ tools 
  * "I want to ___ this ___." with the three best tools for that sentence. It sits above the
  * folder tabs on every tab; the ALL TOOLS dropdown beside it lists everything else.
  */
-export const SentenceHome: React.FC = () => {
+export const SentenceHome: React.FC<{ activeCategory?: MasterCategory }> = ({ activeCategory }) => {
   const [tools, setTools] = useState<Map<string, ToolDef> | null>(null);
   const [verbIndex, setVerbIndex] = useState(0);
   const [nounIndex, setNounIndex] = useState(0);
@@ -262,7 +293,7 @@ export const SentenceHome: React.FC = () => {
     <section aria-label="Start here" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="ze-label text-zinc-500">↳ Click the coloured words to change them</p>
-        <AllToolsMenu tools={tools} />
+        <AllToolsMenu tools={tools} active={activeCategory} />
       </div>
 
       <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.08] tracking-[-0.035em] text-zinc-100">

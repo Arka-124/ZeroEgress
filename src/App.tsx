@@ -575,7 +575,7 @@ export const App: React.FC = () => {
       {/* Main Container */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-6 sm:py-8 space-y-6 sm:space-y-8">
         {/* The sentence sits above the folder tabs on every tab, with the ALL TOOLS menu. */}
-        <SentenceHome />
+        <SentenceHome activeCategory={activeCategory} />
 
         <NativeToolsBanner />
 
