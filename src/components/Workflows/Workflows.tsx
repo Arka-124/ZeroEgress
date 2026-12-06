@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Copy, Download, Link2, Plus, Save, Sparkles, Trash2, Upload, Workflow as WorkflowIcon } from 'lucide-react';
 import { Button } from '../ui/Button';
 import {
@@ -102,22 +102,22 @@ export const Workflows: React.FC = () => {
     }
   };
 
+  const onIncoming = useEffectEvent(() => {
+    const r = peekRecipe();
+    if (!r) return;
+    clearRecipe();
+    open(r, 'From link');
+    setDirty(true);
+  });
+
   // A recipe link opened this screen: show it once mounted, then forget it.
   useEffect(() => {
     if (peekRecipe()) {
       clearRecipe();
       toast('Recipe from the link is ready. Check the steps, then save or run it.', 'ok');
     }
-    const onIncoming = () => {
-      const r = peekRecipe();
-      if (!r) return;
-      clearRecipe();
-      open(r, 'From link');
-      setDirty(true);
-    };
     window.addEventListener(INCOMING_RECIPE_EVENT, onIncoming);
     return () => window.removeEventListener(INCOMING_RECIPE_EVENT, onIncoming);
-    // Mount-time listener: open() only uses stable setters.
   }, []);
 
   // Ctrl/⌘+Z and Ctrl/⌘+Shift+Z (or Ctrl+Y) walk the timeline, except while typing.

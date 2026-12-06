@@ -11,7 +11,7 @@ const TOKENS = ['{name}', '{date}', '{time}', '{n}', '{ext}'];
 export const NamingRulesDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   useEscapeKey(true, onClose);
   const [rules, setRules] = useState<NamingRules>(loadNaming);
-  const now = new Date();
+  const [now] = useState(() => new Date());
   const set = (p: Partial<NamingRules>) => setRules((r) => ({ ...r, ...p }));
 
   return (

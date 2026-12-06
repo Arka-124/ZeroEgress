@@ -13,7 +13,6 @@ fi
 if [ $# -eq 0 ]; then
     open -a "$APP_PATH"
 else
-    for file in "$@"; do
-        open -a "$APP_PATH" --args "$file"
-    done
+    # One start with every selected file; a running window picks them up as one batch.
+    open -n -a "$APP_PATH" --args "$@"
 fi

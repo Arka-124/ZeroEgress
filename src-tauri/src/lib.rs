@@ -18,12 +18,10 @@ include!(concat!(env!("OUT_DIR"), "/root_pubkey.rs"));
 pub struct SystemCapabilities {
     pub os: String,
     pub arch: String,
-    pub is_air_gapped: bool,
     pub engine_type: String,
     pub ffmpeg_cli_available: bool,
     pub headless_browser_available: bool,
     pub headless_browser_path: Option<String>,
-    pub pro_entitlements_supported: bool,
     pub hardware_acceleration: ffmpeg::HardwareAccelerationStatus,
 }
 
@@ -55,9 +53,10 @@ pub struct NativeLicenseResult {
 /// Unified Request structure for uncapped CloudConvert native conversions
 #[derive(Debug, Serialize, Deserialize)]
 pub struct NativeConversionRequest {
-    pub operation: String, // "office_to_pdf", "cad_dxf", "camera_raw", "pdf_redact", "pdfa_compliance", "forensic_hash", "website_capture"
+    pub operation: String, // "office_to_pdf", "cad_dxf", "camera_raw", "pdfa_compliance", "forensic_hash", "website_capture"
+    /// A file the user opened from outside the app (Explorer, Finder, a file manager),
+    /// or the page address for `website_capture`. Any other path is refused.
     pub input_path: Option<String>,
-    pub output_path: Option<String>,
     pub input_bytes: Option<Vec<u8>>,
     pub file_name: String,
     pub target_format: String,
@@ -79,15 +78,21 @@ pub struct NativeConversionResponse {
 /// Unified IPC endpoint connecting UI requests to compiled Rust native pipelines
 #[tauri::command]
 async fn execute_native_conversion(
+    launch: tauri::State<'_, launch_files::LaunchState>,
     request: NativeConversionRequest,
 ) -> Result<NativeConversionResponse, String> {
     let start = std::time::Instant::now();
 
-    // Determine input bytes (from disk path if streaming or from payload)
-    let raw_bytes: Option<Vec<u8>> = if let Some(ref path) = request.input_path {
-        fs::read(path).ok()
-    } else {
-        request.input_bytes.clone()
+    // The webview may only name a file the user opened from outside the app; anything
+    // else arrives as bytes. Results come back as bytes too, never written to a named path.
+    let raw_bytes: Option<Vec<u8>> = match request.input_path {
+        Some(ref path) if request.operation != "website_capture" => {
+            if !launch.is_allowed(Path::new(path)) {
+                return Err("This file was not opened from outside the app.".to_string());
+            }
+            Some(fs::read(path).map_err(|e| format!("Could not read the file: {e}"))?)
+        }
+        _ => request.input_bytes.clone(),
     };
 
     match request.operation.as_str() {
@@ -98,14 +103,11 @@ async fn execute_native_conversion(
             let stem = Path::new(&request.file_name).file_stem().unwrap_or_default().to_string_lossy();
             let out_name = format!("{stem}.pdf");
 
-            if let Some(ref out_p) = request.output_path {
-                let _ = fs::write(out_p, &pdf_bytes);
-            }
 
             Ok(NativeConversionResponse {
                 success: true,
                 output_file_name: out_name,
-                output_path: request.output_path,
+                output_path: None,
                 output_bytes: Some(pdf_bytes),
                 duration_ms: start.elapsed().as_millis() as u64,
                 details: Some("Converted with Native Office Vectorized Engine".to_string()),
@@ -123,13 +125,10 @@ async fn execute_native_conversion(
                 let svg_str = drawing.to_svg();
                 let out_bytes = svg_str.into_bytes();
                 let out_name = format!("{stem}.svg");
-                if let Some(ref out_p) = request.output_path {
-                    let _ = fs::write(out_p, &out_bytes);
-                }
                 Ok(NativeConversionResponse {
                     success: true,
                     output_file_name: out_name,
-                    output_path: request.output_path,
+                    output_path: None,
                     output_bytes: Some(out_bytes),
                     duration_ms: start.elapsed().as_millis() as u64,
                     details: Some(format!("Parsed {} CAD primitives into SVG", drawing.entities.len())),
@@ -138,13 +137,10 @@ async fn execute_native_conversion(
             } else {
                 let pdf_bytes = drawing.to_vector_pdf(&request.file_name)?;
                 let out_name = format!("{stem}_blueprint.pdf");
-                if let Some(ref out_p) = request.output_path {
-                    let _ = fs::write(out_p, &pdf_bytes);
-                }
                 Ok(NativeConversionResponse {
                     success: true,
                     output_file_name: out_name,
-                    output_path: request.output_path,
+                    output_path: None,
                     output_bytes: Some(pdf_bytes),
                     duration_ms: start.elapsed().as_millis() as u64,
                     details: Some(format!("Rendered {} CAD primitives to Vector PDF", drawing.entities.len())),
@@ -159,44 +155,14 @@ async fn execute_native_conversion(
             let stem = Path::new(&request.file_name).file_stem().unwrap_or_default().to_string_lossy();
             let out_name = format!("{stem}_preview.jpg");
 
-            if let Some(ref out_p) = request.output_path {
-                let _ = fs::write(out_p, &jpeg_bytes);
-            }
 
             Ok(NativeConversionResponse {
                 success: true,
                 output_file_name: out_name,
-                output_path: request.output_path,
+                output_path: None,
                 output_bytes: Some(jpeg_bytes),
                 duration_ms: start.elapsed().as_millis() as u64,
                 details: Some("Extracted full-resolution Camera RAW frame".to_string()),
-                error: None,
-            })
-        }
-
-        "pdf_redact" => {
-            let bytes = raw_bytes.ok_or_else(|| "No PDF bytes provided".to_string())?;
-            let search_terms: Vec<String> = request.options
-                .and_then(|o| o.get("search_terms").and_then(|t| serde_json::from_value(t.clone()).ok()))
-                .unwrap_or_default();
-            let redact_vectors = true;
-            let redact_images = false;
-
-            let out_bytes = compliance::redact_pdf_destructive(&bytes, &search_terms, redact_vectors, redact_images)?;
-            let stem = Path::new(&request.file_name).file_stem().unwrap_or_default().to_string_lossy();
-            let out_name = format!("{stem}_redacted.pdf");
-
-            if let Some(ref out_p) = request.output_path {
-                let _ = fs::write(out_p, &out_bytes);
-            }
-
-            Ok(NativeConversionResponse {
-                success: true,
-                output_file_name: out_name,
-                output_path: request.output_path,
-                output_bytes: Some(out_bytes),
-                duration_ms: start.elapsed().as_millis() as u64,
-                details: Some("Destructive PDF DOM vector & text purge completed".to_string()),
                 error: None,
             })
         }
@@ -207,14 +173,11 @@ async fn execute_native_conversion(
             let stem = Path::new(&request.file_name).file_stem().unwrap_or_default().to_string_lossy();
             let out_name = format!("{stem}_PDFA.pdf");
 
-            if let Some(ref out_p) = request.output_path {
-                let _ = fs::write(out_p, &out_bytes);
-            }
 
             Ok(NativeConversionResponse {
                 success: true,
                 output_file_name: out_name,
-                output_path: request.output_path,
+                output_path: None,
                 output_bytes: Some(out_bytes),
                 duration_ms: start.elapsed().as_millis() as u64,
                 details: Some("Archival ISO 19005-1 PDF/A-1b metadata and OutputIntent added".to_string()),
@@ -230,14 +193,11 @@ async fn execute_native_conversion(
             let stem = Path::new(&request.file_name).file_stem().unwrap_or_default().to_string_lossy();
             let out_name = format!("{stem}_audit_report.json");
 
-            if let Some(ref out_p) = request.output_path {
-                let _ = fs::write(out_p, &out_bytes);
-            }
 
             Ok(NativeConversionResponse {
                 success: true,
                 output_file_name: out_name,
-                output_path: request.output_path,
+                output_path: None,
                 output_bytes: Some(out_bytes),
                 duration_ms: start.elapsed().as_millis() as u64,
                 details: Some(format!("Chain of Custody ID: {}", report.chain_of_custody_id)),
@@ -256,15 +216,12 @@ async fn execute_native_conversion(
             let temp_str = temp_out.to_string_lossy().to_string();
 
             let bytes = capture::capture_url_headless(&url, &temp_str, format).await?;
-            if let Some(ref out_p) = request.output_path {
-                let _ = fs::write(out_p, &bytes);
-            }
             let _ = fs::remove_file(&temp_out);
 
             Ok(NativeConversionResponse {
                 success: true,
                 output_file_name: out_name,
-                output_path: request.output_path,
+                output_path: None,
                 output_bytes: Some(bytes),
                 duration_ms: start.elapsed().as_millis() as u64,
                 details: Some("Local page captured with sandboxed headless browser".to_string()),
@@ -446,15 +403,6 @@ mod license_date_tests {
 }
 
 #[tauri::command]
-fn redact_pdf_vector_native(
-    input_bytes: Vec<u8>,
-    search_terms: Vec<String>,
-    redact_vectors: bool,
-) -> Result<Vec<u8>, String> {
-    compliance::redact_pdf_destructive(&input_bytes, &search_terms, redact_vectors, false)
-}
-
-#[tauri::command]
 fn start_watch_folder_native(
     input_dir: String,
     output_dir: String,
@@ -522,12 +470,10 @@ fn system_capabilities() -> SystemCapabilities {
     SystemCapabilities {
         os: std::env::consts::OS.to_string(),
         arch: std::env::consts::ARCH.to_string(),
-        is_air_gapped: true,
         engine_type: "Tauri Rust Native Architecture".to_string(),
         ffmpeg_cli_available: ffmpeg_exists,
         headless_browser_available: browser.is_some(),
         headless_browser_path: browser.map(str::to_string),
-        pro_entitlements_supported: true,
         hardware_acceleration: hw,
     }
 }
@@ -646,7 +592,6 @@ pub fn run() {
             get_system_capabilities,
             get_hardware_acceleration_status_native,
             verify_license_key_native,
-            redact_pdf_vector_native,
             start_watch_folder_native,
             stop_watch_folder_native,
             get_watch_folders_status_native,

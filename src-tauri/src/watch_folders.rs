@@ -62,9 +62,11 @@ pub fn get_watchers() -> WatcherRegistry {
 enum WatchRule {
     /// Re-encode PNG/JPEG/WebP images to lossless WebP.
     WebP,
-    /// Re-encode PNG/JPEG/WebP images in their own format, which drops EXIF/XMP/ICC metadata.
+    /// Copy PNG/JPEG/WebP images without their EXIF/XMP/text metadata. The pixels are not
+    /// re-encoded, so nothing is lost; colour profiles stay so colours do not shift.
     StripMetadata,
-    /// Extract the audio track of a video or audio file to MP3 with the system FFmpeg.
+    /// Extract the audio track of a video or audio file to MP3 with FFmpeg (the copy bundled
+    /// with the app, or one on the PATH).
     Mp3,
 }
 
@@ -86,33 +88,138 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-/// Decode an image and re-encode it according to `rule`.
+/// Carry out `rule` on an image.
 /// Returns the output bytes and file extension, or None if the file is not a supported image.
 fn process_image(bytes: &[u8], rule: WatchRule) -> Option<(Vec<u8>, &'static str)> {
     use image::ImageFormat;
 
     let source_format = image::guess_format(bytes).ok()?;
-    let (out_format, ext) = match (rule, source_format) {
+    match (rule, source_format) {
         (WatchRule::WebP, ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP) => {
-            (ImageFormat::WebP, "webp")
+            let img = image::load_from_memory_with_format(bytes, source_format).ok()?;
+            // The WebP encoder only accepts 8-bit RGB/RGBA (not 16-bit or grayscale PNGs).
+            let img = image::DynamicImage::ImageRgba8(img.to_rgba8());
+            let mut out = std::io::Cursor::new(Vec::new());
+            img.write_to(&mut out, ImageFormat::WebP).ok()?;
+            Some((out.into_inner(), "webp"))
         }
-        (WatchRule::StripMetadata, ImageFormat::Png) => (ImageFormat::Png, "png"),
-        (WatchRule::StripMetadata, ImageFormat::Jpeg) => (ImageFormat::Jpeg, "jpg"),
-        (WatchRule::StripMetadata, ImageFormat::WebP) => (ImageFormat::WebP, "webp"),
-        _ => return None,
-    };
-
-    let mut img = image::load_from_memory_with_format(bytes, source_format).ok()?;
-    match out_format {
-        // JPEG has no alpha channel.
-        ImageFormat::Jpeg => img = image::DynamicImage::ImageRgb8(img.to_rgb8()),
-        // The WebP encoder only accepts 8-bit RGB/RGBA (not 16-bit or grayscale PNGs).
-        ImageFormat::WebP => img = image::DynamicImage::ImageRgba8(img.to_rgba8()),
-        _ => {}
+        (WatchRule::StripMetadata, ImageFormat::Png) => Some((strip_png(bytes)?, "png")),
+        (WatchRule::StripMetadata, ImageFormat::Jpeg) => Some((strip_jpeg(bytes)?, "jpg")),
+        (WatchRule::StripMetadata, ImageFormat::WebP) => Some((strip_webp(bytes)?, "webp")),
+        _ => None,
     }
-    let mut out = std::io::Cursor::new(Vec::new());
-    img.write_to(&mut out, out_format).ok()?;
-    Some((out.into_inner(), ext))
+}
+
+/// JPEG without EXIF, XMP, IPTC, comments or other APPn segments. Kept: JFIF (APP0), the
+/// ICC colour profile (APP2 "ICC_PROFILE") and Adobe's colour transform (APP14), which
+/// decoders need. The compressed image data is copied byte for byte.
+fn strip_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
+    if bytes.len() < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8 {
+        return None;
+    }
+    let mut out = Vec::with_capacity(bytes.len());
+    out.extend_from_slice(&bytes[..2]);
+    let mut i = 2;
+    loop {
+        // Skip fill bytes before a marker.
+        while i < bytes.len() && bytes[i] == 0xFF && bytes.get(i + 1) == Some(&0xFF) {
+            i += 1;
+        }
+        if i + 1 >= bytes.len() || bytes[i] != 0xFF {
+            return None;
+        }
+        let marker = bytes[i + 1];
+        // Markers with no length field.
+        if marker == 0x01 || (0xD0..=0xD7).contains(&marker) {
+            out.extend_from_slice(&bytes[i..i + 2]);
+            i += 2;
+            continue;
+        }
+        if marker == 0xD9 {
+            out.extend_from_slice(&bytes[i..i + 2]);
+            return Some(out);
+        }
+        let len = u16::from_be_bytes([*bytes.get(i + 2)?, *bytes.get(i + 3)?]) as usize;
+        let end = i + 2 + len;
+        if len < 2 || end > bytes.len() {
+            return None;
+        }
+        let body = &bytes[i + 4..end];
+        let keep = match marker {
+            0xE0 | 0xEE => true,
+            0xE2 => body.starts_with(b"ICC_PROFILE\0"),
+            0xE1..=0xEF | 0xFE => false,
+            _ => true,
+        };
+        if keep {
+            out.extend_from_slice(&bytes[i..end]);
+        }
+        i = end;
+        // Start of scan: the rest is entropy-coded data and later markers; copy it as is.
+        if marker == 0xDA {
+            out.extend_from_slice(&bytes[i..]);
+            return Some(out);
+        }
+    }
+}
+
+/// PNG without text (tEXt, zTXt, iTXt), EXIF (eXIf) or the modification time (tIME).
+fn strip_png(bytes: &[u8]) -> Option<Vec<u8>> {
+    const SIG: &[u8] = b"\x89PNG\r\n\x1a\n";
+    if !bytes.starts_with(SIG) {
+        return None;
+    }
+    let mut out = Vec::with_capacity(bytes.len());
+    out.extend_from_slice(SIG);
+    let mut i = SIG.len();
+    while i + 8 <= bytes.len() {
+        let len = u32::from_be_bytes(bytes[i..i + 4].try_into().ok()?) as usize;
+        let end = i.checked_add(12)?.checked_add(len)?;
+        if end > bytes.len() {
+            return None;
+        }
+        let kind = &bytes[i + 4..i + 8];
+        if !matches!(kind, b"tEXt" | b"zTXt" | b"iTXt" | b"eXIf" | b"tIME") {
+            out.extend_from_slice(&bytes[i..end]);
+        }
+        i = end;
+        if kind == b"IEND" {
+            return Some(out);
+        }
+    }
+    None
+}
+
+/// WebP without its EXIF and XMP chunks; the image chunks are copied as they are.
+fn strip_webp(bytes: &[u8]) -> Option<Vec<u8>> {
+    if bytes.len() < 12 || &bytes[..4] != b"RIFF" || &bytes[8..12] != b"WEBP" {
+        return None;
+    }
+    let mut out = Vec::with_capacity(bytes.len());
+    out.extend_from_slice(&bytes[..12]);
+    let mut i = 12;
+    while i + 8 <= bytes.len() {
+        let kind = &bytes[i..i + 4];
+        let len = u32::from_le_bytes(bytes[i + 4..i + 8].try_into().ok()?) as usize;
+        let end = (i + 8).checked_add(len + (len & 1))?.min(bytes.len());
+        if i + 8 + len > bytes.len() {
+            return None;
+        }
+        match kind {
+            b"EXIF" | b"XMP " => {}
+            b"VP8X" if len >= 1 => {
+                let start = out.len();
+                out.extend_from_slice(&bytes[i..end]);
+                // Clear the "has EXIF" (0x08) and "has XMP" (0x04) flags.
+                out[start + 8] &= !0x0C;
+            }
+            _ => out.extend_from_slice(&bytes[i..end]),
+        }
+        i = end;
+    }
+    let riff_len = u32::try_from(out.len() - 8).ok()?;
+    out[4..8].copy_from_slice(&riff_len.to_le_bytes());
+    Some(out)
 }
 
 fn is_mp3_source(path: &Path) -> bool {
@@ -430,6 +537,87 @@ mod tests {
         let (bytes, ext) = process_image(&sample_png(), WatchRule::StripMetadata).expect("converted");
         assert_eq!(ext, "png");
         assert_eq!(image::guess_format(&bytes).unwrap(), ImageFormat::Png);
+    }
+
+    fn png_chunk(kind: &[u8; 4], data: &[u8]) -> Vec<u8> {
+        let mut c = (data.len() as u32).to_be_bytes().to_vec();
+        c.extend_from_slice(kind);
+        c.extend_from_slice(data);
+        c.extend_from_slice(&[0, 0, 0, 0]); // CRC is not checked by the stripper
+        c
+    }
+
+    #[test]
+    fn png_loses_text_exif_and_time_but_keeps_pixels() {
+        let clean = sample_png();
+        // Put metadata chunks right after IHDR (8-byte signature + 25-byte IHDR chunk).
+        let mut tagged = clean[..33].to_vec();
+        tagged.extend(png_chunk(b"tEXt", b"Author\0Somebody"));
+        tagged.extend(png_chunk(b"eXIf", b"MM\0*GPS"));
+        tagged.extend(png_chunk(b"tIME", &[7, 234, 12, 6, 10, 0, 0]));
+        tagged.extend_from_slice(&clean[33..]);
+        let (out, _) = process_image(&tagged, WatchRule::StripMetadata).expect("stripped");
+        assert_eq!(out, clean, "only the metadata chunks are removed");
+    }
+
+    fn sample_jpeg() -> Vec<u8> {
+        let img = image::RgbImage::from_pixel(8, 8, image::Rgb([30, 120, 200]));
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgb8(img).write_to(&mut out, ImageFormat::Jpeg).unwrap();
+        out.into_inner()
+    }
+
+    fn jpeg_segment(marker: u8, body: &[u8]) -> Vec<u8> {
+        let mut s = vec![0xFF, marker];
+        s.extend_from_slice(&((body.len() + 2) as u16).to_be_bytes());
+        s.extend_from_slice(body);
+        s
+    }
+
+    #[test]
+    fn jpeg_loses_exif_xmp_and_comments_without_reencoding() {
+        let clean = sample_jpeg();
+        let icc = jpeg_segment(0xE2, b"ICC_PROFILE\0\x01\x01profile");
+        let mut tagged = clean[..2].to_vec();
+        tagged.extend(jpeg_segment(0xE1, b"Exif\0\0GPS 51.5N"));
+        tagged.extend(jpeg_segment(0xE1, b"http://ns.adobe.com/xap/1.0/\0<x/>"));
+        tagged.extend(jpeg_segment(0xFE, b"shot on a phone"));
+        tagged.extend(icc.clone());
+        tagged.extend_from_slice(&clean[2..]);
+
+        let (out, ext) = process_image(&tagged, WatchRule::StripMetadata).expect("stripped");
+        assert_eq!(ext, "jpg");
+        let mut expected = clean[..2].to_vec();
+        expected.extend(icc);
+        expected.extend_from_slice(&clean[2..]);
+        assert_eq!(out, expected, "metadata gone, colour profile and image data untouched");
+        assert!(image::load_from_memory(&out).is_ok());
+    }
+
+    #[test]
+    fn webp_loses_exif_and_xmp_chunks() {
+        let mut body = b"WEBP".to_vec();
+        body.extend_from_slice(b"VP8X");
+        body.extend_from_slice(&10u32.to_le_bytes());
+        body.extend_from_slice(&[0x0C, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        body.extend_from_slice(b"VP8L");
+        body.extend_from_slice(&3u32.to_le_bytes());
+        body.extend_from_slice(&[1, 2, 3, 0]); // odd length, padded
+        body.extend_from_slice(b"EXIF");
+        body.extend_from_slice(&4u32.to_le_bytes());
+        body.extend_from_slice(b"GPS!");
+        body.extend_from_slice(b"XMP ");
+        body.extend_from_slice(&2u32.to_le_bytes());
+        body.extend_from_slice(b"<x");
+        let mut tagged = b"RIFF".to_vec();
+        tagged.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        tagged.extend(body);
+
+        let out = strip_webp(&tagged).expect("stripped");
+        assert!(!out.windows(4).any(|w| w == b"EXIF" || w == b"XMP "));
+        assert_eq!(out[20] & 0x0C, 0, "the EXIF and XMP flags are cleared");
+        assert_eq!(u32::from_le_bytes(out[4..8].try_into().unwrap()) as usize, out.len() - 8);
+        assert!(out.ends_with(&[1, 2, 3, 0]));
     }
 
     #[test]

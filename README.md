@@ -19,7 +19,7 @@ done on your own computer, in the browser or in a free desktop app. No uploads, 
 [Website](https://zero-egress-portal.vercel.app/) ·
 [Changelog](CHANGELOG.md)
 
-<img src="docs/screenshots/demo.gif" width="900" alt="Dropping four files into ZeroEgress and converting them, then the PDF Studio, Organize PDF with page thumbnails, and a desktop-only tool" />
+<img src="docs/screenshots/home.png" width="900" alt="The ZeroEgress home screen in day mode: the sentence &quot;I want to shrink this PDF&quot;, suggested tools and the Universal Converter" />
 
 </div>
 
@@ -66,7 +66,7 @@ what's there before installing. The list lives in one place: `DESKTOP_ONLY_TOOLS
 
 | PDF Studio | Universal Converter |
 |---|---|
-| <img src="docs/screenshots/pdf-studio.png" alt="PDF Studio with 36 tools grouped by Organize, Optimize and Convert" /> | <img src="docs/screenshots/universal-converter.png" alt="Four files converted: PDF to DOCX, PNG to WebP, CSV to XLSX, Markdown to PDF" /> |
+| <img src="docs/screenshots/pdf-studio.png" alt="PDF Studio with 36 tools grouped by Organize, Optimize and Convert" /> | <img src="docs/screenshots/universal-converter.png" alt="Four files converted: PDF to PNG, PNG to WebP, CSV to XLSX, Markdown to PDF" /> |
 | **Organize PDF** | **Desktop-only tools in the browser** |
 | <img src="docs/screenshots/organize-pdf.png" alt="Organize PDF showing page thumbnails of a four-page report" /> | <img src="docs/screenshots/desktop-only-ocr.png" alt="The OCR PDF card in the web app, explaining it runs in the free desktop app" /> |
 
@@ -103,10 +103,10 @@ place, and from v3.10 the app updates itself.
 > release has a `SHA256SUMS.txt`. Check your download against it:
 >
 > ```powershell
-> Get-FileHash .\ZeroEgress_3.10.0_x64-setup.exe -Algorithm SHA256
+> Get-FileHash .\ZeroEgress_5.0.0_x64-setup.exe -Algorithm SHA256
 > ```
 > ```bash
-> shasum -a 256 ZeroEgress_3.10.0_aarch64.dmg
+> shasum -a 256 ZeroEgress_5.0.0_aarch64.dmg
 > ```
 
 ## Privacy: what goes over the network
@@ -115,7 +115,7 @@ Being exact about this matters more than a slogan:
 
 - **Web app.** Your browser downloads the app's files from Vercel like any website, and the app can then work
   offline (it's an installable PWA). Your files are read and converted inside the tab and are never sent anywhere.
-  The CSP blocks requests to any other origin, and a built-in network audit (footer → **Network Audit**) counts
+  The CSP blocks requests to any other origin, and a built-in network audit (the **egress tripwire** chip in the header) counts
   every request the page makes.
 - **Desktop app.** It makes one kind of request: the signed update check to GitHub, a few hours apart. It sends no
   files or settings and can be turned off under **Architecture → Updates**. With it off, the app makes no network
@@ -137,7 +137,7 @@ Being exact about this matters more than a slogan:
 
 ```bash
 npm install
-npm test          # 150+ unit tests (Node's test runner)
+npm test          # 180+ unit tests (Node's test runner)
 npm run lint      # Oxlint
 npm run dev       # web app on http://localhost:5173
 npm run build     # production web build and PWA

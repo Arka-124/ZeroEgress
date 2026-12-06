@@ -42,6 +42,14 @@ pub struct LaunchState {
     allowed: Mutex<HashSet<PathBuf>>,
 }
 
+impl LaunchState {
+    /// Whether `path` is one of the files the user opened from outside the app.
+    pub fn is_allowed(&self, path: &Path) -> bool {
+        let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        self.allowed.lock().map(|a| a.contains(&path)).unwrap_or(false)
+    }
+}
+
 /// Reads `--ze-action <action> <paths…>` (or just `<paths…>` from "Open with").
 fn parse(args: &[String], cwd: Option<&Path>) -> Option<LaunchRequest> {
     let mut action = "open".to_string();

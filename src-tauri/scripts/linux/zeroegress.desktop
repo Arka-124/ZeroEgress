@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=ZeroEgress
-Comment=Air-Gapped Privacy-First Client-Side Utility Suite
-Exec=zeroegress %U
+Comment=Convert, edit and inspect files on your own device
+Exec=zeroegress %F
 Icon=zeroegress
 Terminal=false
 Type=Application
@@ -12,4 +12,4 @@ Actions=Convert;
 
 [Desktop Action Convert]
 Name=Open in ZeroEgress
-Exec=zeroegress %U
+Exec=zeroegress %F

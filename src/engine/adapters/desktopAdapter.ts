@@ -75,7 +75,6 @@ export interface HardwareAccelerationStatus {
 export interface NativeSystemCapabilities {
   os: string;
   arch: string;
-  is_air_gapped: boolean;
   engine_type: string;
   ffmpeg_cli_available: boolean;
   headless_browser_available?: boolean;
@@ -87,7 +86,6 @@ export type NativeOperationType =
   | 'office_to_pdf'
   | 'cad_dxf'
   | 'camera_raw'
-  | 'pdf_redact'
   | 'pdfa_compliance'
   | 'forensic_hash'
   | 'website_capture'

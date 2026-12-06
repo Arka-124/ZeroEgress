@@ -25,7 +25,7 @@ import {
   Workflow,
   ReceiptText,
 } from 'lucide-react';
-import { AmbientBackdrop, GlassFilters, GlassPanel } from './components/ui/glass/index.ts';
+import { GlassPanel } from './components/ui/glass/index.ts';
 import { switchTheme, getBytesSaved, SAVINGS_EVENT } from './components/ui/motion/index.ts';
 import { formatBytes } from './utils/fileUtils';
 import { CommandPalette, type PaletteCommand } from './components/Navigator/CommandPalette.tsx';
@@ -522,8 +522,6 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full text-zinc-100 flex flex-col font-sans transition-colors relative">
-      <AmbientBackdrop />
-      <GlassFilters />
       {/* Global drag hint: a light pill, so drop zones (and their ripples) stay visible */}
       {isWindowDragging && (
         <div className="fixed inset-x-0 bottom-6 z-50 pointer-events-none flex justify-center px-4">

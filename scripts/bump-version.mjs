@@ -150,14 +150,13 @@ if (fs.existsSync(path.join(ROOT, 'package-lock.json'))) {
   }
 }
 
-// 7. Sync ../ZeroEgress-Portal/src/data/releases.ts if sibling repo exists
+// 7. Point the sibling Portal at the new version (its asset names are derived from
+//    APP_VERSION; `npm run sync-release` there fills in the published sizes and hashes).
 {
   const portalReleasesPath = path.resolve(ROOT, '..', 'ZeroEgress-Portal', 'src', 'data', 'releases.ts');
   if (fs.existsSync(portalReleasesPath)) {
     const raw = fs.readFileSync(portalReleasesPath, 'utf8');
-    const updated = raw
-      .replace(/export const APP_VERSION = 'v[^']+'/, `export const APP_VERSION = 'v${nextVersion}'`)
-      .replace(/ZeroEgress-v\d+\.\d+(?:\.\d+)?-/g, `ZeroEgress-v${nextVersion}-`);
+    const updated = raw.replace(/export const APP_VERSION = 'v[^']+'/, `export const APP_VERSION = 'v${nextVersion}'`);
     if (raw !== updated) {
       if (!dryRun) {
         fs.writeFileSync(portalReleasesPath, updated, 'utf8');
@@ -165,27 +164,10 @@ if (fs.existsSync(path.join(ROOT, 'package-lock.json'))) {
       updatedFiles.push('../ZeroEgress-Portal/src/data/releases.ts');
     }
   }
-
 }
 
 console.log(
   `${dryRun ? '[dry-run] ' : ''}Version bump (${bumpType}): ${currentVersion} -> ${nextVersion}`
 );
-// 7. Sync ../ZeroEgress-Portal/src/data/releases.ts if sibling repo exists
-{
-  const portalReleasesPath = path.resolve(ROOT, '..', 'ZeroEgress-Portal', 'src', 'data', 'releases.ts');
-  if (fs.existsSync(portalReleasesPath)) {
-    const raw = fs.readFileSync(portalReleasesPath, 'utf8');
-    const updated = raw
-      .replace(/export const APP_VERSION = 'v[^']+'/, `export const APP_VERSION = 'v${nextVersion}'`)
-      .replace(/ZeroEgress-v\d+\.\d+(?:\.\d+)?-/g, `ZeroEgress-v${nextVersion}-`);
-    if (raw !== updated) {
-      if (!dryRun) {
-        fs.writeFileSync(portalReleasesPath, updated, 'utf8');
-      }
-      updatedFiles.push('../ZeroEgress-Portal/src/data/releases.ts');
-    }
-  }
-}
 
 console.log(`Updated files: ${updatedFiles.join(', ') || 'none'}`);

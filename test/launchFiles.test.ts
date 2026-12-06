@@ -5,12 +5,12 @@ import { groupRequests, mimeForName } from '../src/engine/launchFiles.ts';
 describe('Files opened from the right-click menu', () => {
   it('joins one right-click on several files into one batch per action', () => {
     const one = (action: string, path: string) => ({ action, files: [{ path }] });
-    const grouped = groupRequests([one('open', 'C:\a.pdf'), one('open', 'C:\b.pdf'), one('open', 'C:\a.pdf'), one('convert', 'C:\c.png')]);
+    const grouped = groupRequests([one('open', 'C:\\a.pdf'), one('open', 'C:\\b.pdf'), one('open', 'C:\\a.pdf'), one('convert', 'C:\\c.png')]);
     assert.deepStrictEqual(
       grouped.map((g) => [g.action, g.files.map((f) => f.path)]),
       [
-        ['open', ['C:\a.pdf', 'C:\b.pdf']],
-        ['convert', ['C:\c.png']],
+        ['open', ['C:\\a.pdf', 'C:\\b.pdf']],
+        ['convert', ['C:\\c.png']],
       ]
     );
   });

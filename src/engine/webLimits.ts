@@ -147,7 +147,7 @@ export const DESKTOP_ONLY_TOOLS = {
   pdfa: { title: 'PDF to PDF/A', pitch: 'Archival PDF/A-1b, 2b and 3b with an honest preflight of what still blocks conformance.' },
   repair: { title: 'Repair PDF', pitch: 'Recover damaged or truncated PDFs that other readers refuse to open.' },
   workflows: { title: 'Workflows', pitch: 'Chain up to 22 steps (PDF, image, OCR, redaction, archives…) into recipes and run them on whole batches.' },
-  receipts: { title: 'Processing receipts', pitch: 'A record of every job: SHA-256 of each input and output, the settings, and the network audit. Prove later that a file is exactly what a job produced.' },
+  receipts: { title: 'Saved receipts & verifier', pitch: 'Every job prints a receipt in the web app too. The desktop app saves it as JSON (SHA-256 of each input and output, the settings, the network audit) and checks it later, to prove a file is exactly what a job produced.' },
   'pdf-to-ppt': { title: 'PDF to PowerPoint', pitch: 'One slide per page, with the page text kept in the speaker notes.' },
   'pdf-to-epub': { title: 'PDF to EPUB & text', pitch: 'Reflowable e-books, or the text as HTML, Markdown or plain text.' },
   grayscale: { title: 'Grayscale PDF', pitch: 'Convert colour pages to black and white for printing.' },

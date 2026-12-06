@@ -164,19 +164,30 @@ export const PdfOrganize: React.FC<{ intent?: OrganizeIntent }> = ({ intent = 'o
     };
     const mod = e.ctrlKey || e.metaKey;
     let handled = true;
-    if (mod && k.toLowerCase() === 'z') e.shiftKey ? tileHistory.redo() : tileHistory.undo();
-    else if (mod && k.toLowerCase() === 'y') tileHistory.redo();
+    if (mod && k.toLowerCase() === 'z') {
+      if (e.shiftKey) tileHistory.redo();
+      else tileHistory.undo();
+    } else if (mod && k.toLowerCase() === 'y') tileHistory.redo();
     else if (mod) handled = false;
-    else if (k === 'h' || k === 'ArrowLeft') e.altKey ? shift(-1) : go(at - 1, e.shiftKey);
-    else if (k === 'l' || k === 'ArrowRight') e.altKey ? shift(1) : go(at + 1, e.shiftKey);
-    else if (k === 'k' || k === 'ArrowUp') e.altKey ? shift(-cols) : go(at - cols, e.shiftKey);
-    else if (k === 'j' || k === 'ArrowDown') e.altKey ? shift(cols) : go(at + cols, e.shiftKey);
-    else if (k === 'K' || k === 'H') shift(-1);
+    else if (k === 'h' || k === 'ArrowLeft') {
+      if (e.altKey) shift(-1);
+      else go(at - 1, e.shiftKey);
+    } else if (k === 'l' || k === 'ArrowRight') {
+      if (e.altKey) shift(1);
+      else go(at + 1, e.shiftKey);
+    } else if (k === 'k' || k === 'ArrowUp') {
+      if (e.altKey) shift(-cols);
+      else go(at - cols, e.shiftKey);
+    } else if (k === 'j' || k === 'ArrowDown') {
+      if (e.altKey) shift(cols);
+      else go(at + cols, e.shiftKey);
+    } else if (k === 'K' || k === 'H') shift(-1);
     else if (k === 'J' || k === 'L') shift(1);
     else if (k === 'g' || k === 'Home') go(0, false);
     else if (k === 'G' || k === 'End') go(tiles.length - 1, false);
-    else if (k === ' ' || k === 'v') tiles[at] && toggle(tiles[at].key, true);
-    else if (k === 'r') rotate(targets(), 90);
+    else if (k === ' ' || k === 'v') {
+      if (tiles[at]) toggle(tiles[at].key, true);
+    } else if (k === 'r') rotate(targets(), 90);
     else if (k === 'R') rotate(targets(), 270);
     else if (k === 'x' || k === 'd' || k === 'Delete' || k === 'Backspace') {
       const n = targets().length;

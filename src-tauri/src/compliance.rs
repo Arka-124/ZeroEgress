@@ -1,4 +1,3 @@
-use lopdf::content::Content;
 use lopdf::{Dictionary, Document, Object, Stream};
 use md5::Md5;
 use serde::{Deserialize, Serialize};
@@ -50,79 +49,6 @@ fn chrono_format_utc() -> String {
     let now = std::time::SystemTime::now();
     let since = now.duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
     format!("{since}s (Air-Gapped UTC)")
-}
-
-/// Destructively redaction from PDF DOM: permanently strips text, vector drawings, and image XObjects
-pub fn redact_pdf_destructive(
-    input_bytes: &[u8],
-    search_terms: &[String],
-    redact_vectors: bool,
-    redact_images: bool,
-) -> Result<Vec<u8>, String> {
-    let mut doc = Document::load_mem(input_bytes)
-        .map_err(|e| format!("Failed to parse PDF document for destructive redaction: {e}"))?;
-
-    let lower_terms: Vec<String> = search_terms.iter().map(|s| s.to_lowercase()).collect();
-    let pages = doc.get_pages();
-
-    for (_page_num, page_id) in pages {
-        if let Ok(content_data) = doc.get_page_content(page_id) {
-            if let Ok(mut content) = Content::decode(&content_data) {
-                let mut modified = false;
-
-                for op in content.operations.iter_mut() {
-                    // 1. Text operator redaction
-                    if op.operator == "Tj" || op.operator == "'" || op.operator == "\"" {
-                        if let Some(Object::String(ref mut text_bytes, _)) = op.operands.get_mut(0) {
-                            let text_str = String::from_utf8_lossy(text_bytes).to_lowercase();
-                            for term in &lower_terms {
-                                if !term.is_empty() && text_str.contains(term) {
-                                    *text_bytes = b"[REDACTED]".to_vec();
-                                    modified = true;
-                                }
-                            }
-                        }
-                    } else if op.operator == "TJ" {
-                        if let Some(Object::Array(ref mut items)) = op.operands.get_mut(0) {
-                            for item in items.iter_mut() {
-                                if let Object::String(ref mut text_bytes, _) = item {
-                                    let text_str = String::from_utf8_lossy(text_bytes).to_lowercase();
-                                    for term in &lower_terms {
-                                        if !term.is_empty() && text_str.contains(term) {
-                                            *text_bytes = b"[REDACTED]".to_vec();
-                                            modified = true;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } else if redact_vectors && matches!(op.operator.as_str(), "re" | "m" | "l" | "c" | "v" | "y" | "h" | "S" | "s" | "f" | "F" | "b" | "B") {
-                        // Purge vector drawing primitives
-                        op.operands.clear();
-                        op.operator = "n".to_string(); // 'n' is path termination without fill/stroke
-                        modified = true;
-                    } else if redact_images && op.operator == "Do" {
-                        // Purge embedded image invocations
-                        op.operands.clear();
-                        op.operator = "".to_string();
-                        modified = true;
-                    }
-                }
-
-                if modified {
-                    if let Ok(encoded) = content.encode() {
-                        let _ = doc.change_page_content(page_id, encoded);
-                    }
-                }
-            }
-        }
-    }
-
-    let mut output_bytes = Vec::new();
-    doc.save_to(&mut output_bytes)
-        .map_err(|e| format!("Failed to serialize redacted PDF: {e}"))?;
-
-    Ok(output_bytes)
 }
 
 /// Convert standard PDF into ISO 19005-1 / ISO 19005-2 PDF/A-1b Archival Compliant PDF

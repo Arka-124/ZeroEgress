@@ -90,6 +90,30 @@ export const PdfEditor: React.FC<{ initialTool?: Tool }> = ({ initialTool = 'tex
   const job = useJob();
   const failJob = job.fail;
 
+  // Object URLs made for placed images; each is let go once nothing shows it.
+  const imageUrls = useRef(new Set<string>());
+  const trackImage = useCallback((img: Awaited<ReturnType<typeof imageToEmbeddable>>) => {
+    imageUrls.current.add(img.url);
+    setPendingImage(img);
+  }, []);
+  useEffect(() => {
+    const live = new Set(items.map((i) => (i.kind === 'image' ? i.url : '')));
+    if (pendingImage) live.add(pendingImage.url);
+    for (const url of imageUrls.current) {
+      if (!live.has(url)) {
+        URL.revokeObjectURL(url);
+        imageUrls.current.delete(url);
+      }
+    }
+  }, [items, pendingImage]);
+  useEffect(() => {
+    const urls = imageUrls.current;
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls.clear();
+    };
+  }, []);
+
   const preview = previews[pageNo];
   const s = preview?.scale ?? 1;
   const sel = items.find((i) => i.id === selected) ?? null;
@@ -282,7 +306,7 @@ export const PdfEditor: React.FC<{ initialTool?: Tool }> = ({ initialTool = 'tex
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = '';
-          if (f) void imageToEmbeddable(f).then(setPendingImage).catch(() => job.fail('That image could not be read.'));
+          if (f) void imageToEmbeddable(f).then(trackImage).catch(() => job.fail('That image could not be read.'));
         }}
       />
       {padOpen && (
