@@ -167,12 +167,13 @@ export const ProgressBar: React.FC<{ ratio: number; label: string }> = ({ ratio,
   useWindowProgress(true, ratio);
   return (
   <div className="space-y-2" aria-live="polite">
-    <div className="flex justify-between gap-3 text-xs font-mono text-zinc-400">
+    <div className="ze-label flex justify-between gap-3 text-zinc-400">
       <span className="truncate">{label}</span>
-      <span className="text-emerald-400">{Math.round(ratio * 100)}%</span>
+      <span className="text-zinc-100 tabular-nums">{Math.round(ratio * 100)}%</span>
     </div>
-    <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
-      <div className="h-full bg-emerald-500 transition-all duration-150" style={{ width: `${Math.round(ratio * 100)}%` }} />
+    {/* A redaction bar: ink blacks out the line as the job runs. */}
+    <div className="ze-redact-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)}>
+      <div className="ze-redact-bar" style={{ width: `${Math.round(ratio * 100)}%` }} />
     </div>
   </div>
   );

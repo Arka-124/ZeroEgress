@@ -453,8 +453,12 @@ export const UniversalConverter: React.FC = () => {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-zinc-100 font-mono truncate max-w-sm">
+                      <span className="relative text-xs font-semibold text-zinc-100 font-mono truncate max-w-sm">
                         {item.file.name}
+                        {/* Progress is a redaction bar that blacks out the name as the file converts. */}
+                        {item.status === 'converting' && (
+                          <span className="ze-redact-over" style={{ width: `${Math.max(4, Math.min(100, Math.round(item.progress)))}%` }} aria-hidden="true" />
+                        )}
                       </span>
                       <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-400 shrink-0 uppercase">
                         {item.sourceFormat}
@@ -500,7 +504,7 @@ export const UniversalConverter: React.FC = () => {
                   {item.status === 'converting' && (
                     <div className="flex items-center gap-2 animate-pop-in">
                       <ProgressRing value={item.progress} />
-                      <span className="text-[10px] font-mono text-zinc-400 shrink-0">Converting…</span>
+                      <span className="ze-label text-[10px] text-zinc-400 shrink-0">Converting</span>
                     </div>
                   )}
 

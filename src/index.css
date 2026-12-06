@@ -1165,3 +1165,44 @@ html:not(.dark) .window-control:hover {
   box-shadow: none;
   color: var(--ze-ink);
 }
+
+/* The coloured, underlined words of the home sentence ("I want to shrink this PDF."). */
+.ze-word {
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--ze-accent);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.14em;
+  transition: background-color var(--ze-dur-fast), color var(--ze-dur-fast);
+}
+.ze-word:hover,
+.ze-word[aria-expanded="true"] { background: var(--ze-ink); color: var(--ze-paper); text-decoration-color: transparent; }
+
+/* Progress as a redaction bar: an ink bar that blacks out the line as the job runs. */
+.ze-redact-track {
+  position: relative;
+  height: 10px;
+  border-bottom: 1px solid var(--glass-hairline);
+  overflow: hidden;
+}
+.ze-redact-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ze-ink);
+  transition: width 150ms linear;
+}
+/* Laid over a file name while it is being processed. */
+.ze-redact-over {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  background: var(--ze-ink);
+  pointer-events: none;
+  transition: width 200ms var(--ze-ease-out);
+}

@@ -42,7 +42,7 @@ import { urlRegistry } from './utils/urlRegistry';
 import { Toaster } from './components/ui/toast/Toaster';
 import { WindowProgressLine } from './components/ui/WindowProgressLine';
 import { isTauriEnvironment } from './engine/platform';
-import { GoalBar } from './components/Navigator/GoalBar';
+import { SentenceHome } from './components/Navigator/SentenceHome';
 import { clearTint } from './components/ui/glass/ambientTint';
 import { readRecipeFromHash } from './engine/workflow/recipeLink';
 import { deliverRecipe } from './navigation/recipeInbox';
@@ -574,7 +574,8 @@ export const App: React.FC = () => {
 
       {/* Main Container */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-6 sm:py-8 space-y-6 sm:space-y-8">
-        <GoalBar />
+        {/* Home: the sentence (or, if chosen, every tool at a glance). */}
+        {activeCategory === 'universal' && <SentenceHome />}
 
         <NativeToolsBanner />
 
