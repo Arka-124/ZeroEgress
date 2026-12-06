@@ -231,7 +231,7 @@ export const EbookTools: React.FC = () => {
               <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/60 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-emerald-950/60 border border-emerald-800/60 flex items-center justify-center text-emerald-400">
+                    <div className="w-10 h-10 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
                       <BookOpen className="w-5 h-5" />
                     </div>
                     <div>
@@ -308,7 +308,7 @@ export const EbookTools: React.FC = () => {
                     </div>
 
                     {/* Conversion Export Bar */}
-                    <div className="p-4 rounded-xl border border-emerald-900/60 bg-emerald-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="ze-docket p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <h4 className="text-xs font-semibold text-emerald-300">Export Formats</h4>
                         <p className="text-[11px] text-zinc-400 mt-0.5">
@@ -321,7 +321,7 @@ export const EbookTools: React.FC = () => {
                           size="sm"
                           onClick={handleExportEpubPdf}
                           loading={isExportingPdf}
-                          className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-8"
+                          className="ze-btn-ink text-xs h-8"
                         >
                           <Download className="w-3.5 h-3.5 mr-1" />
                           Export PDF
@@ -444,7 +444,7 @@ export const EbookTools: React.FC = () => {
                 onClick={handleGenerateDocPdf}
                 loading={isGeneratingDocPdf}
                 disabled={!rawText.trim()}
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
+                className="w-full ze-btn-ink"
               >
                 <Sparkles className="w-4 h-4 mr-2" />
                 Render Formatted Multi-Page PDF
@@ -452,7 +452,7 @@ export const EbookTools: React.FC = () => {
             )}
 
             {docPdfBlob && (
-              <div className="p-4 rounded-xl border border-emerald-900/60 bg-emerald-950/30 flex items-center justify-between">
+              <div className="ze-docket p-4 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-emerald-300 text-xs font-medium">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                   <span>PDF Document is ready ({formatBytes(docPdfBlob.size)})</span>
@@ -460,7 +460,7 @@ export const EbookTools: React.FC = () => {
                 <Button
                   size="sm"
                   onClick={() => downloadBlob(docPdfBlob, `${docTitle.replace(/\s+/g, '_')}.pdf`)}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-8"
+                  className="ze-btn-ink text-xs h-8"
                 >
                   <Download className="w-3.5 h-3.5 mr-1.5" />
                   Download PDF
@@ -493,7 +493,7 @@ export const EbookTools: React.FC = () => {
             <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/60 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-emerald-950/60 border border-emerald-800/60 flex items-center justify-center text-emerald-400">
+                  <div className="w-10 h-10 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
                     <FileCode className="w-5 h-5" />
                   </div>
                   <div>
@@ -520,7 +520,7 @@ export const EbookTools: React.FC = () => {
                   <Button
                     size="sm"
                     onClick={handleDownloadDocxPdf}
-                    className="text-xs h-8 bg-emerald-600 hover:bg-emerald-500 text-white"
+                    className="text-xs h-8 ze-btn-ink"
                   >
                     <Download className="w-3.5 h-3.5 mr-1" />
                     Export PDF

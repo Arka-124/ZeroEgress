@@ -18,7 +18,7 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseStyles =
-    'inline-flex items-center justify-center font-medium transition-[transform,background-color,border-color,color,opacity,box-shadow] duration-200 ease-spring focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 active:scale-[0.96] active:duration-75 disabled:opacity-50 disabled:pointer-events-none select-none rounded-md cursor-pointer';
+    'inline-flex items-center justify-center font-medium transition-[transform,background-color,border-color,color,opacity,box-shadow] duration-200 ease-spring focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px disabled:opacity-45 disabled:pointer-events-none select-none rounded-none cursor-pointer';
 
   const sizeStyles = {
     sm: 'text-xs px-2.5 py-1.5 gap-1.5',
@@ -27,16 +27,16 @@ export const Button: React.FC<ButtonProps> = ({
   }[size];
 
   const variantStyles = {
-    primary:
-      'bg-zinc-100 text-zinc-950 hover:opacity-90 shadow-sm font-semibold',
+    // The Portal's buttons: solid ink, or an ink outline. Colour is kept for meaning (danger).
+    primary: 'ze-btn-ink',
     secondary:
-      'bg-zinc-900 text-zinc-200 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700',
+      'bg-[var(--ze-card)] text-zinc-200 border-[1.5px] border-[var(--glass-hairline)] hover:border-[var(--ze-line)] hover:text-zinc-100',
     outline:
-      'bg-transparent text-zinc-300 hover:bg-zinc-900/60 border border-zinc-800 hover:border-zinc-700',
+      'bg-transparent text-zinc-200 border-[1.5px] border-[var(--ze-line)] hover:bg-zinc-800/60 hover:text-zinc-100',
     ghost:
-      'bg-transparent text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/50',
+      'bg-transparent text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60',
     danger:
-      'bg-red-950/40 text-red-400 border border-red-900/50 hover:bg-red-900/50 hover:border-red-800/80',
+      'bg-transparent text-red-400 border-[1.5px] border-red-400/70 hover:bg-red-400 hover:text-[var(--ze-paper)]',
   }[variant];
 
   return (

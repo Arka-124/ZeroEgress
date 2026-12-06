@@ -171,7 +171,7 @@ export const PdfCompressor: React.FC = () => {
                   onClick={() => setPreset('balanced')}
                   className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                     preset === 'balanced'
-                      ? 'border-emerald-500 bg-emerald-950/30 ring-1 ring-emerald-500/50'
+                      ? 'border-[var(--ze-line)] bg-zinc-800/50 ring-1 ring-[var(--ze-line)]'
                       : 'border-zinc-800 bg-zinc-950/60 hover:border-zinc-700'
                   }`}
                 >
@@ -266,9 +266,9 @@ export const PdfCompressor: React.FC = () => {
 
           {/* Compressed Result Card */}
           {result && (
-            <div className="p-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in">
+            <div className="ze-docket p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-emerald-950 border border-emerald-800 flex items-center justify-center text-emerald-400 shrink-0">
+                <div className="w-10 h-10 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)] shrink-0">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div>

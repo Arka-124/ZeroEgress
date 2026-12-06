@@ -245,7 +245,8 @@ export const CommandPalette: React.FC<{
           <span>↑↓ move</span>
           <span>↵ open</span>
           <span>Alt+S favourite</span>
-          <span className="ml-auto">{usable.length} tools</span>
+          {/* PDF Studio is the room the PDF tools live in, not a tool: not counted (as in ALL TOOLS). */}
+          <span className="ml-auto">{usable.filter((t) => t.id !== 'documents:studio').length} tools</span>
         </div>
       </GlassPanel>
     </div>

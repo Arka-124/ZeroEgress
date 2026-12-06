@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useEscapeKey } from './ui/useEscapeKey';
 import {
   ShieldCheck,
   Cpu,
@@ -115,6 +116,8 @@ export const PrivacyInfo: React.FC<PrivacyInfoProps> = ({ isOpen, onClose }) => 
     }
   }, [isOpen]);
 
+  useEscapeKey(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const hasOffscreenCanvas = typeof OffscreenCanvas !== 'undefined';
@@ -195,12 +198,12 @@ export const PrivacyInfo: React.FC<PrivacyInfoProps> = ({ isOpen, onClose }) => 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/55 animate-in fade-in duration-150 overflow-y-auto">
-      <div className="relative w-full max-w-2xl glass glass-strong rounded-2xl p-6 space-y-6 text-zinc-100 my-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/55 animate-in fade-in duration-150 overflow-y-auto" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label="Compliance audit report" className="relative w-full max-w-2xl glass glass-strong rounded-2xl p-6 space-y-6 text-zinc-100 my-8">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-zinc-800">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-950/80 border border-emerald-700/50 flex items-center justify-center text-emerald-400 shadow-sm">
+            <div className="w-9 h-9 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
@@ -249,7 +252,7 @@ export const PrivacyInfo: React.FC<PrivacyInfoProps> = ({ isOpen, onClose }) => 
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
             {/* Outgoing Egress */}
-            <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-950/20 space-y-1">
+            <div className="ze-docket p-3.5 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-zinc-400">Outgoing Egress</span>
                 <ServerOff className="w-3.5 h-3.5 text-emerald-400" />
@@ -388,7 +391,7 @@ export const PrivacyInfo: React.FC<PrivacyInfoProps> = ({ isOpen, onClose }) => 
                 </div>
               ))}
 
-              <div className="p-3 rounded-lg bg-emerald-950/20 border border-emerald-500/30 text-emerald-300 text-[11px] mt-2">
+              <div className="ze-docket p-3 text-emerald-300 text-[11px] mt-2">
                 <p className="font-semibold text-emerald-200">How to test manually:</p>
                 <p className="text-emerald-400/90 mt-0.5">
                   Disconnect your Wi-Fi or enable Airplane Mode. ZeroEgress continues to convert images, split/merge PDFs, scrub metadata, format data, and transcode media completely offline.

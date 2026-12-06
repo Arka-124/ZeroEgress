@@ -1266,3 +1266,184 @@ html.dark .ze-uv-lamp { border-color: #b794ff; color: #b794ff; }
 .ze-uv-lamp-on, html.dark .ze-uv-lamp-on { background: #b794ff; border-color: #b794ff; color: #0d0b14; box-shadow: 0 0 22px -4px #b794ff; }
 .ze-uv-lamp-on:hover { background: #c7abff; }
 @media (prefers-reduced-motion: reduce) { .ze-uv-ink { transition: none; } }
+
+/* ═══════════════════════════ Step 5: inside the tools ═══════════════════════════
+   Decorative colours (sky, violet, teal… icons and callouts) print in ink, as on the Portal,
+   where colour means something: red for proof and errors, amber for warnings, green for done.
+   :is() matches the specificity of the light-mode palette above, so this block wins. */
+html:is(.dark, :not(.dark)) {
+  --color-sky-50: var(--ze-ink);
+  --color-sky-100: var(--ze-ink);
+  --color-sky-200: var(--color-zinc-200);
+  --color-sky-300: var(--color-zinc-200);
+  --color-sky-400: var(--ze-ink);
+  --color-sky-500: var(--ze-ink);
+  --color-sky-600: var(--ze-ink);
+  --color-sky-700: var(--color-zinc-700);
+  --color-sky-800: var(--color-zinc-700);
+  --color-sky-900: var(--color-zinc-800);
+  --color-sky-950: var(--color-zinc-800);
+  --color-blue-50: var(--ze-ink);
+  --color-blue-100: var(--ze-ink);
+  --color-blue-200: var(--color-zinc-200);
+  --color-blue-300: var(--color-zinc-200);
+  --color-blue-400: var(--ze-ink);
+  --color-blue-500: var(--ze-ink);
+  --color-blue-600: var(--ze-ink);
+  --color-blue-700: var(--color-zinc-700);
+  --color-blue-800: var(--color-zinc-700);
+  --color-blue-900: var(--color-zinc-800);
+  --color-blue-950: var(--color-zinc-800);
+  --color-indigo-50: var(--ze-ink);
+  --color-indigo-100: var(--ze-ink);
+  --color-indigo-200: var(--color-zinc-200);
+  --color-indigo-300: var(--color-zinc-200);
+  --color-indigo-400: var(--ze-ink);
+  --color-indigo-500: var(--ze-ink);
+  --color-indigo-600: var(--ze-ink);
+  --color-indigo-700: var(--color-zinc-700);
+  --color-indigo-800: var(--color-zinc-700);
+  --color-indigo-900: var(--color-zinc-800);
+  --color-indigo-950: var(--color-zinc-800);
+  --color-violet-50: var(--ze-ink);
+  --color-violet-100: var(--ze-ink);
+  --color-violet-200: var(--color-zinc-200);
+  --color-violet-300: var(--color-zinc-200);
+  --color-violet-400: var(--ze-ink);
+  --color-violet-500: var(--ze-ink);
+  --color-violet-600: var(--ze-ink);
+  --color-violet-700: var(--color-zinc-700);
+  --color-violet-800: var(--color-zinc-700);
+  --color-violet-900: var(--color-zinc-800);
+  --color-violet-950: var(--color-zinc-800);
+  --color-purple-50: var(--ze-ink);
+  --color-purple-100: var(--ze-ink);
+  --color-purple-200: var(--color-zinc-200);
+  --color-purple-300: var(--color-zinc-200);
+  --color-purple-400: var(--ze-ink);
+  --color-purple-500: var(--ze-ink);
+  --color-purple-600: var(--ze-ink);
+  --color-purple-700: var(--color-zinc-700);
+  --color-purple-800: var(--color-zinc-700);
+  --color-purple-900: var(--color-zinc-800);
+  --color-purple-950: var(--color-zinc-800);
+  --color-fuchsia-50: var(--ze-ink);
+  --color-fuchsia-100: var(--ze-ink);
+  --color-fuchsia-200: var(--color-zinc-200);
+  --color-fuchsia-300: var(--color-zinc-200);
+  --color-fuchsia-400: var(--ze-ink);
+  --color-fuchsia-500: var(--ze-ink);
+  --color-fuchsia-600: var(--ze-ink);
+  --color-fuchsia-700: var(--color-zinc-700);
+  --color-fuchsia-800: var(--color-zinc-700);
+  --color-fuchsia-900: var(--color-zinc-800);
+  --color-fuchsia-950: var(--color-zinc-800);
+  --color-pink-50: var(--ze-ink);
+  --color-pink-100: var(--ze-ink);
+  --color-pink-200: var(--color-zinc-200);
+  --color-pink-300: var(--color-zinc-200);
+  --color-pink-400: var(--ze-ink);
+  --color-pink-500: var(--ze-ink);
+  --color-pink-600: var(--ze-ink);
+  --color-pink-700: var(--color-zinc-700);
+  --color-pink-800: var(--color-zinc-700);
+  --color-pink-900: var(--color-zinc-800);
+  --color-pink-950: var(--color-zinc-800);
+  --color-teal-50: var(--ze-ink);
+  --color-teal-100: var(--ze-ink);
+  --color-teal-200: var(--color-zinc-200);
+  --color-teal-300: var(--color-zinc-200);
+  --color-teal-400: var(--ze-ink);
+  --color-teal-500: var(--ze-ink);
+  --color-teal-600: var(--ze-ink);
+  --color-teal-700: var(--color-zinc-700);
+  --color-teal-800: var(--color-zinc-700);
+  --color-teal-900: var(--color-zinc-800);
+  --color-teal-950: var(--color-zinc-800);
+  --color-cyan-50: var(--ze-ink);
+  --color-cyan-100: var(--ze-ink);
+  --color-cyan-200: var(--color-zinc-200);
+  --color-cyan-300: var(--color-zinc-200);
+  --color-cyan-400: var(--ze-ink);
+  --color-cyan-500: var(--ze-ink);
+  --color-cyan-600: var(--ze-ink);
+  --color-cyan-700: var(--color-zinc-700);
+  --color-cyan-800: var(--color-zinc-700);
+  --color-cyan-900: var(--color-zinc-800);
+  --color-cyan-950: var(--color-zinc-800);
+  --color-lime-50: var(--ze-ink);
+  --color-lime-100: var(--ze-ink);
+  --color-lime-200: var(--color-zinc-200);
+  --color-lime-300: var(--color-zinc-200);
+  --color-lime-400: var(--ze-ink);
+  --color-lime-500: var(--ze-ink);
+  --color-lime-600: var(--ze-ink);
+  --color-lime-700: var(--color-zinc-700);
+  --color-lime-800: var(--color-zinc-700);
+  --color-lime-900: var(--color-zinc-800);
+  --color-lime-950: var(--color-zinc-800);
+}
+/* Green "done" reads as ledger ink-green on paper (the bright shade failed contrast). */
+html:not(.dark) {
+  --color-emerald-200: oklch(38% 0.08 160);
+  --color-emerald-300: oklch(42% 0.095 160);
+  --color-emerald-400: oklch(47% 0.11 160);
+  --color-emerald-500: oklch(52% 0.12 160);
+}
+
+/* Sub-tool row: index tabs inside the folder ("PDF Studio · 36 tools"). */
+.ze-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--glass-hairline);
+}
+.ze-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-zinc-300);
+  background: transparent;
+  border: 1.5px solid var(--glass-hairline);
+  cursor: pointer;
+  transition: background-color var(--ze-dur-fast), color var(--ze-dur-fast), border-color var(--ze-dur-fast);
+}
+.ze-subtab svg { color: currentColor; }
+.ze-subtab:hover { color: var(--ze-ink); border-color: var(--ze-line); }
+.ze-subtab[aria-pressed="true"] { background: var(--ze-ink); color: var(--ze-paper); border-color: var(--ze-ink); }
+.ze-subtab > span:last-child { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; opacity: 0.7; }
+.ze-subtab:focus-visible, .ze-btn-ink:focus-visible, .ze-btn-line:focus-visible { outline: 2px solid var(--ze-accent); outline-offset: 2px; }
+
+/* A finished job: a paper docket with an ink edge, the outputs listed like exhibits. */
+.ze-docket {
+  border: 1.5px solid var(--ze-line);
+  background: var(--ze-card);
+  box-shadow: var(--ze-paper-shadow);
+}
+.ze-docket-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;
+  margin-top: -1rem; margin-left: -1rem; margin-right: -1rem; padding: 0.55rem 1rem;
+  background: var(--ze-ink); color: var(--ze-paper);
+}
+.ze-docket-row { border: 1px solid var(--glass-hairline); background: var(--ze-paper); }
+.ze-chip {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 2px 7px; border: 1px solid currentColor;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+
+/* Dialogs and popovers: a case file. Ink edge, square corners, an ink band across the top
+   (the Portal's "CLASSIFIED" strip), and a heavier shadow because they float. */
+.glass[role="dialog"] {
+  border: 1.5px solid var(--ze-line);
+  border-top: 6px solid var(--ze-ink);
+  border-radius: 0;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.08), 0 34px 60px -28px rgb(0 0 0 / 0.55);
+}
+.glass[role="dialog"][aria-modal="true"] { border-top-width: 12px; }
+html.dark .glass[role="dialog"] { border-top-color: var(--ze-accent); }

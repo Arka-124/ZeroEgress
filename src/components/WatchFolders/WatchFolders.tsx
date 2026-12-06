@@ -265,7 +265,7 @@ export const WatchFolders: React.FC<WatchFoldersProps> = ({ onOpenLicense }) => 
               type="button"
               onClick={() => void handleStartWatching()}
               disabled={!canStart}
-              className="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="ze-btn-ink px-4 py-2 text-xs gap-1.5 cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>{isStarting ? 'Starting…' : 'Start watching'}</span>

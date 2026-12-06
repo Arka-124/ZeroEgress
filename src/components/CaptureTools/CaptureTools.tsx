@@ -235,7 +235,7 @@ export const CaptureTools: React.FC = () => {
               <Button
                 onClick={handleCaptureScreen}
                 loading={isCapturing}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-9 shrink-0 shadow-lg shadow-emerald-950/40"
+                className="ze-btn-ink text-xs h-9 shrink-0 shadow-lg shadow-emerald-950/40"
               >
                 <Camera className="w-3.5 h-3.5 mr-1.5" />
                 Capture Active Tab or Screen
@@ -260,7 +260,7 @@ export const CaptureTools: React.FC = () => {
                         onClick={() => {
                           if (capturedBlob) downloadBlob(capturedBlob, `capture_${Date.now()}.png`);
                         }}
-                        className="text-xs h-8 bg-emerald-600 hover:bg-emerald-500 text-white"
+                        className="text-xs h-8 ze-btn-ink"
                       >
                         <Download className="w-3.5 h-3.5 mr-1" />
                         Download PNG
@@ -404,7 +404,7 @@ export const CaptureTools: React.FC = () => {
                 onClick={handleGenerateHtmlPdf}
                 loading={isGeneratingHtmlPdf}
                 disabled={!htmlCode.trim()}
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
+                className="w-full ze-btn-ink"
               >
                 <Sparkles className="w-4 h-4 mr-2" />
                 Compile and Export PDF Document
@@ -412,7 +412,7 @@ export const CaptureTools: React.FC = () => {
             )}
 
             {htmlPdfBlob && (
-              <div className="p-4 rounded-xl border border-emerald-900/60 bg-emerald-950/30 flex items-center justify-between">
+              <div className="ze-docket p-4 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-emerald-300 text-xs font-medium">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                   <span>PDF Document is ready ({formatBytes(htmlPdfBlob.size)})</span>
@@ -420,7 +420,7 @@ export const CaptureTools: React.FC = () => {
                 <Button
                   size="sm"
                   onClick={() => downloadBlob(htmlPdfBlob, `${htmlDocTitle.replace(/\s+/g, '_')}.pdf`)}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-8"
+                  className="ze-btn-ink text-xs h-8"
                 >
                   <Download className="w-3.5 h-3.5 mr-1.5" />
                   Download PDF

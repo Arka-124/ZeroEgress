@@ -458,8 +458,8 @@ export const MetadataScrubber: React.FC = () => {
                   </div>
                 ) : !selectedItem.report || selectedItem.report.tags.length === 0 ? (
                   /* ZERO METADATA STATE */
-                  <div className="p-8 rounded-xl border border-emerald-900/40 bg-emerald-950/20 text-center space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-emerald-950 border border-emerald-800/80 mx-auto flex items-center justify-center text-emerald-400">
+                  <div className="ze-docket p-8 text-center space-y-3">
+                    <div className="w-12 h-12 mx-auto flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
                       <ShieldCheck className="w-6 h-6" />
                     </div>
                     <div>
@@ -605,9 +605,9 @@ export const MetadataScrubber: React.FC = () => {
 
                 {/* Clean State Result Card */}
                 {selectedItem.status === 'clean' && selectedItem.cleanSize && (
-                  <div className="p-4 rounded-xl border border-emerald-900/40 bg-emerald-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="ze-docket p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-emerald-950 border border-emerald-800 flex items-center justify-center text-emerald-400">
+                      <div className="w-9 h-9 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
                         <CheckCircle2 className="w-5 h-5" />
                       </div>
                       <div>

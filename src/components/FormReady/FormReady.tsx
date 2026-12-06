@@ -112,7 +112,7 @@ const FormReady: React.FC = () => {
               role="tab"
               aria-selected={group === g}
               onClick={() => setGroup(g)}
-              className={`rounded-full px-3 py-1 text-xs transition-colors cursor-pointer ${group === g ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'border border-zinc-800 text-zinc-400 hover:text-zinc-200'}`}
+              className={`rounded-none px-3 py-1 text-xs transition-colors cursor-pointer ${group === g ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'border border-zinc-800 text-zinc-400 hover:text-zinc-200'}`}
             >
               {g}
             </button>

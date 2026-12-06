@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Eraser, PenLine, Type, X } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Choice, inputClass } from './kit';
+import { useEscapeKey } from '../ui/useEscapeKey';
 
 export interface SignatureImage {
   data: Uint8Array;
@@ -46,6 +47,7 @@ async function trimToPng(canvas: HTMLCanvasElement): Promise<SignatureImage | nu
 }
 
 export const SignaturePad: React.FC<{ onDone: (sig: SignatureImage) => void; onCancel: () => void }> = ({ onDone, onCancel }) => {
+  useEscapeKey(true, onCancel);
   const [mode, setMode] = useState<'draw' | 'type'>('draw');
   const [color, setColor] = useState<keyof typeof COLORS>('black');
   const [name, setName] = useState('');
@@ -83,8 +85,8 @@ export const SignaturePad: React.FC<{ onDone: (sig: SignatureImage) => void; onC
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-zinc-950/55 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Create signature">
-      <div className="w-full max-w-xl glass glass-strong rounded-2xl p-5 space-y-4">
+    <div className="fixed inset-0 z-50 bg-zinc-950/55 flex items-center justify-center p-4" role="presentation">
+      <div className="w-full max-w-xl glass glass-strong rounded-2xl p-5 space-y-4" role="dialog" aria-modal="true" aria-label="Create signature">
         <div className="flex items-center justify-between">
           <p className="text-sm font-semibold text-zinc-100">Your signature</p>
           <button type="button" onClick={onCancel} className="p-1 text-zinc-400 hover:text-zinc-100" aria-label="Close">
@@ -149,7 +151,7 @@ export const SignaturePad: React.FC<{ onDone: (sig: SignatureImage) => void; onC
           <Button
             size="sm"
             disabled={mode === 'type' ? !name.trim() : empty}
-            className="bg-emerald-600 hover:bg-emerald-500 text-white border-0"
+            className="ze-btn-ink"
             onClick={() => {
               if (!canvas.current) return;
               void trimToPng(canvas.current).then((sig) => sig && onDone(sig));

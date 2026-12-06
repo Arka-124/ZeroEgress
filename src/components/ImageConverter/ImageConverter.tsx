@@ -423,7 +423,7 @@ export const ImageConverter: React.FC = () => {
       {items.length > 0 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-lg border border-zinc-800 bg-zinc-900/50">
           <div className="flex items-center gap-3 text-xs text-zinc-300">
-            <span className="font-semibold text-zinc-100">{items.length} files queued</span>
+            <span className="font-semibold text-zinc-100">{items.length} {items.length === 1 ? 'file' : 'files'} queued</span>
             <span className="text-zinc-600">·</span>
             <span className="text-zinc-400">
               Total input size:{' '}

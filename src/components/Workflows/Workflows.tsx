@@ -215,13 +215,13 @@ export const Workflows: React.FC = () => {
         {parsed && (
           <div className="flex flex-wrap items-center gap-1.5" aria-live="polite">
             {parsed.steps.map((st, i) => (
-              <span key={`${st.step}-${i}`} className="animate-pop-in inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] text-zinc-100" style={{ animationDelay: `${i * 40}ms` }}>
+              <span key={`${st.step}-${i}`} className="animate-pop-in inline-flex items-center gap-1 rounded-none border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] text-zinc-100" style={{ animationDelay: `${i * 40}ms` }}>
                 <span className="font-mono text-[10px] text-zinc-400">{i + 1}</span>
                 {STEP_INDEX.get(st.step)?.label}
               </span>
             ))}
             {parsed.unknown.map((u) => (
-              <span key={u} className="inline-flex items-center rounded-full border border-amber-900/60 px-2 py-0.5 text-[11px] text-amber-300/90 line-through decoration-amber-500/50" title="Not understood, so it will be left out">
+              <span key={u} className="inline-flex items-center rounded-none border border-amber-900/60 px-2 py-0.5 text-[11px] text-amber-300/90 line-through decoration-amber-500/50" title="Not understood, so it will be left out">
                 {u}
               </span>
             ))}

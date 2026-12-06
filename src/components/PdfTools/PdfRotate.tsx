@@ -114,7 +114,7 @@ export const PdfRotate: React.FC = () => {
         <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/60 space-y-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-emerald-950/60 border border-emerald-800/60 flex items-center justify-center text-emerald-400">
+              <div className="w-10 h-10 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
                 <FileText className="w-5 h-5" />
               </div>
               <div>
@@ -165,7 +165,7 @@ export const PdfRotate: React.FC = () => {
                       onClick={() => setAngle(item.deg)}
                       className={`p-2.5 rounded-lg border text-xs font-medium flex flex-col items-center justify-center gap-1.5 transition-all ${
                         angle === item.deg
-                          ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300 font-semibold shadow-sm'
+                          ? 'border-[var(--ze-ink)] bg-[var(--ze-ink)] text-[var(--ze-paper)] font-semibold'
                           : 'border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                       }`}
                     >
@@ -193,7 +193,7 @@ export const PdfRotate: React.FC = () => {
                     onClick={() => setScope(s.id)}
                     className={`py-2 px-2 text-xs rounded-lg border text-center transition-all ${
                       scope === s.id
-                        ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300 font-semibold'
+                        ? 'border-[var(--ze-ink)] bg-[var(--ze-ink)] text-[var(--ze-paper)] font-semibold'
                         : 'border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                     }`}
                   >
@@ -217,7 +217,7 @@ export const PdfRotate: React.FC = () => {
           {!resultBlob && !isProcessing && (
             <Button
               onClick={handleRotate}
-              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
+              className="w-full ze-btn-ink"
             >
               <RotateCw className="w-4 h-4 mr-2" />
               Rotate and Apply Transformation
@@ -232,7 +232,7 @@ export const PdfRotate: React.FC = () => {
               </div>
               <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
                 <div
-                  className="h-full bg-emerald-500 transition-all duration-150"
+                  className="h-full bg-[var(--ze-ink)] transition-all duration-150"
                   style={{ width: `${Math.round(progress * 100)}%` }}
                 />
               </div>
@@ -240,7 +240,7 @@ export const PdfRotate: React.FC = () => {
           )}
 
           {resultBlob && (
-            <div className="p-4 rounded-xl border border-emerald-900/60 bg-emerald-950/30 flex items-center justify-between">
+            <div className="ze-docket p-4 flex items-center justify-between">
               <div className="flex items-center gap-2 text-emerald-300 text-xs font-medium">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                 Rotated PDF is ready ({formatBytes(resultBlob.size)})
@@ -248,7 +248,7 @@ export const PdfRotate: React.FC = () => {
               <Button
                 size="sm"
                 onClick={handleDownload}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-8"
+                className="ze-btn-ink text-xs h-8"
               >
                 <Download className="w-3.5 h-3.5 mr-1.5" />
                 Download Rotated PDF

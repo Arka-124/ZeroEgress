@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useEscapeKey } from '../ui/useEscapeKey';
 import {
   FileCode2,
   Layers,
@@ -36,6 +37,8 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<TabKey>('topology');
 
+  useEscapeKey(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const isTauri = isTauriEnvironment();
@@ -44,8 +47,8 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
   const hasServiceWorker = typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/55 animate-in fade-in duration-150 overflow-y-auto">
-      <div className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto glass glass-strong glass-scroll rounded-2xl p-6 sm:p-8 space-y-6 text-zinc-100 my-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/55 animate-in fade-in duration-150 overflow-y-auto" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label="System architecture" className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto glass glass-strong glass-scroll rounded-2xl p-6 sm:p-8 space-y-6 text-zinc-100 my-8">
         {/* Header */}
         <div className="flex items-start justify-between pb-4 border-b border-zinc-800">
           <div className="flex items-center gap-3">
@@ -233,7 +236,7 @@ export const ArchitectureModal: React.FC<ArchitectureModalProps> = ({
               </div>
 
               {/* Layer 4: Deterministic Cleanup & Egress Barrier */}
-              <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-950/20 flex items-center justify-between">
+              <div className="ze-docket p-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-5 h-5 rounded-md bg-emerald-900/60 border border-emerald-700/60 flex items-center justify-center text-[10px] text-emerald-300 font-bold">4</div>
                   <div>

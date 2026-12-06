@@ -57,7 +57,7 @@ export const SelfDestructTimer: React.FC<{ run: object; onExpire: () => void; wh
   if (!minutes) return null;
   if (kept) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-zinc-800 px-2 py-0.5 text-[10px] text-zinc-400" title="Self-destruct is off for these results">
+      <span className="inline-flex items-center gap-1 rounded-none border border-zinc-800 px-2 py-0.5 text-[10px] text-zinc-400" title="Self-destruct is off for these results">
         <Pin className="h-3 w-3" />
         Kept
       </span>

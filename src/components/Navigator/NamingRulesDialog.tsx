@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useEscapeKey } from '../ui/useEscapeKey';
 import { FileSignature, X } from 'lucide-react';
 import { DEFAULT_NAMING, applyNaming, loadNaming, saveNaming, type NamingRules } from '../../utils/naming';
 import { toast } from '../ui/toast/toast';
@@ -8,6 +9,7 @@ const TOKENS = ['{name}', '{date}', '{time}', '{n}', '{ext}'];
 
 /** Settings for how downloaded files are named, with a live preview. */
 export const NamingRulesDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  useEscapeKey(true, onClose);
   const [rules, setRules] = useState<NamingRules>(loadNaming);
   const now = new Date();
   const set = (p: Partial<NamingRules>) => setRules((r) => ({ ...r, ...p }));
@@ -19,7 +21,6 @@ export const NamingRulesDialog: React.FC<{ onClose: () => void }> = ({ onClose }
         aria-modal="true"
         aria-labelledby="naming-title"
         className="glass glass-strong animate-pop-in w-full max-w-lg rounded-2xl p-5 space-y-4"
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">

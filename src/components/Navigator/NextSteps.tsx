@@ -34,7 +34,7 @@ export const NextSteps: React.FC<{ files: File[]; exclude?: string[]; /** Leave 
           onClick={() => openTool(t, files)}
           title={`${t.description} The result goes straight in.`}
           style={{ animationDelay: `${200 + i * 60}ms` }}
-          className="animate-queue-in lift inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/60 px-2.5 py-1 text-xs text-zinc-300 hover:border-accent/40 hover:text-zinc-100 cursor-pointer"
+          className="animate-queue-in lift inline-flex items-center gap-1.5 rounded-none border border-[var(--glass-hairline)] bg-transparent px-2.5 py-1 text-xs text-zinc-300 hover:border-[var(--ze-line)] hover:text-zinc-100 cursor-pointer"
         >
           <span className={`h-1.5 w-1.5 rounded-full ${CATEGORY_DOT[t.category]}`} aria-hidden="true" />
           {t.title}

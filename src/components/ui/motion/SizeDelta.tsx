@@ -15,12 +15,12 @@ export const SizeDelta: React.FC<{ before: number; after: number; className?: st
       <ArrowRight className="w-3 h-3 text-zinc-600" aria-hidden="true" />
       <span className="text-zinc-200">{formatBytes(after)}</span>
       {smaller && (
-        <span className="animate-pop-in inline-flex items-center gap-0.5 px-1.5 py-px rounded-full bg-accent-soft text-accent font-semibold">
+        <span className="animate-pop-in inline-flex items-center gap-0.5 px-1.5 py-px rounded-none bg-accent-soft text-accent font-semibold">
           <TrendingDown className="w-3 h-3" aria-hidden="true" />−{pct}%
         </span>
       )}
       {larger && (
-        <span className="inline-flex items-center gap-0.5 px-1.5 py-px rounded-full bg-zinc-800 text-zinc-400">
+        <span className="inline-flex items-center gap-0.5 px-1.5 py-px rounded-none bg-zinc-800 text-zinc-400">
           <TrendingUp className="w-3 h-3" aria-hidden="true" />+{pct}%
         </span>
       )}

@@ -658,7 +658,7 @@ export const MediaTools: React.FC<MediaToolsProps> = ({ isTrimmerMode = false })
 
               {/* Result Preview & Download */}
               {result && result.success && resultUrl && (
-                <div className="p-5 rounded-2xl border border-emerald-500/30 bg-emerald-950/20 space-y-4 animate-in fade-in duration-200">
+                <div className="ze-docket p-5 space-y-4 animate-in fade-in duration-200">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                       <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
@@ -676,7 +676,7 @@ export const MediaTools: React.FC<MediaToolsProps> = ({ isTrimmerMode = false })
                     <button
                       type="button"
                       onClick={handleDownloadResult}
-                      className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 text-zinc-950 font-bold text-xs hover:bg-emerald-400 transition-all cursor-pointer shadow-md"
+                      className="flex items-center justify-center gap-2 px-5 py-2.5 ze-btn-ink text-xs cursor-pointer"
                     >
                       <Download className="w-4 h-4" />
                       <span>Download Clean File</span>

@@ -29,7 +29,7 @@ export const UndoTimeline: React.FC<{
               onClick={() => onJump(i)}
               aria-current={i === index ? 'step' : undefined}
               title={`${e.label} · ${new Date(e.at).toLocaleTimeString()}`}
-              className={`group relative grid h-5 place-items-center rounded-full px-1.5 text-[10px] transition-colors cursor-pointer ${
+              className={`group relative grid h-5 place-items-center rounded-none px-1.5 text-[10px] transition-colors cursor-pointer ${
                 i === index ? 'bg-accent text-[var(--ze-accent-contrast)] font-semibold' : i < index ? 'text-zinc-300 hover:bg-zinc-800' : 'text-zinc-600 hover:bg-zinc-800 hover:text-zinc-400'
               }`}
             >

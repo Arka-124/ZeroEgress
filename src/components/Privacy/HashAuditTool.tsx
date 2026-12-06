@@ -380,7 +380,7 @@ export const HashAuditTool: React.FC = () => {
                 Computing digests in Web Worker...
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/80 text-[11px] font-mono text-emerald-300">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none bg-emerald-950/60 border border-emerald-800/80 text-[11px] font-mono text-emerald-300">
                 <Check className="w-3 h-3" /> Verified In-Memory
               </span>
             )}

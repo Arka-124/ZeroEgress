@@ -167,7 +167,7 @@ export const ImagesToPdf: React.FC<{ scan?: boolean }> = ({ scan = false }) => {
             <div className="space-y-2">
               <video ref={video} playsInline muted className="w-full max-h-[60vh] rounded-xl bg-black object-contain" />
               <div className="flex gap-2">
-                <Button onClick={capture} className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white border-0">
+                <Button onClick={capture} className="flex-1 ze-btn-ink">
                   <Camera className="w-4 h-4" />
                   Capture page
                 </Button>

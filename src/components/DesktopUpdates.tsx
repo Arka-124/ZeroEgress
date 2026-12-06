@@ -59,7 +59,7 @@ export const UpdateNotice: React.FC = () => {
             <button
               type="button"
               onClick={() => void installAndRestart()}
-              className="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer"
+              className="px-3 py-1.5 ze-btn-ink cursor-pointer"
             >
               Restart and update
             </button>
@@ -136,7 +136,7 @@ export const UpdatePanel: React.FC = () => {
           <button
             type="button"
             onClick={() => void installAndRestart()}
-            className="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer"
+            className="px-3 py-1.5 ze-btn-ink cursor-pointer"
           >
             Restart and update
           </button>

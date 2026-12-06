@@ -405,6 +405,10 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [openPalette]);
 
+  // Recipe links (#recipe=…) and the naming-rules dialog; declared before the panic wipe that closes them.
+  const [linkedRecipe, setLinkedRecipe] = useState<Recipe | null>(null);
+  const [namingOpen, setNamingOpen] = useState(false);
+
   // Panic wipe: Esc twice quickly (with no panel open) forgets every file on the page.
   const [workspaceKey, setWorkspaceKey] = useState(0);
   const [sweepId, setSweepId] = useState(0);
@@ -446,8 +450,6 @@ export const App: React.FC = () => {
   }, [panicWipe]);
 
   // Recipe links (#recipe=…): open the workflow, or show what it does on the web.
-  const [linkedRecipe, setLinkedRecipe] = useState<Recipe | null>(null);
-  const [namingOpen, setNamingOpen] = useState(false);
   useEffect(() => {
     const check = () => {
       let recipe: Recipe | null = null;
@@ -527,7 +529,7 @@ export const App: React.FC = () => {
       {/* Global drag hint: a light pill, so drop zones (and their ripples) stay visible */}
       {isWindowDragging && (
         <div className="fixed inset-x-0 bottom-6 z-50 pointer-events-none flex justify-center px-4">
-          <GlassPanel liquid variant="strong" className="animate-pop-in flex items-center gap-3 rounded-full pl-2 pr-5 py-2 !border-accent/40">
+          <GlassPanel liquid variant="strong" className="animate-pop-in flex items-center gap-3 rounded-none pl-2 pr-5 py-2 !border-accent/40">
             <span className="w-9 h-9 rounded-full bg-accent-soft border border-accent/40 grid place-items-center">
               <UploadCloud className="w-4.5 h-4.5 text-accent animate-pulse" />
             </span>
@@ -679,15 +681,12 @@ export const App: React.FC = () => {
           {activeCategory === 'documents' && (
             <div className="space-y-6">
               {/* Secondary Sub-Tool Pill Bar */}
-              <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800/80 w-full sm:w-auto">
+              <div className="ze-subtabs">
                 <button
                   type="button"
                   onClick={() => setDocSubTool('studio')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    docSubTool === 'studio'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={docSubTool === 'studio'}
+                  className="ze-subtab"
                 >
                   <FileText className="w-3.5 h-3.5 text-blue-400" />
                   <span>PDF Studio</span>
@@ -696,11 +695,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDocSubTool('ebooks')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    docSubTool === 'ebooks'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={docSubTool === 'ebooks'}
+                  className="ze-subtab"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-orange-400" />
                   <span>Word, Markdown & eBooks</span>
@@ -728,15 +724,12 @@ export const App: React.FC = () => {
           {activeCategory === 'images' && (
             <div className="space-y-6">
               {/* Secondary Sub-Tool Pill Bar */}
-              <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800/80 w-full sm:w-auto">
+              <div className="ze-subtabs">
                 <button
                   type="button"
                   onClick={() => setImgSubTool('form')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    imgSubTool === 'form'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={imgSubTool === 'form'}
+                  className="ze-subtab"
                 >
                   <FileBadge2 className="w-3.5 h-3.5 text-teal-400" />
                   <span>Form-ready</span>
@@ -746,11 +739,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setImgSubTool('watermark')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    imgSubTool === 'watermark'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={imgSubTool === 'watermark'}
+                  className="ze-subtab"
                 >
                   <Layers className="w-3.5 h-3.5 text-indigo-400" />
                   <span>Watermark Studio</span>
@@ -760,11 +750,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setImgSubTool('vector_svgo')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    imgSubTool === 'vector_svgo'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={imgSubTool === 'vector_svgo'}
+                  className="ze-subtab"
                 >
                   <Compass className="w-3.5 h-3.5 text-rose-400" />
                   <span>Vector Tracing & SVGO</span>
@@ -775,11 +762,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setImgSubTool('font')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    imgSubTool === 'font'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={imgSubTool === 'font'}
+                  className="ze-subtab"
                 >
                   <Type className="w-3.5 h-3.5 text-sky-400" />
                   <span>Font Converter</span>
@@ -789,11 +773,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setImgSubTool('cad_raw')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    imgSubTool === 'cad_raw'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={imgSubTool === 'cad_raw'}
+                  className="ze-subtab"
                 >
                   <DraftingCompass className="w-3.5 h-3.5 text-amber-400" />
                   <span>CAD & Camera RAW</span>
@@ -837,15 +818,12 @@ export const App: React.FC = () => {
           {activeCategory === 'media' && (
             <div className="space-y-6">
               {/* Secondary Sub-Tool Pill Bar */}
-              <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800/80 w-full sm:w-auto">
+              <div className="ze-subtabs">
                 <button
                   type="button"
                   onClick={() => setMediaSubTool('gif_frames')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    mediaSubTool === 'gif_frames'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={mediaSubTool === 'gif_frames'}
+                  className="ze-subtab"
                 >
                   <Camera className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Video to GIF & Frame Capture</span>
@@ -855,11 +833,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setMediaSubTool('trimmer')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    mediaSubTool === 'trimmer'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={mediaSubTool === 'trimmer'}
+                  className="ze-subtab"
                 >
                   <Film className="w-3.5 h-3.5 text-purple-400" />
                   <span>Stream Trimmer</span>
@@ -868,11 +843,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setMediaSubTool('capture')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    mediaSubTool === 'capture'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={mediaSubTool === 'capture'}
+                  className="ze-subtab"
                 >
                   <MonitorUp className="w-3.5 h-3.5 text-sky-400" />
                   <span>Screen & Page Capture</span>
@@ -906,15 +878,12 @@ export const App: React.FC = () => {
           {activeCategory === 'data' && (
             <div className="space-y-6">
               {/* Secondary Sub-Tool Pill Bar */}
-              <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800/80 w-full sm:w-auto">
+              <div className="ze-subtabs">
                 <button
                   type="button"
                   onClick={() => setDataSubTool('archives')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    dataSubTool === 'archives'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={dataSubTool === 'archives'}
+                  className="ze-subtab"
                 >
                   <Archive className="w-3.5 h-3.5 text-amber-400" />
                   <span>Archive Manager</span>
@@ -924,11 +893,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDataSubTool('table_viewer')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    dataSubTool === 'table_viewer'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={dataSubTool === 'table_viewer'}
+                  className="ze-subtab"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Interactive Table Viewer</span>
@@ -938,11 +904,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDataSubTool('structured')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    dataSubTool === 'structured'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={dataSubTool === 'structured'}
+                  className="ze-subtab"
                 >
                   <Code2 className="w-3.5 h-3.5 text-sky-400" />
                   <span>Data Transcoder</span>
@@ -951,11 +914,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDataSubTool('watch_folders')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    dataSubTool === 'watch_folders'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={dataSubTool === 'watch_folders'}
+                  className="ze-subtab"
                 >
                   <FolderSync className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Watch Folders</span>
@@ -990,15 +950,12 @@ export const App: React.FC = () => {
           {activeCategory === 'privacy' && (
             <div className="space-y-6">
               {/* Secondary Sub-Tool Pill Bar */}
-              <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800/80 w-full sm:w-auto">
+              <div className="ze-subtabs">
                 <button
                   type="button"
                   onClick={() => setPrivacySubTool('xray')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    privacySubTool === 'xray'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={privacySubTool === 'xray'}
+                  className="ze-subtab"
                 >
                   <ScanSearch className="w-3.5 h-3.5 text-teal-400" />
                   <span>File X-Ray</span>
@@ -1008,11 +965,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPrivacySubTool('metadata')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    privacySubTool === 'metadata'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={privacySubTool === 'metadata'}
+                  className="ze-subtab"
                 >
                   <ShieldAlert className="w-3.5 h-3.5 text-teal-400" />
                   <span>Metadata & EXIF Stripper</span>
@@ -1022,11 +976,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPrivacySubTool('redact')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    privacySubTool === 'redact'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={privacySubTool === 'redact'}
+                  className="ze-subtab"
                 >
                   <Eraser className="w-3.5 h-3.5 text-rose-400" />
                   <span>Verified Redaction</span>
@@ -1037,11 +988,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPrivacySubTool('hash_audit')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    privacySubTool === 'hash_audit'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={privacySubTool === 'hash_audit'}
+                  className="ze-subtab"
                 >
                   <Hash className="w-3.5 h-3.5 text-sky-400" />
                   <span>Cryptographic Hash Audit</span>
@@ -1075,15 +1023,12 @@ export const App: React.FC = () => {
           {/* ======================================================== */}
           {activeCategory === 'workflows' && (
             <div className="space-y-6">
-              <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-zinc-900/80 border border-zinc-800/80 w-full sm:w-auto">
+              <div className="ze-subtabs">
                 <button
                   type="button"
                   onClick={() => setWorkflowSubTool('builder')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    workflowSubTool === 'builder'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={workflowSubTool === 'builder'}
+                  className="ze-subtab"
                 >
                   <Workflow className="w-3.5 h-3.5 text-violet-400" />
                   <span>Workflow Builder</span>
@@ -1093,11 +1038,8 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setWorkflowSubTool('verify')}
-                  className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    workflowSubTool === 'verify'
-                      ? 'bg-zinc-100 text-zinc-950 shadow-sm font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  aria-pressed={workflowSubTool === 'verify'}
+                  className="ze-subtab"
                 >
                   <ReceiptText className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Verify a Receipt</span>

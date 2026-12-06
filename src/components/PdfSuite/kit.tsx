@@ -3,7 +3,7 @@
  * Non-visual helpers (job runner, receipts, file helpers) live in jobKit.ts.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Download, FileText, Lock, Package, ReceiptText, ShieldCheck, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, FileText, Package, ReceiptText, ShieldCheck, X } from 'lucide-react';
 import { DESKTOP_APP_URL, DESKTOP_ONLY_TOOLS, desktopOnly } from '../../engine/webLimits';
 import { Button } from '../ui/Button';
 import { Dropzone } from '../ui/Dropzone';
@@ -89,7 +89,7 @@ export function Choice<T extends string | number>({
           aria-pressed={value === o.value}
           className={`py-2 px-2 text-xs rounded-lg border text-center transition-all cursor-pointer ${
             value === o.value
-              ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300 font-semibold'
+              ? 'border-[var(--ze-ink)] bg-[var(--ze-ink)] text-[var(--ze-paper)] font-semibold'
               : 'border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
           }`}
         >
@@ -147,7 +147,7 @@ export const RunButton: React.FC<{ onClick: () => void; disabled?: boolean; busy
   icon,
   children,
 }) => (
-  <Button onClick={onClick} disabled={disabled || busy} loading={busy} className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium border-0">
+  <Button onClick={onClick} disabled={disabled || busy} loading={busy} className="w-full ze-btn-ink">
     {!busy && icon}
     {children}
   </Button>
@@ -207,21 +207,19 @@ export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.
     <>
       <ErrorNote message={job.error} />
       {job.outputs.length > 0 && (
-        <div ref={cardRef} className="animate-flip-in p-4 rounded-xl border border-emerald-900/60 bg-emerald-950/20 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-emerald-300 text-xs font-medium">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              {job.outputs.length === 1 ? 'Your file is ready' : `${job.outputs.length} files are ready`}
+        <div ref={cardRef} className="ze-docket animate-flip-in p-4 space-y-3">
+          <div className="ze-docket-head">
+            <p className="ze-label flex items-center gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {job.outputs.length === 1 ? 'Done · your file is ready' : `Done · ${job.outputs.length} files are ready`}
             </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {job.inputBytes > 0 && <SizeDelta before={job.inputBytes} after={outputBytes} />}
             <SelfDestructTimer run={job.outputs} onExpire={job.reset} />
             {job.receipt && (
               <span
-                className={`flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded border ${
-                  job.receipt.network.externalRequests === 0
-                    ? 'border-emerald-800/70 text-emerald-300 bg-emerald-950/40'
-                    : 'border-amber-800/70 text-amber-300 bg-amber-950/40'
-                }`}
+                className={`ze-chip ${job.receipt.network.externalRequests === 0 ? 'text-emerald-400' : 'text-amber-400'}`}
                 title="Requests to other hosts recorded by the network auditor while this job ran"
               >
                 <ShieldCheck className="w-3 h-3" />
@@ -234,11 +232,11 @@ export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.
           {children}
           <ul className="space-y-1.5">
             {job.outputs.map((o, i) => (
-              <li key={o.name} ref={quickLookRef(o.blob, o.name)} style={{ animationDelay: `${120 + Math.min(i, 6) * 45}ms` }} className="animate-queue-in flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80">
+              <li key={o.name} ref={quickLookRef(o.blob, o.name)} style={{ animationDelay: `${120 + Math.min(i, 6) * 45}ms` }} className="ze-docket-row animate-queue-in flex items-center justify-between gap-3 px-3 py-2">
                 <span className="text-xs text-zinc-200 truncate">{o.name}</span>
                 <span className="flex items-center gap-2 shrink-0">
                   <span className="text-[11px] font-mono text-zinc-500">{formatBytes(o.blob.size)}</span>
-                  <Button size="sm" onClick={() => downloadBlob(o.blob, o.name)} className="bg-emerald-600 hover:bg-emerald-500 text-white border-0 h-7">
+                  <Button size="sm" variant="primary" onClick={() => downloadBlob(o.blob, o.name)} className="h-7">
                     <Download className="w-3.5 h-3.5" />
                     Download
                   </Button>
@@ -270,11 +268,11 @@ export const JobStatus: React.FC<{ job: Job; zipName?: string; children?: React.
                 href={DESKTOP_APP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                title={DESKTOP_ONLY_TOOLS.receipts.pitch}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-dashed border-amber-900/60 text-xs text-amber-300/80 hover:text-amber-200"
+                title={`The receipt above is yours to read here. Saving it as a JSON file you can verify later needs the desktop app. ${DESKTOP_ONLY_TOOLS.receipts.pitch}`}
+                className="ze-btn-line h-8 px-3 text-xs border-dashed"
               >
-                <Lock className="w-3 h-3" />
-                Processing receipt: desktop app
+                <Download className="w-3.5 h-3.5" />
+                Save receipt (JSON): desktop app
               </a>
             )}
             {job.receipt && !desktopOnly('receipts') && (

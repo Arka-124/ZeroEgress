@@ -125,7 +125,7 @@ export const PdfSummarize: React.FC = () => {
               {result.keywords.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {result.keywords.map((k) => (
-                    <span key={k} className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300">
+                    <span key={k} className="text-[11px] px-2 py-0.5 rounded-none bg-zinc-900 border border-zinc-800 text-zinc-300">
                       {k}
                     </span>
                   ))}

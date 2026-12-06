@@ -25,7 +25,7 @@ export const Toaster: React.FC = () => {
   const Icon = current.tone === 'ok' ? CheckCircle2 : Info;
   return (
     <div className="fixed inset-x-0 bottom-6 z-[70] flex justify-center px-4 pointer-events-none" role="status" aria-live="polite">
-      <GlassPanel key={current.id} variant="strong" className="animate-pop-in flex items-center gap-2.5 rounded-full px-4 py-2 text-sm text-zinc-100">
+      <GlassPanel key={current.id} variant="strong" className="animate-pop-in flex items-center gap-2.5 rounded-none px-4 py-2 text-sm text-zinc-100">
         <Icon className={`h-4 w-4 ${current.tone === 'ok' ? 'text-emerald-400' : 'text-accent'}`} />
         {current.text}
       </GlassPanel>

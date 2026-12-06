@@ -162,7 +162,7 @@ export const SpreadsheetConverter: React.FC<SpreadsheetConverterProps> = ({ isVi
           {/* File Overview Card */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-zinc-800 bg-zinc-900/40">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-emerald-950/60 border border-emerald-800/80 flex items-center justify-center text-emerald-400">
+              <div className="w-10 h-10 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
                 <FileSpreadsheet className="w-5 h-5" />
               </div>
               <div>
@@ -383,9 +383,9 @@ export const SpreadsheetConverter: React.FC<SpreadsheetConverterProps> = ({ isVi
 
           {/* Conversion Result Card */}
           {result && (
-            <div className="p-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in">
+            <div className="ze-docket p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-emerald-950 border border-emerald-800 flex items-center justify-center text-emerald-400 shrink-0">
+                <div className="w-10 h-10 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)] shrink-0">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div>

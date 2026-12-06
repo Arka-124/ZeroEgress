@@ -73,7 +73,7 @@ const FindingRow: React.FC<{ f: XrayFinding; index: number; removed?: boolean }>
             <>
               <span className={`text-[10px] font-mono uppercase ${s.text}`}>{s.label}</span>
               {!f.cleanable && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-zinc-800 px-1.5 py-px text-[10px] text-zinc-400" title="Clean it can't remove this without changing what the document says">
+                <span className="inline-flex items-center gap-1 rounded-none border border-zinc-800 px-1.5 py-px text-[10px] text-zinc-400" title="Clean it can't remove this without changing what the document says">
                   <Wrench className="h-2.5 w-2.5" />Fix by hand
                 </span>
               )}
@@ -126,7 +126,7 @@ const XrayCard: React.FC<{ item: XrayItem; onClean: () => void; onRemove: () => 
           {shown && (
             <>
               {clean && report && (
-                <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-300 animate-pop-in">
+                <p className="mt-3 inline-flex items-center gap-2 rounded-none bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-300 animate-pop-in">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Leak score {report.score} <ArrowRight className="h-3 w-3" /> {clean.report.score}
                 </p>

@@ -843,7 +843,7 @@ export const DataTools: React.FC = () => {
                 {normalizedExpected && !isHashing && (
                   <div>
                     {checksumMatchAlgorithm ? (
-                      <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-950/20 flex items-center gap-3 text-emerald-300 animate-in fade-in duration-150">
+                      <div className="ze-docket p-3.5 flex items-center gap-3 text-emerald-300 animate-in fade-in duration-150">
                         <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
                         <div className="text-xs">
                           <p className="font-semibold text-emerald-200">

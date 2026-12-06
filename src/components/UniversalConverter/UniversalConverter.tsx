@@ -404,7 +404,7 @@ export const UniversalConverter: React.FC = () => {
           {/* Batch Operations Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-zinc-800 bg-zinc-900/60 backdrop-blur-sm">
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-zinc-400">
-              <span className="font-semibold text-zinc-200">{queue.length} files in queue</span>
+              <span className="font-semibold text-zinc-200">{queue.length} {queue.length === 1 ? 'file' : 'files'} in queue</span>
               <span>·</span>
               <span>{formatBytes(queue.reduce((acc, i) => acc + i.file.size, 0))}</span>
               {completedCount > 0 && (

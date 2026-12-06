@@ -131,7 +131,7 @@ export const FormatPicker: React.FC<FormatPickerProps> = ({
         <div
           role="dialog"
           aria-label="Format Selector"
-          className="absolute z-50 right-0 mt-2 w-[340px] sm:w-[430px] h-[270px] rounded-xl border border-zinc-800 bg-[#121214] shadow-2xl backdrop-blur-md flex overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+          className="glass glass-strong absolute z-50 right-0 mt-2 w-[340px] sm:w-[430px] h-[276px] flex overflow-hidden animate-pop-in"
         >
           {/* Left Column: Category Selector (~140px wide) - ONLY compatible categories */}
           <div className="w-[130px] sm:w-[145px] shrink-0 border-r border-zinc-800/80 bg-zinc-950/70 overflow-y-auto no-scrollbar py-1">
@@ -164,7 +164,7 @@ export const FormatPicker: React.FC<FormatPickerProps> = ({
           </div>
 
           {/* Right Column: Format Grid (~280px wide) */}
-          <div className="flex-1 flex flex-col min-w-0 bg-[#121214]">
+          <div className="flex-1 flex flex-col min-w-0 bg-[var(--ze-card)]">
             {/* Header info */}
             <div className="px-3 py-2 border-b border-zinc-800/60 flex items-center justify-between text-[10px] font-mono text-zinc-400">
               <span className="uppercase text-zinc-300 font-semibold">{activeCategory} Formats</span>
@@ -203,8 +203,8 @@ export const FormatPicker: React.FC<FormatPickerProps> = ({
                     }}
                     className={`py-2 px-2 text-center text-xs font-semibold rounded-lg border transition-all cursor-pointer font-mono ${
                       isSelected
-                        ? 'bg-emerald-950/80 border-emerald-500/80 text-emerald-300 shadow-sm ring-1 ring-emerald-500/40'
-                        : 'bg-[#1c1c1f] hover:bg-zinc-800 hover:border-zinc-700 border-zinc-800/80 text-zinc-200'
+                        ? 'bg-[var(--ze-ink)] border-[var(--ze-ink)] text-[var(--ze-paper)] font-semibold'
+                        : 'bg-[var(--ze-paper)] hover:border-[var(--ze-line)] border-[var(--glass-hairline)] text-zinc-200'
                     }`}
                   >
                     {fmt}

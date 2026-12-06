@@ -127,7 +127,7 @@ export const PdfWatermark: React.FC = () => {
             onClick={() => setWatermarkType('text')}
             className={`px-3 py-1.5 text-xs rounded-md font-medium transition-all flex items-center gap-1.5 ${
               watermarkType === 'text'
-                ? 'bg-emerald-600 text-white font-semibold'
+                ? 'bg-[var(--ze-ink)] text-[var(--ze-paper)] font-semibold'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -139,7 +139,7 @@ export const PdfWatermark: React.FC = () => {
             onClick={() => setWatermarkType('image')}
             className={`px-3 py-1.5 text-xs rounded-md font-medium transition-all flex items-center gap-1.5 ${
               watermarkType === 'image'
-                ? 'bg-emerald-600 text-white font-semibold'
+                ? 'bg-[var(--ze-ink)] text-[var(--ze-paper)] font-semibold'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -161,7 +161,7 @@ export const PdfWatermark: React.FC = () => {
         <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/60 space-y-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-emerald-950/60 border border-emerald-800/60 flex items-center justify-center text-emerald-400">
+              <div className="w-10 h-10 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
                 <FileText className="w-5 h-5" />
               </div>
               <div>
@@ -327,7 +327,7 @@ export const PdfWatermark: React.FC = () => {
           {!resultBlob && !isProcessing && (
             <Button
               onClick={handleApplyWatermark}
-              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
+              className="w-full ze-btn-ink"
             >
               <Stamp className="w-4 h-4 mr-2" />
               Apply Watermark Stamp to All Pages
@@ -342,7 +342,7 @@ export const PdfWatermark: React.FC = () => {
               </div>
               <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
                 <div
-                  className="h-full bg-emerald-500 transition-all duration-150"
+                  className="h-full bg-[var(--ze-ink)] transition-all duration-150"
                   style={{ width: `${Math.round(progress * 100)}%` }}
                 />
               </div>
@@ -350,7 +350,7 @@ export const PdfWatermark: React.FC = () => {
           )}
 
           {resultBlob && (
-            <div className="p-4 rounded-xl border border-emerald-900/60 bg-emerald-950/30 flex items-center justify-between">
+            <div className="ze-docket p-4 flex items-center justify-between">
               <div className="flex items-center gap-2 text-emerald-300 text-xs font-medium">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                 Watermarked PDF is ready ({formatBytes(resultBlob.size)})
@@ -358,7 +358,7 @@ export const PdfWatermark: React.FC = () => {
               <Button
                 size="sm"
                 onClick={handleDownload}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-8"
+                className="ze-btn-ink text-xs h-8"
               >
                 <Download className="w-3.5 h-3.5 mr-1.5" />
                 Download Watermarked PDF

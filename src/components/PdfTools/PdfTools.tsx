@@ -663,9 +663,9 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
 
               {/* Merged Download Result Card */}
               {mergedResult && (
-                <div className="p-4 rounded-xl border border-emerald-900/40 bg-emerald-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="ze-docket p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-emerald-950 border border-emerald-800 flex items-center justify-center text-emerald-400">
+                    <div className="w-10 h-10 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
                       <FileCheck className="w-5 h-5" />
                     </div>
                     <div>
@@ -984,9 +984,9 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
 
                   {/* Download Result Card */}
                   {splitResult && (
-                    <div className="p-4 rounded-xl border border-emerald-900/40 bg-emerald-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="ze-docket p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-emerald-950 border border-emerald-800 flex items-center justify-center text-emerald-400">
+                        <div className="w-10 h-10 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
                           {splitResult.mode === 'extract' ? (
                             <FileCheck className="w-5 h-5" />
                           ) : (
@@ -1123,9 +1123,9 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ initialTab, filterModes }) =
 
               {/* Redacted Result Download Card */}
               {redactedResult && (
-                <div className="p-4 rounded-xl border border-emerald-900/40 bg-emerald-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="ze-docket p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-emerald-950 border border-emerald-800 flex items-center justify-center text-emerald-400">
+                    <div className="w-10 h-10 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
                       <FileCheck className="w-5 h-5" />
                     </div>
                     <div>

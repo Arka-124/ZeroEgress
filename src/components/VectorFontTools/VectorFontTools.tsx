@@ -266,7 +266,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
               <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/60 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-emerald-950/60 border border-emerald-800/60 flex items-center justify-center text-emerald-400">
+                    <div className="w-10 h-10 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
                       <Type className="w-5 h-5" />
                     </div>
                     <div>
@@ -375,7 +375,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
                         onClick={() => setTargetFontFormat(fmt.id)}
                         className={`p-3 rounded-lg border text-left transition-all ${
                           targetFontFormat === fmt.id
-                            ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300 font-semibold shadow-sm'
+                            ? 'border-[var(--ze-ink)] bg-[var(--ze-ink)] text-[var(--ze-paper)] font-semibold'
                             : 'border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                         }`}
                       >
@@ -388,7 +388,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
                   {!convertedFont && !isConvertingFont && (
                     <Button
                       onClick={handleConvertFont}
-                      className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium mt-3"
+                      className="w-full ze-btn-ink mt-3"
                     >
                       <Sparkles className="w-4 h-4 mr-2" />
                       Convert to {targetFontFormat.toUpperCase()}
@@ -402,7 +402,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
                   )}
 
                   {convertedFont && (
-                    <div className="p-4 rounded-xl border border-emerald-900/60 bg-emerald-950/30 flex items-center justify-between mt-3">
+                    <div className="ze-docket p-4 flex items-center justify-between mt-3">
                       <div className="flex items-center gap-2 text-emerald-300 text-xs font-medium">
                         <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                         <span>
@@ -412,7 +412,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
                       <Button
                         size="sm"
                         onClick={() => downloadBlob(convertedFont.blob, convertedFont.fileName)}
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-8"
+                        className="ze-btn-ink text-xs h-8"
                       >
                         <Download className="w-3.5 h-3.5 mr-1.5" />
                         Download {convertedFont.format.toUpperCase()}
@@ -511,7 +511,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
                 {!traceResult && !isTracing && (
                   <Button
                     onClick={handleTraceBitmap}
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
+                    className="w-full ze-btn-ink"
                   >
                     <Layers className="w-4 h-4 mr-2" />
                     Trace into Scalable SVG Vector
@@ -546,7 +546,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
                           const base = bitmapFile.name.replace(/\.[^/.]+$/, '');
                           downloadBlob(traceResult.blob, `${base}_vector.svg`);
                         }}
-                        className="h-6 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white"
+                        className="h-6 text-[11px] ze-btn-ink"
                       >
                         <Download className="w-3 h-3 mr-1" />
                         Download SVG
@@ -623,7 +623,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
             <Button
               onClick={handleSvgoOptimize}
               disabled={!svgInputCode.trim()}
-              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
+              className="w-full ze-btn-ink"
             >
               <Sparkles className="w-4 h-4 mr-2" />
               Optimize and Minify SVG
@@ -634,7 +634,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
             <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/60 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-emerald-950 border border-emerald-800 flex items-center justify-center text-emerald-400">
+                  <div className="w-9 h-9 flex items-center justify-center bg-[var(--ze-ink)] text-[var(--ze-paper)]">
                     <CheckCircle2 className="w-5 h-5" />
                   </div>
                   <div>
@@ -655,7 +655,7 @@ export const VectorFontTools: React.FC<VectorFontToolsProps> = ({ initialTab, fi
                   <Button
                     size="sm"
                     onClick={() => downloadBlob(svgoResult.blob, 'optimized.svg')}
-                    className="text-xs h-8 bg-emerald-600 hover:bg-emerald-500 text-white"
+                    className="text-xs h-8 ze-btn-ink"
                   >
                     <Download className="w-3.5 h-3.5 mr-1" />
                     Download SVG
