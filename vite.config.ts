@@ -120,6 +120,12 @@ export default defineConfig({
             sizes: 'any',
             type: 'image/svg+xml',
           },
+          {
+            src: '/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
         ],
       },
       workbox: {

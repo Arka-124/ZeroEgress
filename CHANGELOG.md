@@ -8,6 +8,14 @@ ZeroEgress uses a two-part **`MAJOR.MINOR`** versioning scheme:
 
 ---
 
+## [4.6] - 2026-12-06 (Minor)
+### Added
+- **A real app icon.** ZeroEgress has its own icon: a dark glass tile with the teal layers mark from the app header. It replaces the plain black lightning bolt on the desktop app, its window, the taskbar, the Start menu and the macOS Dock.
+- **The installer has the icon too.** The Windows setup file shows the ZeroEgress icon instead of the generic installer icon.
+- **The website and the Portal use the new icon.** Browser tabs, the loading screen and installed web app shortcuts show the new icon instead of the old purple lightning bolt. Adding the site to an iPhone or iPad home screen now gives a sharp icon too.
+
+---
+
 ## [4.5] - 2026-12-06 (Minor)
 ### Changed
 - **Drop zones fit the window.** In the website and the desktop app, an empty drop zone now sizes itself to the window: in a normal window it shrinks so the header, the tool and the footer fit without scrolling, and full screen or maximised it grows to fill the space between the top and bottom bars. In a very short window it keeps its usual size and the page scrolls as before, and once you add files it returns to its compact size so the file list has room. This applies to the Universal Converter and to every tool that uses the shared drop zone.
